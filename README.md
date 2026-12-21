@@ -1,0 +1,47 @@
+# Kiitos
+
+[Español](README.es.md)
+
+Kiitos is a cross-platform desktop app for server administration. It brings
+the everyday tools of a system administrator into one place:
+
+- **SSH terminal** with tabs, split panes, broadcast input, port forwarding,
+  jump hosts and a local terminal.
+- **SSH key vault**: generate, import and export Ed25519, RSA and ECDSA keys,
+  deploy public keys, and use your system SSH agent.
+- **SFTP transfers** between your computer and a host, or between two hosts.
+- **Automations**: reusable steps and shell scripts run on one or many hosts,
+  on demand or on a schedule.
+- **Uptime checks**: ping, TCP, HTTP(S), DNS, TLS certificates, SSH commands,
+  UDP/SNMP and databases, with alerts.
+- **Zabbix integration** (7.0 LTS and later): problems, metrics and graphs
+  from one or more Zabbix servers, with problem acknowledgement.
+
+Monitoring and scheduled automations run while the app is open (it can stay in
+the system tray). There is no background service and no cloud account.
+
+## Status
+
+**Planning.** There is no code yet. The design lives in [`docs/`](docs/README.md)
+(in Spanish).
+
+## Platforms
+
+Windows 11, macOS 13 or later, and Ubuntu 24.04 or later (`.deb` and AppImage).
+
+## Built with
+
+[Tauri 2](https://tauri.app), Rust, Vue 3, TypeScript, PrimeVue and xterm.js.
+
+## License
+
+Licensed under either of
+
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
+- MIT license ([LICENSE-MIT](LICENSE-MIT))
+
+at your option.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted
+for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
+dual licensed as above, without any additional terms or conditions.

@@ -1,0 +1,60 @@
+# Rust build output
+target/
+**/target/
+
+# Frontend dependencies and build output
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+coverage/
+
+# Tauri generated and bundle output
+**/src-tauri/gen/schemas/
+
+# IDE
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+
+# AI agents and local orchestration (Claude, Codex, Stolas)
+.stolas/
+.claude/*
+!.claude/settings.json
+!.claude/agents/
+!.claude/commands/
+!.claude/skills/
+CLAUDE.local.md
+.codex/
+AGENTS.override.md
+.mcp.json
+
+# Secrets and credentials (including the updater signing key)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.minisign
+*.sqlite
+*.sqlite3
+*.db
+
+# Logs, dumps and local runtime files
+*.log
+logs/
+run/
+dev/evidence/
+
+# Python and OS leftovers
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+*.swp
+*~

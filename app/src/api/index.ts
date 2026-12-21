@@ -1,0 +1,439 @@
+/**
+ * Typed contract between the Vue interface and the Rust backend.
+ *
+ * - Types in `../bindings` are generated from Rust (`cargo test` regenerates them).
+ * - Command arguments are camelCase here; Tauri maps them to the snake_case
+ *   parameters of the Rust commands.
+ * - Every command rejects with an `ErrorPayload` `{ code, detail }`; show the
+ *   text from vue-i18n using `code` (see `errorCodes` below).
+ * - Secrets (passwords, private keys, tokens) only travel from the interface to
+ *   Rust when the user types them; Rust never returns them.
+ */
+import { Channel, invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+
+import type { AgentKey } from "../bindings/AgentKey";
+import type { AppInfo } from "../bindings/AppInfo";
+import type { AppSettings } from "../bindings/AppSettings";
+import type { ConflictStrategy } from "../bindings/ConflictStrategy";
+import type { CsvHost } from "../bindings/CsvHost";
+import type { CsvParse } from "../bindings/CsvParse";
+import type { ErrorPayload } from "../bindings/ErrorPayload";
+import type { ExecOutput } from "../bindings/ExecOutput";
+import type { Group } from "../bindings/Group";
+import type { GroupDeleteMode } from "../bindings/GroupDeleteMode";
+import type { GroupInput } from "../bindings/GroupInput";
+import type { Host } from "../bindings/Host";
+import type { HostInput } from "../bindings/HostInput";
+import type { HostKeyInfo } from "../bindings/HostKeyInfo";
+import type { HostKeyStatus } from "../bindings/HostKeyStatus";
+import type { Identity } from "../bindings/Identity";
+import type { IdentityInput } from "../bindings/IdentityInput";
+import type { ImportReport } from "../bindings/ImportReport";
+import type { KeyAlgorithm } from "../bindings/KeyAlgorithm";
+import type { KeyInspect } from "../bindings/KeyInspect";
+import type { KnownHost } from "../bindings/KnownHost";
+import type { KnownHostsImport } from "../bindings/KnownHostsImport";
+import type { OpenedTerminal } from "../bindings/OpenedTerminal";
+import type { PickedFile } from "../bindings/PickedFile";
+import type { PickedKeyFile } from "../bindings/PickedKeyFile";
+import type { PortForward } from "../bindings/PortForward";
+import type { PortForwardInput } from "../bindings/PortForwardInput";
+import type { PromptAnswer } from "../bindings/PromptAnswer";
+import type { Section } from "../bindings/Section";
+import type { SshConfigHost } from "../bindings/SshConfigHost";
+import type { SshConfigParse } from "../bindings/SshConfigParse";
+import type { SshKey } from "../bindings/SshKey";
+import type { TerminalExit } from "../bindings/TerminalExit";
+import type { TunnelStatus } from "../bindings/TunnelStatus";
+import type { VaultStatus } from "../bindings/VaultStatus";
+import type { Automation } from "../bindings/Automation";
+import type { AutomationInput } from "../bindings/AutomationInput";
+import type { AutomationPreview } from "../bindings/AutomationPreview";
+import type { AutomationRun } from "../bindings/AutomationRun";
+import type { Bookmark } from "../bindings/Bookmark";
+import type { ChannelInput } from "../bindings/ChannelInput";
+import type { CheckConfig } from "../bindings/CheckConfig";
+import type { CheckOutcome } from "../bindings/CheckOutcome";
+import type { ConflictDecision } from "../bindings/ConflictDecision";
+import type { ConflictInfo } from "../bindings/ConflictInfo";
+import type { ConflictPolicy } from "../bindings/ConflictPolicy";
+import type { Entry } from "../bindings/Entry";
+import type { Monitor } from "../bindings/Monitor";
+import type { MonitorDetail } from "../bindings/MonitorDetail";
+import type { MonitorEvent } from "../bindings/MonitorEvent";
+import type { MonitorInput } from "../bindings/MonitorInput";
+import type { MonitorResultEvent } from "../bindings/MonitorResultEvent";
+import type { MonitorSummary } from "../bindings/MonitorSummary";
+import type { NotificationChannel } from "../bindings/NotificationChannel";
+import type { RunFinished } from "../bindings/RunFinished";
+import type { RunHost } from "../bindings/RunHost";
+import type { RunHostStatus } from "../bindings/RunHostStatus";
+import type { RunOutput } from "../bindings/RunOutput";
+import type { ServerProblems } from "../bindings/ServerProblems";
+import type { Snippet } from "../bindings/Snippet";
+import type { SnippetInput } from "../bindings/SnippetInput";
+import type { Step } from "../bindings/Step";
+import type { Targets } from "../bindings/Targets";
+import type { TransferEvent } from "../bindings/TransferEvent";
+import type { TransferLog } from "../bindings/TransferLog";
+import type { UpdateInfo } from "../bindings/UpdateInfo";
+import type { ZabbixLink } from "../bindings/ZabbixLink";
+import type { ZabbixServer } from "../bindings/ZabbixServer";
+import type { ZabbixServerInput } from "../bindings/ZabbixServerInput";
+import type { ZHost } from "../bindings/ZHost";
+import type { ZItem } from "../bindings/ZItem";
+import type { ZPoint } from "../bindings/ZPoint";
+
+export type * from "../bindings/index";
+
+/** Error codes the backend can return (translate each one in vue-i18n). */
+export const errorCodes = [
+  "db", "migrate", "wrong_password", "vault", "json", "not_found", "locked", "vault_missing",
+  "vault_exists", "invalid", "weak_password", "keyring", "cancelled", "no_key", "jump_depth",
+  "ssh", "ssh_auth_failed", "ssh_host_key_rejected", "ssh_agent_unavailable", "ssh_timeout",
+  "ssh_key", "ssh_io", "ssh_closed", "local_terminal", "io", "import", "too_large",
+  "deploy_failed", "key", "sftp", "invalid_cron", "no_targets", "channel_failed", "update",
+  "zabbix_http", "zabbix_api", "zabbix_decode", "zabbix_version", "zabbix_token",
+] as const;
+export type ErrorCode = (typeof errorCodes)[number];
+
+export function isBackendError(e: unknown): e is ErrorPayload {
+  return typeof e === "object" && e !== null && "code" in e && "detail" in e;
+}
+
+const call = <T>(cmd: string, args?: Record<string, unknown>) => invoke<T>(cmd, args);
+
+// ------------------------------------------------------------------ vault & app
+
+export const vault = {
+  status: () => call<VaultStatus>("vault_status"),
+  /** Master password must have at least 8 characters. */
+  create: (password: string, remember: boolean) => call<VaultStatus>("vault_create", { password, remember }),
+  unlock: (password: string, remember: boolean) => call<VaultStatus>("vault_unlock", { password, remember }),
+  lock: () => call<void>("vault_lock"),
+  changePassword: (current: string, next: string) => call<void>("vault_change_password", { current, new: next }),
+  /** Report user activity for auto-lock; throttle to about once every 30 s. */
+  touch: () => call<void>("vault_touch"),
+};
+
+export const app = {
+  info: () => call<AppInfo>("app_info"),
+  diagnostics: () => call<string>("app_diagnostics"),
+  getSettings: () => call<AppSettings>("settings_get"),
+  saveSettings: (value: AppSettings) => call<AppSettings>("settings_save", { value }),
+  /** Answer a prompt raised by `onHostKeyPrompt` or `onCredentialPrompt`. */
+  answerPrompt: (requestId: string, answer: PromptAnswer) => call<void>("prompt_answer", { requestId, answer }),
+};
+
+// ------------------------------------------------------------------ hosts
+
+export const hosts = {
+  list: () => call<Host[]>("hosts_list"),
+  get: (id: string) => call<Host>("host_get", { id }),
+  /** `id = null` creates. `input.password` = new password, `clearPassword` removes it. */
+  save: (id: string | null, input: HostInput) => call<Host>("host_save", { id, input }),
+  remove: (id: string) => call<void>("host_delete", { id }),
+  setFavorite: (id: string, favorite: boolean) => call<void>("host_set_favorite", { id, favorite }),
+  move: (ids: string[], groupId: string | null) => call<void>("hosts_move", { ids, groupId }),
+  duplicate: (id: string) => call<Host>("host_duplicate", { id }),
+  /** Connects and runs `uname -sr`; returns its output. */
+  testConnection: (hostId: string) => call<string>("host_test_connection", { hostId }),
+  exec: (hostId: string, command: string) => call<ExecOutput>("host_exec", { hostId, command }),
+};
+
+export const groups = {
+  list: () => call<Group[]>("groups_list"),
+  save: (id: string | null, input: GroupInput) => call<Group>("group_save", { id, input }),
+  remove: (id: string, mode: GroupDeleteMode) => call<void>("group_delete", { id, mode }),
+};
+
+export const tags = { list: () => call<string[]>("tags_list") };
+
+export const identities = {
+  list: () => call<Identity[]>("identities_list"),
+  save: (id: string | null, input: IdentityInput) => call<Identity>("identity_save", { id, input }),
+  remove: (id: string) => call<void>("identity_delete", { id }),
+};
+
+export const forwards = {
+  list: (hostId: string | null = null) => call<PortForward[]>("forwards_list", { hostId }),
+  save: (id: string | null, input: PortForwardInput) => call<PortForward>("forward_save", { id, input }),
+  remove: (id: string) => call<void>("forward_delete", { id }),
+  start: (forwardId: string) => call<void>("tunnel_start", { forwardId }),
+  stop: (forwardId: string) => call<void>("tunnel_stop", { forwardId }),
+  /** Starts the host's forwards marked `auto_start`; returns their ids. */
+  autostart: (hostId: string) => call<string[]>("tunnels_autostart", { hostId }),
+  status: () => call<TunnelStatus[]>("tunnels_status"),
+};
+
+export const knownHosts = {
+  list: () => call<KnownHost[]>("known_hosts_list"),
+  remove: (id: string) => call<void>("known_host_delete", { id }),
+};
+
+// ------------------------------------------------------------------ terminal
+
+export interface TerminalHandle extends OpenedTerminal {
+  write: (data: string) => Promise<void>;
+  resize: (cols: number, rows: number) => Promise<void>;
+  close: () => Promise<void>;
+}
+
+function handle(opened: OpenedTerminal): TerminalHandle {
+  const sessionId = opened.session_id;
+  return {
+    ...opened,
+    write: (data) => call("terminal_write", { sessionId, data }),
+    resize: (cols, rows) => call("terminal_resize", { sessionId, cols, rows }),
+    close: () => call("terminal_close", { sessionId }),
+  };
+}
+
+/** Raw output bytes for a session; feed them to xterm.js with `term.write(bytes)`. */
+export type OutputHandler = (bytes: Uint8Array) => void;
+
+function outputChannel(onOutput: OutputHandler) {
+  const ch = new Channel<ArrayBuffer>();
+  ch.onmessage = (msg) => onOutput(new Uint8Array(msg));
+  return ch;
+}
+
+export const terminal = {
+  /** May raise host-key and credential prompts while connecting. */
+  openSsh: async (hostId: string, cols: number, rows: number, onOutput: OutputHandler) =>
+    handle(await call<OpenedTerminal>("terminal_open_ssh", { hostId, cols, rows, onOutput: outputChannel(onOutput) })),
+  /** `program = null` uses the configured or default shell. */
+  openLocal: async (program: string | null, cols: number, rows: number, onOutput: OutputHandler) =>
+    handle(await call<OpenedTerminal>("terminal_open_local", { program, cols, rows, onOutput: outputChannel(onOutput) })),
+  /** Broadcast mode: same input to several sessions. */
+  broadcast: (sessionIds: string[], data: string) => call<void>("terminal_broadcast", { sessionIds, data }),
+  /** Host ids with an open SSH terminal. */
+  sessions: () => call<string[]>("terminal_sessions"),
+};
+
+// ------------------------------------------------------------------ import / export
+
+export const portable = {
+  /** Opens a save dialog; returns the written path or null if cancelled. */
+  exportToFile: (sections: Section[]) => call<string | null>("export_to_file", { sections }),
+  /** Opens a file dialog (`kiitos` = JSON, `csv`); null if cancelled. */
+  pickFile: (kind: "kiitos" | "csv") => call<PickedFile | null>("import_pick_file", { kind }),
+  /** `dryRun = true` returns the preview without changing anything. */
+  importKiitos: (text: string, strategy: ConflictStrategy, dryRun: boolean) =>
+    call<ImportReport>("import_kiitos", { text, strategy, dryRun }),
+  /** `pick = false` reads `~/.ssh/config`; `true` asks for a file. */
+  readSshConfig: (pick: boolean) => call<SshConfigParse | null>("import_ssh_config_read", { pick }),
+  /** May raise passphrase prompts when `importKeys` is true. */
+  applySshConfig: (hosts: SshConfigHost[], importKeys: boolean, groupId: string | null) =>
+    call<ImportReport>("import_ssh_config_apply", { hosts, importKeys, groupId }),
+  csvTemplate: () => call<string>("csv_template"),
+  saveCsvTemplate: () => call<string | null>("csv_template_save"),
+  parseCsv: (text: string) => call<CsvParse>("import_csv_parse", { text }),
+  applyCsv: (hosts: CsvHost[], strategy: ConflictStrategy) => call<ImportReport>("import_csv_apply", { hosts, strategy }),
+  /** `pick = false` reads `~/.ssh/known_hosts`. */
+  importKnownHosts: (pick: boolean) => call<KnownHostsImport | null>("import_known_hosts", { pick }),
+};
+
+// ------------------------------------------------------------------ keys
+
+export const keys = {
+  list: () => call<SshKey[]>("keys_list"),
+  generate: (name: string, algorithm: KeyAlgorithm, comment: string) =>
+    call<SshKey>("key_generate", { name, algorithm, comment }),
+  /**
+   * Validates a key: pasted `text`, or a file picked with `pickFile` (pass its
+   * `token` and an empty text; the file contents never reach the interface).
+   * `needs_passphrase` means ask for it and call again.
+   */
+  inspect: (text: string, passphrase: string | null, fileToken: string | null = null) =>
+    call<KeyInspect>("key_inspect", { text, passphrase, fileToken }),
+  import: (name: string, text: string, passphrase: string | null, keepPassphrase: boolean, fileToken: string | null = null) =>
+    call<SshKey>("key_import", { name, text, passphrase, keepPassphrase, fileToken }),
+  /** Opens a file dialog; returns a token and the file name (not its contents). */
+  pickFile: () => call<PickedKeyFile | null>("key_pick_file"),
+  rename: (id: string, name: string) => call<SshKey>("key_rename", { id, name }),
+  remove: (id: string) => call<void>("key_delete", { id }),
+  /** Re-checks the master password, then opens a save dialog. */
+  exportPrivate: (id: string, masterPassword: string, passphrase: string | null) =>
+    call<string | null>("key_export_private", { id, masterPassword, passphrase }),
+  exportPublic: (id: string) => call<string | null>("key_export_public", { id }),
+  deploy: (keyId: string, hostId: string) => call<void>("key_deploy", { keyId, hostId }),
+  agentKeys: () => call<AgentKey[]>("agent_keys"),
+};
+
+
+// ------------------------------------------------------------------ sftp
+
+/** Endpoint id: `"local"` for this computer or a host id. */
+export type EndpointId = "local" | string;
+
+export const sftp = {
+  home: (endpointId: EndpointId) => call<string>("sftp_home", { endpointId }),
+  list: (endpointId: EndpointId, path: string) => call<Entry[]>("sftp_list", { endpointId, path }),
+  stat: (endpointId: EndpointId, path: string) => call<Entry | null>("sftp_stat", { endpointId, path }),
+  mkdir: (endpointId: EndpointId, path: string) => call<void>("sftp_mkdir", { endpointId, path }),
+  rename: (endpointId: EndpointId, from: string, to: string) => call<void>("sftp_rename", { endpointId, from, to }),
+  /** Deletes files or folders recursively (confirm first, naming the objects). */
+  remove: (endpointId: EndpointId, paths: string[]) => call<void>("sftp_remove", { endpointId, paths }),
+  /** `mode` as number, e.g. 0o644 = 420. Not available for local paths on Windows. */
+  chmod: (endpointId: EndpointId, path: string, mode: number) => call<void>("sftp_chmod", { endpointId, path, mode }),
+  /** Queues copies into `destDir`; progress arrives through `events.onTransfer`. Remote→remote goes through this computer. */
+  transfer: (sourceId: EndpointId, sourcePaths: string[], destId: EndpointId, destDir: string, policy: ConflictPolicy) =>
+    call<string[]>("sftp_transfer", { sourceId, sourcePaths, destId, destDir, policy }),
+  pause: (transferId: string, paused: boolean) => call<void>("sftp_pause", { transferId, paused }),
+  pauseAll: (paused: boolean) => call<void>("sftp_pause_all", { paused }),
+  cancel: (transferId: string) => call<void>("sftp_cancel", { transferId }),
+  /** Transfers queued or running (status bar). */
+  active: () => call<number>("sftp_active"),
+  close: (endpointId: EndpointId) => call<void>("sftp_close", { endpointId }),
+  history: (limit?: number) => call<TransferLog[]>("sftp_history", { limit: limit ?? null }),
+  bookmarks: (endpointId: EndpointId) => call<Bookmark[]>("bookmarks_list", { endpointId }),
+  addBookmark: (endpointId: EndpointId, path: string, name: string) => call<Bookmark>("bookmark_add", { endpointId, path, name }),
+  removeBookmark: (id: string) => call<void>("bookmark_delete", { id }),
+};
+
+// ------------------------------------------------------------------ monitoring
+
+/**
+ * Monitor form: `input.config` is a `CheckConfig`. Secret fields inside it
+ * (SNMP `community`, database `password`, HTTP `headers`) are moved to the
+ * vault by the backend; when editing, leave them empty to keep the stored
+ * value (`monitor.has_secret`), or set `clearSecret` to remove it.
+ * `interval_secs` ≥ 10.
+ */
+export const monitors = {
+  list: () => call<MonitorSummary[]>("monitors_list"),
+  /** `days`: 1, 7, 30, 90 or 365. */
+  detail: (id: string, days: number) => call<MonitorDetail>("monitor_detail", { id, days }),
+  save: (id: string | null, input: MonitorInput) => call<Monitor>("monitor_save", { id, input }),
+  remove: (id: string) => call<void>("monitor_delete", { id }),
+  setEnabled: (id: string, enabled: boolean) => call<void>("monitor_set_enabled", { id, enabled }),
+  /** Silences alerts for `minutes` (0 clears the maintenance window). */
+  maintenance: (id: string, minutes: number) => call<void>("monitor_maintenance", { id, minutes }),
+  checkNow: (id: string) => call<CheckOutcome | null>("monitor_check_now", { id }),
+  /** Runs a config once without saving (form "Probar"). */
+  test: (config: CheckConfig, timeoutSecs: number) => call<CheckOutcome>("monitor_test", { config, timeoutSecs }),
+  events: (limit?: number) => call<MonitorEvent[]>("monitor_events", { limit: limit ?? null }),
+};
+
+/** Alert channels: `native`, `webhook` (secret = URL), `telegram` (secret = bot token, config `{ chat_id }`). */
+export const channels = {
+  list: () => call<NotificationChannel[]>("channels_list"),
+  save: (id: string | null, input: ChannelInput) => call<NotificationChannel>("channel_save", { id, input }),
+  remove: (id: string) => call<void>("channel_delete", { id }),
+  test: (id: string) => call<void>("channel_test", { id }),
+};
+
+// ------------------------------------------------------------------ zabbix
+
+export const zabbix = {
+  servers: () => call<ZabbixServer[]>("zabbix_servers_list"),
+  /** Validates URL, version (7.0+) and token before saving. `token = null` keeps the stored one. */
+  saveServer: (id: string | null, input: ZabbixServerInput) => call<ZabbixServer>("zabbix_server_save", { id, input }),
+  removeServer: (id: string) => call<void>("zabbix_server_delete", { id }),
+  /** Problems per server; a failing server reports `ok = false` with `error`. */
+  problems: (refresh: boolean) => call<ServerProblems[]>("zabbix_problems", { refresh }),
+  hostProblems: (hostId: string) => call<ServerProblems[]>("zabbix_host_problems", { hostId }),
+  acknowledge: (serverId: string, eventids: string[], message: string | null) =>
+    call<void>("zabbix_acknowledge", { serverId, eventids, message }),
+  hosts: (serverId: string) => call<ZHost[]>("zabbix_hosts", { serverId }),
+  items: (serverId: string, hostid: string, search: string | null) => call<ZItem[]>("zabbix_items", { serverId, hostid, search }),
+  /** `from`/`to` in Unix seconds; history up to 24 h, trends beyond. Only numeric items (value_type 0 or 3). */
+  series: (serverId: string, item: { itemid: string; value_type: number }, from: number, to: number) =>
+    call<ZPoint[]>("zabbix_series", { serverId, item, from, to }),
+  links: () => call<ZabbixLink[]>("zabbix_links_list"),
+  /** `zabbixHostid = null` unlinks. */
+  setLink: (hostId: string, serverId: string, zabbixHostid: string | null) =>
+    call<void>("zabbix_link_set", { hostId, serverId, zabbixHostid }),
+  /** Links Kiitos hosts by address or name; returns how many matched. */
+  autoLink: (serverId: string) => call<number>("zabbix_auto_link", { serverId }),
+};
+
+// ------------------------------------------------------------------ automations
+
+/** Step kinds and config documented in `bindings/Step.ts`. */
+export const automations = {
+  list: () => call<Automation[]>("automations_list"),
+  save: (id: string | null, input: AutomationInput) => call<Automation>("automation_save", { id, input }),
+  remove: (id: string) => call<void>("automation_delete", { id }),
+  /** Next 3 run times (ms) or error `invalid_cron`. */
+  cronPreview: (expr: string) => call<number[]>("cron_preview", { expr }),
+  /** Dry run: final hosts and steps with variables resolved. */
+  preview: (targets: Targets, steps: Step[], variables: Record<string, string>, schedule: string | null) =>
+    call<AutomationPreview>("automation_preview", { targets, steps, variables, schedule }),
+  /** Returns the run id; follow it with `events.onRunOutput/onRunHost/onRunFinished`. */
+  run: (id: string, variables: Record<string, string>) => call<string>("automation_run", { id, variables }),
+  cancel: (runId: string) => call<void>("automation_cancel", { runId }),
+  runs: (automationId: string | null, limit?: number) =>
+    call<AutomationRun[]>("automation_runs", { automationId, limit: limit ?? null }),
+  runHosts: (runId: string) => call<RunHost[]>("automation_run_hosts", { runId }),
+};
+
+export const snippets = {
+  list: () => call<Snippet[]>("snippets_list"),
+  save: (id: string | null, input: SnippetInput) => call<Snippet>("snippet_save", { id, input }),
+  remove: (id: string) => call<void>("snippet_delete", { id }),
+  /** Replaces `{{name}}` with values (to insert into a terminal). */
+  render: (script: string, variables: Record<string, string>) => call<string>("snippet_render", { script, variables }),
+};
+
+// ------------------------------------------------------------------ updates
+
+export const updates = {
+  /** Checks the channel from settings (`stable`/`beta`); null when up to date. */
+  check: () => call<UpdateInfo | null>("update_check"),
+  /** Installs the update found by `check` and restarts the app. */
+  install: () => call<void>("update_install"),
+};
+
+// ------------------------------------------------------------------ events
+
+export interface HostKeyPrompt {
+  request_id: string;
+  info: HostKeyInfo;
+  status: HostKeyStatus;
+}
+
+export interface CredentialPrompt {
+  request_id: string;
+  /** `password` or `passphrase`. */
+  what: "password" | "passphrase";
+  host_id?: string;
+  host: string;
+  username: string;
+}
+
+export const events = {
+  onVaultLocked: (fn: () => void): Promise<UnlistenFn> => listen("vault://locked", () => fn()),
+  onVaultUnlocked: (fn: () => void): Promise<UnlistenFn> => listen("vault://unlocked", () => fn()),
+  /** Answer with `app.answerPrompt(id, { kind: "host_key", decision })`. */
+  onHostKeyPrompt: (fn: (p: HostKeyPrompt) => void): Promise<UnlistenFn> =>
+    listen<HostKeyPrompt>("ssh://host-key", (e) => fn(e.payload)),
+  /** Answer with `app.answerPrompt(id, { kind: "secret", value, remember })`. */
+  onCredentialPrompt: (fn: (p: CredentialPrompt) => void): Promise<UnlistenFn> =>
+    listen<CredentialPrompt>("ssh://credential", (e) => fn(e.payload)),
+  onTerminalExit: (fn: (e: TerminalExit) => void): Promise<UnlistenFn> =>
+    listen<TerminalExit>("terminal://exit", (e) => fn(e.payload)),
+  /** SFTP transfer progress (throttled ~5/s per transfer, final states always). */
+  onTransfer: (fn: (e: TransferEvent) => void): Promise<UnlistenFn> =>
+    listen<TransferEvent>("sftp://transfer", (e) => fn(e.payload)),
+  /** Answer with `app.answerPrompt(id, { kind: "conflict", decision })`. */
+  onTransferConflict: (fn: (p: { request_id: string; info: ConflictInfo }) => void): Promise<UnlistenFn> =>
+    listen<{ request_id: string; info: ConflictInfo }>("sftp://conflict", (e) => fn(e.payload)),
+  /** Every check result; `status = "pending"` means failed and retrying. */
+  onMonitorResult: (fn: (e: MonitorResultEvent) => void): Promise<UnlistenFn> =>
+    listen<MonitorResultEvent>("monitor://result", (e) => fn(e.payload)),
+  /** Problems of one Zabbix server after each background poll. */
+  onZabbixProblems: (fn: (e: ServerProblems) => void): Promise<UnlistenFn> =>
+    listen<ServerProblems>("zabbix://problems", (e) => fn(e.payload)),
+  onRunOutput: (fn: (e: RunOutput) => void): Promise<UnlistenFn> =>
+    listen<RunOutput>("automation://output", (e) => fn(e.payload)),
+  onRunHost: (fn: (e: RunHostStatus) => void): Promise<UnlistenFn> =>
+    listen<RunHostStatus>("automation://host", (e) => fn(e.payload)),
+  onRunFinished: (fn: (e: RunFinished) => void): Promise<UnlistenFn> =>
+    listen<RunFinished>("automation://run", (e) => fn(e.payload)),
+};
+
+/** Kept for exhaustiveness checks in the interface. */
+export type { ConflictDecision };

@@ -1,0 +1,75 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Kiitos",
+  "mainBinaryName": "kiitos",
+  "identifier": "net.zibuu.kiitos",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Kiitos",
+        "width": 1360,
+        "height": 860,
+        "minWidth": 960,
+        "minHeight": 600,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: asset:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; connect-src 'self' ipc: http://ipc.localhost",
+      "freezePrototype": true
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "deb",
+      "appimage",
+      "nsis",
+      "dmg",
+      "app"
+    ],
+    "category": "DeveloperTool",
+    "shortDescription": "Server administration: SSH, SFTP, monitoring and Zabbix",
+    "longDescription": "Kiitos is a cross-platform desktop app for server administration: SSH terminal, key vault, SFTP, automations, uptime checks and Zabbix integration.",
+    "publisher": "Zibuu",
+    "homepage": "https://zibuu.net",
+    "copyright": "© 2026 Zibuu. MIT OR Apache-2.0.",
+    "license": "MIT OR Apache-2.0",
+    "createUpdaterArtifacts": true,
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "linux": {
+      "deb": {
+        "depends": []
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "13.0"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDEyMDVCNUQzRTU5QTg4OEYKUldTUGlKcmwwN1VGRWkwZ3ZqVElYb3JHblZuOXdaQ2llWGhZSHg1OE41NWNXSXI1K0tZOHNZYTkK",
+      "endpoints": [
+        "https://github.com/Kissadevre/Zibuu-Kiitos/releases/download/updater/stable.json"
+      ]
+    }
+  }
+}

@@ -1,0 +1,336 @@
+import { uiId } from "../utils/ui";
+import { computed, ref } from "vue";
+import { defineStore } from "pinia";
+import * as api from "../api";
+import { i18n } from "../i18n";
+import { applyAppearance } from "../theme/tokens";
+import type {
+  AppInfo,
+  AppSettings,
+  Group,
+  Host,
+  Identity,
+  SshKey,
+  PortForward,
+  TunnelStatus,
+  KnownHost,
+  VaultStatus,
+} from "../api";
+export type Module =
+  | "hosts"
+  | "keys"
+  | "sftp"
+  | "monitoring"
+  | "zabbix"
+  | "automations"
+  | "settings"
+  | "tunnels"
+  | "identities"
+  | "known"
+  | "portable";
+export interface Pane {
+  id: string;
+  hostId: string | null;
+  sessionId?: string;
+  title: string;
+}
+export interface WorkspaceTab {
+  id: string;
+  kind: Module | "terminal" | "detail";
+  title: string;
+  hostId?: string;
+  panes?: Pane[];
+  direction?: "horizontal" | "vertical";
+  broadcast?: boolean;
+  included?: string[];
+}
+export type QueuedPrompt =
+  | ({ kind: "host_key" } & api.HostKeyPrompt)
+  | ({ kind: "credential" } & api.CredentialPrompt);
+export const useWorkspace = defineStore("workspace", () => {
+  const ready = ref(false),
+    busy = ref(false);
+  const vault = ref<VaultStatus>({
+    exists: false,
+    unlocked: false,
+    keyring_available: false,
+    remember_on_device: false,
+  });
+  const settings = ref<AppSettings>(),
+    info = ref<AppInfo>();
+  const hosts = ref<Host[]>([]),
+    groups = ref<Group[]>([]),
+    identities = ref<Identity[]>([]),
+    keys = ref<SshKey[]>([]),
+    forwards = ref<PortForward[]>([]),
+    tunnels = ref<TunnelStatus[]>([]),
+    known = ref<KnownHost[]>([]);
+  const tabs = ref<WorkspaceTab[]>([]),
+    activeId = ref("hosts"),
+    module = ref<Module>("hosts");
+  const prompts = ref<QueuedPrompt[]>([]),
+    notices = ref<
+      { id: number; text: string; detail?: string; error: boolean }[]
+    >([]);
+  const selectedHostId = ref(""),
+    groupFilter = ref<string | null>(null),
+    tagFilter = ref(""),
+    favorites = ref(false),
+    search = ref("");
+  const selectedHost = computed(() =>
+    hosts.value.find((h) => h.id === selectedHostId.value),
+  );
+  const activeTab = computed(() =>
+    tabs.value.find((t) => t.id === activeId.value),
+  );
+  const sessionCount = computed(() =>
+    tabs.value.reduce(
+      (n, t) => n + (t.panes?.filter((p) => p.sessionId).length || 0),
+      0,
+    ),
+  );
+  const filteredHosts = computed(() =>
+    hosts.value.filter((h) => {
+      const descendants = new Set<string>();
+      if (groupFilter.value) {
+        descendants.add(groupFilter.value);
+        for (let i = 0; i < groups.value.length; i++)
+          groups.value.forEach((g) => {
+            if (g.parent_id && descendants.has(g.parent_id))
+              descendants.add(g.id);
+          });
+      }
+      const fields = [h.name,h.address,h.username,...h.tags,groups.value.find(g=>g.id===h.group_id)?.name];
+      const words=search.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+      if(!words.every(word=>fields.some(value=>{
+        const hay=(value||'').toLocaleLowerCase();let position=0;
+        for(const letter of word){position=hay.indexOf(letter,position);if(position<0)return false;position++}
+        return true;
+      })))return false;
+      return (
+        (!groupFilter.value || (!!h.group_id && descendants.has(h.group_id))) &&
+        (!favorites.value || h.favorite) &&
+        (!tagFilter.value || h.tags.includes(tagFilter.value))
+      );
+    }),
+  );
+  function notify(text: string, detail?: string, error = false) {
+    const id = Date.now() + Math.random();
+    notices.value.push({ id, text, detail, error });
+    if (!error) setTimeout(() => dismiss(id), 4500);
+  }
+  function dismiss(id: number) {
+    notices.value = notices.value.filter((n) => n.id !== id);
+  }
+  function error(e: unknown) {
+    if (api.isBackendError(e)) {
+      const key = `errors.${e.code}`;
+      notify(
+        i18n.global.te(key) ? i18n.global.t(key) : i18n.global.t("app.error"),
+        e.detail,
+        true,
+      );
+    } else
+      notify(
+        i18n.global.t("app.error"),
+        e instanceof Error ? e.message : undefined,
+        true,
+      );
+  }
+  async function run<T>(action: () => Promise<T>): Promise<T | undefined> {
+    try {
+      return await action();
+    } catch (e) {
+      error(e);
+    }
+  }
+  async function refresh() {
+    const data = await Promise.all([
+      api.hosts.list(),
+      api.groups.list(),
+      api.identities.list(),
+      api.keys.list(),
+      api.forwards.list(),
+      api.knownHosts.list(),
+      api.forwards.status(),
+    ]);
+    [
+      hosts.value,
+      groups.value,
+      identities.value,
+      keys.value,
+      forwards.value,
+      known.value,
+      tunnels.value,
+    ] = data;
+    if (!selectedHost.value) selectedHostId.value = hosts.value[0]?.id || "";
+  }
+  function go(kind: Module) {
+    module.value = kind;
+    let tab = tabs.value.find((t) => t.id === kind);
+    if (!tab) {
+      tab = { id: kind, kind, title: i18n.global.t(`modules.${kind}`) };
+      tabs.value.push(tab);
+    }
+    activeId.value = kind;
+  }
+  function activate(id: string) {
+    activeId.value = id;
+    const tab = tabs.value.find((t) => t.id === id);
+    if (tab && tab.kind !== "terminal" && tab.kind !== "detail")
+      module.value = tab.kind;
+  }
+  function detail(host: Host) {
+    const id = `detail-${host.id}`;
+    if (!tabs.value.some((t) => t.id === id))
+      tabs.value.push({
+        id,
+        kind: "detail",
+        title: host.name,
+        hostId: host.id,
+      });
+    activeId.value = id;
+  }
+  function connect(hostId: string | null) {
+    const host = hosts.value.find((h) => h.id === hostId);
+    const id = uiId();
+    tabs.value.push({
+      id,
+      kind: "terminal",
+      title: host?.name || i18n.global.t("app.local"),
+      panes: [
+        {
+          id: uiId(),
+          hostId,
+          title: host?.name || i18n.global.t("app.local"),
+        },
+      ],
+      direction: "vertical",
+      broadcast: false,
+      included: [],
+    });
+    activeId.value = id;
+  }
+  function closeTab(id: string) {
+    tabs.value = tabs.value.filter((t) => t.id !== id);
+    if (activeId.value === id)
+      activeId.value = tabs.value[tabs.value.length - 1]?.id || "";
+    if (!tabs.value.length) go("hosts");
+  }
+  function reorder(from: string, to: string) {
+    const list = [...tabs.value],
+      start = list.findIndex((t) => t.id === from),
+      end = list.findIndex((t) => t.id === to);
+    if (start < 0 || end < 0) return;
+    const [tab] = list.splice(start, 1);
+    if (tab) list.splice(end, 0, tab);
+    tabs.value = list;
+  }
+  async function saveSettings(value: AppSettings) {
+    settings.value = await api.app.saveSettings(value);
+    applyAppearance(settings.value.theme, settings.value.density);
+  }
+  function locked() {
+    vault.value.unlocked = false;
+    for(const p of prompts.value){void api.app.answerPrompt(p.request_id,p.kind==='host_key'?{kind:'host_key',decision:'reject'}:{kind:'secret',value:null,remember:false}).catch(()=>{});}
+    notices.value = [];
+    prompts.value = [];
+  }
+  async function lock() {
+    await api.vault.lock();
+    locked();
+  }
+  async function authenticated(password: string, remember: boolean) {
+    busy.value = true;
+    try {
+      vault.value = await (vault.value.exists
+        ? api.vault.unlock(password, remember)
+        : api.vault.create(password, remember));
+      settings.value = await api.app.getSettings();
+      await refresh();
+      if (!tabs.value.length) go("hosts");
+    } finally {
+      busy.value = false;
+    }
+  }
+  async function answer(answer: api.PromptAnswer) {
+    const prompt = prompts.value[0];
+    if (!prompt) return;
+    await api.app.answerPrompt(prompt.request_id, answer);
+    prompts.value.shift();
+  }
+  async function initialize() {
+    try {
+      const result = await Promise.all([
+        api.vault.status(),
+        api.app.info(),
+        api.app.getSettings(),
+      ]);
+      [vault.value, info.value, settings.value] = result;
+      applyAppearance(settings.value.theme, settings.value.density);
+      await Promise.all([
+        api.events.onVaultLocked(locked),
+        api.events.onHostKeyPrompt((p) => {
+          if(vault.value.unlocked)prompts.value.push({...p,kind:'host_key'});
+          else void api.app.answerPrompt(p.request_id,{kind:'host_key',decision:'reject'}).catch(()=>{});
+        }),
+        api.events.onCredentialPrompt((p) => {
+          if(vault.value.unlocked)prompts.value.push({...p,kind:'credential'});
+          else void api.app.answerPrompt(p.request_id,{kind:'secret',value:null,remember:false}).catch(()=>{});
+        }),
+      ]);
+      if (vault.value.unlocked) {
+        await refresh();
+        go("hosts");
+      }
+    } catch (e) {
+      error(e);
+    } finally {
+      ready.value = true;
+    }
+  }
+  return {
+    ready,
+    busy,
+    vault,
+    settings,
+    info,
+    hosts,
+    groups,
+    identities,
+    keys,
+    forwards,
+    tunnels,
+    known,
+    tabs,
+    activeId,
+    module,
+    prompts,
+    notices,
+    selectedHostId,
+    groupFilter,
+    tagFilter,
+    favorites,
+    search,
+    selectedHost,
+    activeTab,
+    sessionCount,
+    filteredHosts,
+    notify,
+    dismiss,
+    error,
+    run,
+    refresh,
+    go,
+    activate,
+    detail,
+    connect,
+    closeTab,
+    reorder,
+    saveSettings,
+    lock,
+    authenticated,
+    answer,
+    initialize,
+  };
+});

@@ -57,7 +57,10 @@ Zibuu-Kiitos/
 │   │   └── bindings/          # tipos TS generados desde Rust
 │   ├── package.json           # pnpm
 │   └── vite.config.ts
-├── migrations/                # sqlx, SQL versionado
+├── crates/kiitos-core/migrations/  # sqlx, SQL versionado
+├── xtask/                     # `cargo xtask release` (versionado)
+├── tests/docker/              # OpenSSH de pruebas para integración
+├── scripts/                   # gen-bindings.sh, test-integration.sh
 ├── docs/
 ├── VERSION                    # versión de release (ver RELEASES.md)
 └── .github/workflows/
@@ -74,8 +77,9 @@ Zibuu-Kiitos/
 Reglas:
 
 - Los tipos de commands, eventos y DTOs se definen en Rust y se generan para
-  TypeScript (`specta` + `tauri-specta`, a confirmar en el spike de la fase 0).
-  No se escriben a mano en los dos lados.
+  TypeScript con `ts-rs` (`scripts/gen-bindings.sh` → `app/src/bindings/`).
+  El contrato de commands y eventos está en `app/src/api/index.ts`
+  ([ADR 0006](adr/0006-contrato-ipc-ts-rs.md)).
 - Ningún command devuelve un secreto. Para conectarse, Vue envía el `host_id`;
   el backend resuelve credenciales en la bóveda.
 - Los errores viajan como un enum serializado (`código` + parámetros) y el
@@ -108,14 +112,14 @@ desde Rust.
 - Modo WAL; una sola conexión de escritura.
 - Ubicación: directorio de datos de la plataforma (`directories`):
   `~/.local/share/kiitos` en Linux, `~/Library/Application Support/net.zibuu.kiitos`
-  en macOS y `%APPDATA%\net.zibuu.kiitos` en Windows.
+  en macOS y `%APPDATA%\zibuu\kiitos\data` en Windows.
 - Modelo completo en [MODELO-DATOS.md](MODELO-DATOS.md).
 
 ## Dependencias principales (Rust)
 
 | Necesidad | Crate | Nota |
 |---|---|---|
-| Desktop | `tauri` 2 + plugins `updater`, `notification`, `dialog`, `window-state`, `single-instance` | |
+| Desktop | `tauri` 2 + plugins `updater`, `notification`, `dialog`, `window-state`, `single-instance`, `autostart`, `process`, `opener` | |
 | Async | `tokio` | |
 | SSH | `russh` | Validar agente en Windows y forwarding en el spike. |
 | SFTP | `russh-sftp` | |
@@ -124,13 +128,13 @@ desde Rust.
 | Base de datos | `sqlx` (SQLite) | |
 | Cifrado | `argon2`, `chacha20poly1305`, `zeroize`, `secrecy` | |
 | Keyring | `keyring` | |
-| HTTP | `reqwest` (rustls) | Checks HTTP, Zabbix, webhooks, Telegram. |
+| HTTP | `reqwest` (rustls con `ring`) | Checks HTTP, Zabbix, webhooks, Telegram. |
 | DNS | `hickory-resolver` | |
-| ICMP | `surge-ping` + implementación Windows | Ver [multiplataforma](MULTIPLATAFORMA.md). |
+| ICMP | `surge-ping` (Linux/macOS) y `ping` del sistema (Windows y respaldo) | Ver [multiplataforma](MULTIPLATAFORMA.md). |
 | TLS | `rustls`, `x509-parser` | Check de certificados. |
-| SNMP | a evaluar | |
+| SNMP | cliente v2c propio (`kiitos-monitor::snmp`) | v3 pendiente. |
 | Bases de datos (checks) | `sqlx` (MySQL, Postgres), `redis` | |
-| Cron | `croner` o `tokio-cron-scheduler` | |
+| Cron | `croner` + `jiff` | Sin `chrono` ([ADR 0008](adr/0008-ring-y-sin-chrono.md)). |
 | Logs | `tracing` + `tracing-appender` | Rotación diaria, sin secretos. |
 
 Las versiones exactas se fijan al iniciar el desarrollo y pasan por la revisión

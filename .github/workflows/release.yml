@@ -1,0 +1,91 @@
+# Builds and publishes a release when a version tag (e.g. 26W52A-0.1.0-beta.1)
+# is pushed, then updates the updater manifests (docs/RELEASES.md).
+name: release
+
+on:
+  push:
+    tags: ["[0-9][0-9]W[0-9][0-9]*-*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            args: ""
+          - os: windows-latest
+            args: ""
+          - os: macos-latest
+            args: "--target universal-apple-darwin"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev file
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99"
+          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: app/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - run: pnpm -C app install --frozen-lockfile
+      - name: Build version
+        id: v
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if [[ "$tag" == *-beta.* ]]; then echo "branch=development" >> "$GITHUB_OUTPUT"; echo "pre=true" >> "$GITHUB_OUTPUT";
+          else echo "branch=main" >> "$GITHUB_OUTPUT"; echo "pre=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          KIITOS_BRANCH: ${{ steps.v.outputs.branch }}
+          KIITOS_COMMIT: ${{ github.sha }}
+        with:
+          projectPath: app
+          tauriScript: pnpm tauri
+          tagName: ${{ github.ref_name }}
+          releaseName: Kiitos ${{ github.ref_name }}
+          releaseBody: See docs/CHANGELOG.md for the notes of this version.
+          prerelease: ${{ steps.v.outputs.pre }}
+          releaseDraft: false
+          includeUpdaterJson: true
+          args: ${{ matrix.args }}
+
+  manifests:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish updater manifests
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          gh release download "$tag" --pattern latest.json --output latest.json
+          gh release view updater >/dev/null 2>&1 || gh release create updater --title "Updater manifests" --notes "Manifests used by the Kiitos updater. Do not delete." --latest=false
+          if [[ "$tag" == *-beta.* ]]; then
+            cp latest.json beta.json
+            gh release upload updater beta.json --clobber
+          else
+            cp latest.json stable.json
+            cp latest.json beta.json
+            gh release upload updater stable.json beta.json --clobber
+          fi

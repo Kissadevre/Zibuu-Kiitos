@@ -24,8 +24,8 @@ plano ni cuenta en la nube.
 
 ## Estado
 
-**En planificación.** Todavía no hay código. El diseño está en
-[`docs/`](docs/README.md).
+**En desarrollo** hacia la 1.0. El diseño y la [guía de uso](docs/USUARIO.md)
+están en [`docs/`](docs/README.md).
 
 ## Plataformas
 

@@ -1,0 +1,21 @@
+[package]
+name = "kiitos-vault"
+version.workspace = true
+publish.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+argon2 = "0.6.0"
+chacha20poly1305 = "0.11.0"
+getrandom = "0.4.4"
+secrecy = "0.10.3"
+serde = { version = "1.0.230", features = ["derive"] }
+thiserror = "2.0.21"
+zeroize = "1.9.2"
+
+[lints]
+workspace = true

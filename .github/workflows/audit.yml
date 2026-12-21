@@ -1,0 +1,19 @@
+name: audit
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+      - uses: google/osv-scanner-action/osv-scanner-action@v2.0.3
+        with:
+          scan-args: |-
+            --lockfile=Cargo.lock
+            --lockfile=app/pnpm-lock.yaml

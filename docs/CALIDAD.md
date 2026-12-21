@@ -10,14 +10,22 @@
   - servidor OpenSSH de pruebas: contraseña, llaves de cada tipo, host key que
     cambia, jump host, port forwarding, SFTP (subida, descarga, reanudación,
     remoto↔remoto entre dos contenedores);
-  - Zabbix 7.0 y la última versión estable: login por token, problemas,
-    ítems, historial y acknowledge;
-  - MariaDB, PostgreSQL y Redis para los checks de base de datos;
-  - servidor DNS y HTTP de prueba para los checks.
+  - MariaDB 11.4, PostgreSQL 17 y Redis 7 para los checks de base de datos;
+  - Zabbix 7.0 LTS real (`scripts/test-zabbix.sh`): versión, token, hosts,
+    ítems, historial, tendencias, problemas y acknowledge;
+  - pendiente: un DNS de prueba (hoy cubierto con tests unitarios).
+  Las bases de datos y Zabbix usan `tmpfs` en lugar de volúmenes, así que no
+  queda nada en Docker al terminar.
   Los contenedores usan proyectos Compose temporales y se eliminan al
-  terminar.
-- `cargo-deny` (advisories, licencias, fuentes) y `osv-scanner` sobre
-  `Cargo.lock` y `pnpm-lock.yaml`.
+  terminar: `scripts/test-integration.sh [-p crate]` levanta
+  `tests/docker/compose.yaml` (bastion + target OpenSSH, bases de datos), ejecuta los tests
+  `#[ignore]` y lo borra todo. Zabbix se prueba con un servidor JSON-RPC
+  simulado dentro de los tests de `kiitos-zabbix`.
+- `cargo-deny` (`deny.toml`: advisories, licencias, fuentes) y `osv-scanner`
+  sobre `Cargo.lock` y `app/pnpm-lock.yaml`.
+- CI comprueba que `aws-lc-rs` y `chrono` no vuelvan al árbol
+  ([ADR 0008](adr/0008-ring-y-sin-chrono.md)) y que los bindings TypeScript
+  estén actualizados.
 
 ## Frontend
 

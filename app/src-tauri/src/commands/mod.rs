@@ -1,0 +1,11 @@
+pub mod automations;
+pub mod hosts;
+pub mod keys;
+pub mod monitors;
+pub mod portable;
+pub mod sftp;
+pub mod terminal;
+pub mod tunnels;
+pub mod updates;
+pub mod vault;
+pub mod zabbix;

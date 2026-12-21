@@ -15,6 +15,15 @@
 - Documentación técnica en español (`docs/`); `README.md` en inglés y
   `README.es.md` en español; commits en inglés (Conventional Commits).
 - Interfaz en español con vue-i18n listo para otros idiomas.
+- **Comunidad cerrada hasta la 1.0**: sin issues, discussions ni
+  contribuciones externas. Solo `SECURITY.md` con un contacto para reportar
+  vulnerabilidades (hola@zibuu.net). Issues, `CONTRIBUTING.md` y código de conducta se evalúan
+  al publicar la 1.0.
+- Logo provisional (la "K" celeste de los mockups) hasta decidir el
+  definitivo antes de la 1.0.
+- Toolchain fijado: Rust 1.99 como MSRV (`rust-toolchain.toml` y
+  `rust-version`), Node 24 LTS (`.nvmrc`) y pnpm mediante corepack
+  (`packageManager` en `package.json`).
 
 ## Consecuencias
 

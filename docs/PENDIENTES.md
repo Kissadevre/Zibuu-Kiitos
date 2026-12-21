@@ -16,10 +16,9 @@ corresponda y se borran de aquí.
 | Builds ARM64 (Windows, Linux) | según demanda | después de 1.0 |
 | Firma de código (Apple Developer, certificado Windows) | sin firma al inicio | antes de 1.0 o según demanda |
 | Traducción al inglés | estructura i18n lista desde el inicio | 1.0 |
-| Identidad visual (icono, colores de marca en Aura) | — | fase 0 |
-| MSRV (versión mínima de Rust) | la estable al iniciar | fase 0 |
+| Logo e icono definitivos | provisional: la "K" celeste de los mockups; el definitivo antes de 1.0 | antes de 1.0 |
+| Comunidad (issues, contribuciones, código de conducta) | cerrado hasta 1.0 ([ADR 0005](adr/0005-proyecto-publico.md)) | 1.0 |
 
 ## Tareas no técnicas
 
-- Crear el repositorio público `Zibuu-Kiitos` en GitHub y subir `development`.
 - Generar y respaldar offline la llave de firma del updater.

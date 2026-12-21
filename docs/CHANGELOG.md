@@ -7,4 +7,9 @@ Formato de versiones en [RELEASES](RELEASES.md).
 - Documentación de planificación: visión, arquitectura, modelo de datos,
   seguridad, multiplataforma, calidad, releases, roadmap, pendientes,
   especificación de los nueve módulos y ADRs 0001 a 0005.
+- Guía de interfaz (`docs/UI.md`): paleta de Zibuu con estados saturados y
+  contraste AA, Nunito Sans + JetBrains Mono, radio 8/12 px, barra de título
+  nativa, estructura de la ventana y mantenimiento por tokens.
+- Once mockups generados con IA en `docs/mockups/` (ocho pantallas oscuras y
+  tres claras) con sus prompts.
 - README en inglés y español, licencia `MIT OR Apache-2.0` y `.gitignore`.

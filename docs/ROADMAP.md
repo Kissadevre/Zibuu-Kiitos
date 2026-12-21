@@ -19,7 +19,8 @@ Spikes (cada uno con conclusión escrita en un ADR):
 5. Updater con canales beta/estable y el formato de versión.
 6. Formatos de llaves: importación PEM y `.ppk`.
 
-Entregables: workspace, app Tauri vacía con navegación, i18n y tema; bóveda
+Entregables: workspace con toolchain fijado (`rust-toolchain.toml`, `.nvmrc`,
+`packageManager`), icono provisional, app Tauri vacía con navegación, i18n y tema; bóveda
 mínima; CI en los tres sistemas; workflow de release probado con una beta
 interna; `xtask release`.
 

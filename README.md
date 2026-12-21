@@ -33,6 +33,11 @@ Windows 11, macOS 13 or later, and Ubuntu 24.04 or later (`.deb` and AppImage).
 
 [Tauri 2](https://tauri.app), Rust, Vue 3, TypeScript, PrimeVue and xterm.js.
 
+## Security
+
+Please report vulnerabilities privately as described in
+[SECURITY.md](SECURITY.md).
+
 ## License
 
 Licensed under either of

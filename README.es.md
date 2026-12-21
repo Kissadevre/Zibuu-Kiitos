@@ -35,6 +35,11 @@ Windows 11, macOS 13 o superior y Ubuntu 24.04 o superior (`.deb` y AppImage).
 
 [Tauri 2](https://tauri.app), Rust, Vue 3, TypeScript, PrimeVue y xterm.js.
 
+## Seguridad
+
+Reporta las vulnerabilidades de forma privada, como se indica en
+[SECURITY.md](SECURITY.md).
+
 ## Licencia
 
 A tu elección, bajo cualquiera de estas licencias:

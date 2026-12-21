@@ -17,6 +17,8 @@ construir. Todavía no hay código.
 - [Multiplataforma](MULTIPLATAFORMA.md)
 - [Calidad: pruebas y CI](CALIDAD.md)
 - [Versionado y releases](RELEASES.md)
+- [Guía de interfaz (UI/UX)](UI.md)
+- [Mockups](mockups/README.md)
 
 ## Módulos
 

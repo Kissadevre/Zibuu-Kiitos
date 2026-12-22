@@ -1,6 +1,8 @@
+import { editorEs, serverErrorsEs } from "./editor-es";
 import { operationsEs } from "./operations-es";
 export const es = {
   ...operationsEs,
+  ...editorEs,
   app: {
     brand: "Kiitos",
     subtitle: "Tus conexiones, en este equipo",
@@ -339,6 +341,7 @@ export const es = {
     noSelection: "Selecciona al menos un elemento.",
   },
   settings: {
+    audit: "Registro de acciones",
     title: "Ajustes",
     subtitle: "Un espacio de trabajo a tu medida.",
     security: "Seguridad",
@@ -450,9 +453,13 @@ export const es = {
     },
   },
   errors: {
+    ...serverErrorsEs,
     backup_invalid: "El respaldo no es válido o está dañado. Elige otra copia del archivo.",
     backup_newer: "El respaldo se creó con una versión más reciente. Actualiza Kiitos antes de restaurarlo.",
     busy: "Ya hay una comprobación en curso. Espera un momento e intenta de nuevo.",
+    unsaved_changes: "Hay archivos con cambios sin guardar. Guárdalos o descártalos antes de continuar.",
+    host_changed: "El host apunta ahora a otro servidor o usuario. Vuelve a abrir el archivo antes de guardar.",
+    changed: "El archivo cambió mientras se guardaba. Revisa las diferencias e intenta de nuevo.",
     sftp: "No se pudo completar la transferencia. Revisa el acceso al servidor.",
     invalid_cron: "El horario no es válido. Revisa la expresión cron.",
     no_targets: "Selecciona al menos un host de destino para continuar.",

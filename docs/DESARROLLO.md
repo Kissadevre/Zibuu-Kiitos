@@ -38,7 +38,7 @@ producción.
 | Rust (unitarias) | `cargo test --workspace` |
 | Formato y lint | `cargo fmt --all --check` · `cargo clippy --workspace --all-targets -- -D warnings` |
 | Dependencias | `cargo deny check` |
-| Integración (OpenSSH, SFTP, bases de datos) | `scripts/test-integration.sh [-p crate]` |
+| Integración (OpenSSH, SFTP, sudo, bases de datos) | `scripts/test-integration.sh [-p crate]` |
 | Zabbix 7.0 real | `scripts/test-zabbix.sh` |
 | Frontend | `pnpm -C app lint` · `type-check` · `test --run` · `build` |
 | E2E en navegador (modo simulado) | `E2E_BASE_URL=http://localhost:1420 pnpm -C app e2e` con el servidor de desarrollo levantado |

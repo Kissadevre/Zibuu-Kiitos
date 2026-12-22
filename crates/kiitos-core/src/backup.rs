@@ -68,6 +68,7 @@ pub const EXCLUDED_TABLES: &[&str] = &[
     "app_session",
     "automation_run_host",
     "automation_run",
+    "audit_log",
 ];
 
 /// Columns that reference `secret(id)`.
@@ -76,6 +77,7 @@ const SECRET_REFS: &[(&str, &str)] = &[
     ("ssh_key", "passphrase_secret_id"),
     ("identity", "password_secret_id"),
     ("host", "password_secret_id"),
+    ("host", "sudo_secret_id"),
     ("notification_channel", "secret_id"),
     ("monitor", "secret_id"),
     ("zabbix_server", "token_secret_id"),

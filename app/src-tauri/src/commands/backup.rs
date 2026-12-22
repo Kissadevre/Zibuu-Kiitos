@@ -197,6 +197,11 @@ pub async fn backup_restore(
         .ok_or_else(|| AppError::coded("not_found", "no backup ready to restore"))?;
     let result = match mode {
         RestoreMode::Merge => merge(&state, &pending).await,
+        // Replacing restarts the app: unsaved editor text would be lost (the
+        // preview stays available to retry after saving).
+        RestoreMode::Replace if state.unsaved.load(std::sync::atomic::Ordering::SeqCst) => Err(
+            AppError::coded("unsaved_changes", "save or discard the open changes first"),
+        ),
         RestoreMode::Replace => {
             let master = Zeroizing::new(master_password.unwrap_or_default());
             replace(&state, &pending, &master).await

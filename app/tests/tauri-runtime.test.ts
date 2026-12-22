@@ -17,6 +17,11 @@ const lazyModules = [
   "echarts/core",
   "echarts/charts",
   "echarts/components",
+  "@codemirror/view",
+  "@codemirror/state",
+  "@codemirror/merge",
+  "@codemirror/language",
+  "yaml",
 ];
 
 describe("tauri runtime", () => {

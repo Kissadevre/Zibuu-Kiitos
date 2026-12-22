@@ -159,7 +159,8 @@ onMounted(async () => {
   term.loadAddon(new Unicode11Addon());
   term.unicode.activeVersion = "11";
   term.open(container.value);
-  if (useWebglRenderer(navigator.userAgent)) try {
+  // Mock mode (browser tests) keeps the DOM renderer: its text is inspectable.
+  if (!import.meta.env.VITE_KIITOS_MOCK && useWebglRenderer(navigator.userAgent)) try {
     const {WebglAddon}=await import("@xterm/addon-webgl");
     if(disposed)return;
     const gl = new WebglAddon();

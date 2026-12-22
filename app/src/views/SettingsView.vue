@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActionLog from "../components/ActionLog.vue";
+import { useEditorSettings } from "../stores/editorSettings";
+const editorSettings = useEditorSettings();
 import { copyText } from "../utils/ui";
 import { ref, reactive, onBeforeUnmount, watch } from "vue";
 import { useI18n } from "vue-i18n";
@@ -141,6 +144,7 @@ const general: Field[] = [
 const sections = [
   { key: "security", icon: ShieldCheck },
   { key: "backup", icon: Archive },
+  { key: "audit", icon: Archive },
   { key: "appearance", icon: Palette },
   { key: "terminal", icon: Terminal },
   { key: "general", icon: Settings },
@@ -215,7 +219,7 @@ onBeforeUnmount(() => {
         <p>{{ t("settings.subtitle") }}</p>
       </div>
       <UiButton
-        v-if="section !== 'about' && section !== 'backup'"
+        v-if="section !== 'about' && section !== 'backup' && section !== 'audit'"
         primary
         :label="t('settings.save')"
         type="submit"
@@ -239,7 +243,8 @@ onBeforeUnmount(() => {
           <Copy :size="18" />{{ t("portable.title") }}
         </button>
       </nav>
-      <section v-if="section === 'backup'" class="card settings-card stack">
+      <ActionLog v-if="section === 'audit'" />
+      <section v-else-if="section === 'backup'" class="card settings-card stack">
         <h2>{{ t("backup.title") }}</h2>
         <p class="muted">{{ t("backup.description") }}</p>
         <div class="callout warning"><ShieldCheck :size="20" /><span>{{ t("backup.warning") }}</span></div>
@@ -290,6 +295,7 @@ onBeforeUnmount(() => {
             :label="t('settings.updater')"
             :loading="updateBusy"
             @click="checkUpdates" />
+<label class="check-label editor-backup-setting"><input type="checkbox" :checked="editorSettings.backup" @change="editorSettings.setBackup(($event.target as HTMLInputElement).checked)" />{{ t('editor.backupSetting') }}</label>
 </template
         ><template v-if="section === 'about'"
           >

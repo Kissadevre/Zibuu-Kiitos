@@ -16,6 +16,15 @@ import type { AgentKey } from "../bindings/AgentKey";
 import type { AppInfo } from "../bindings/AppInfo";
 import type { AppSettings } from "../bindings/AppSettings";
 import type { RestoreMode } from "../bindings/RestoreMode";
+import type { AuditEntry } from "../bindings/AuditEntry";
+import type { AuditFilter } from "../bindings/AuditFilter";
+import type { EditorFile } from "../bindings/EditorFile";
+import type { LogSource } from "../bindings/LogSource";
+import type { LogStreamEnd } from "../bindings/LogStreamEnd";
+import type { SaveOutcome } from "../bindings/SaveOutcome";
+import type { SudoStatus } from "../bindings/SudoStatus";
+import type { ValidateKind } from "../bindings/ValidateKind";
+import type { ValidationResult } from "../bindings/ValidationResult";
 import type { RestoreOutcome } from "../bindings/RestoreOutcome";
 import type { RestorePreview } from "../bindings/RestorePreview";
 import type { ConflictStrategy } from "../bindings/ConflictStrategy";
@@ -97,7 +106,8 @@ export const errorCodes = [
   "ssh", "ssh_auth_failed", "ssh_host_key_rejected", "ssh_agent_unavailable", "ssh_timeout",
   "ssh_key", "ssh_io", "ssh_closed", "local_terminal", "io", "import", "too_large",
   "deploy_failed", "key", "sftp", "invalid_cron", "no_targets", "channel_failed", "update",
-  "zabbix_http", "zabbix_status", "zabbix_api", "zabbix_decode", "zabbix_version", "zabbix_token", "busy", "backup_invalid", "backup_newer",
+  "zabbix_http", "zabbix_status", "zabbix_api", "zabbix_decode", "zabbix_version", "zabbix_token", "busy", "backup_invalid", "backup_newer", "unsaved_changes", "changed", "host_changed", "sudo_password_required", "sudo_wrong_password",
+  "sudo_denied", "sudo_command", "permission_denied", "large_file", "binary_file",
 ] as const;
 export type ErrorCode = (typeof errorCodes)[number];
 
@@ -141,6 +151,10 @@ export const backup = {
 
 export const app = {
   info: () => call<AppInfo>("app_info"),
+  /** Tell the backend whether unsaved editor text is open (quitting then asks first). */
+  setUnsaved: (value: boolean) => call<void>("app_set_unsaved", { value }),
+  /** Quit after the user confirmed discarding unsaved text. */
+  quit: () => call<void>("app_quit"),
   diagnostics: () => call<string>("app_diagnostics"),
   getSettings: () => call<AppSettings>("settings_get"),
   saveSettings: (value: AppSettings) => call<AppSettings>("settings_save", { value }),
@@ -292,6 +306,55 @@ export const keys = {
 /** Endpoint id: `"local"` for this computer or a host id. */
 export type EndpointId = "local" | string;
 
+/**
+ * Actions on servers (ADR 0010). Any command with `sudo: true` can fail with
+ * `sudo_password_required` (ask once, then `server.sudoSetPassword` and retry),
+ * `sudo_wrong_password` or `sudo_denied`.
+ */
+export const server = {
+  /** Whether sudo needs a password on the host and whether it can run now. */
+  sudoStatus: (hostId: string) => call<SudoStatus>("sudo_status", { hostId }),
+  /** Checks the password on the host and keeps it until the vault locks; `remember` stores it in the vault. */
+  sudoSetPassword: (hostId: string, password: string, remember: boolean) =>
+    call<void>("sudo_set_password", { hostId, password, remember }),
+  sudoForget: (hostId: string) => call<void>("sudo_forget", { hostId }),
+  /** Local action log, newest first. */
+  auditList: (filter: AuditFilter) => call<AuditEntry[]>("audit_list", { filter }),
+};
+
+/** Live logs (journalctl, files, Docker): raw bytes like the terminal; the end comes as `events.onLogStreamEnd`. */
+export const logs = {
+  start: (hostId: string, source: LogSource, lines: number, onOutput: OutputHandler) =>
+    call<string>("log_stream_start", { hostId, source, lines, onOutput: outputChannel(onOutput) }),
+  stop: (streamId: string) => call<void>("log_stream_stop", { streamId }),
+  /** Stops every stream (called when the interface loads: no orphans from a previous page). */
+  stopAll: () => call<void>("log_stream_stop_all"),
+};
+
+/**
+ * Remote (or local, endpoint "local") file editor. Save the text exactly as it
+ * should be written (keep `line_ending`).
+ */
+export const editor = {
+  /** Errors: `permission_denied` (offer sudo), `large_file` (detail = size; retry with allowLarge), `binary_file`, `not_found`. */
+  open: (endpointId: string, path: string, sudo: boolean, allowLarge: boolean) =>
+    call<EditorFile>("editor_open", { endpointId, path, sudo, allowLarge }),
+  /** Conflict (file changed since opened) → nothing written; show a diff, then retry with `force` or reopen. */
+  save: (
+    endpointId: string, path: string, content: string, expectedHash: string,
+    opts: { backup: boolean; sudo: boolean; force: boolean },
+    /** `file.destination` from open: refused with `host_changed` if the host now points elsewhere. */
+    expectedDestination = "",
+  ) => call<SaveOutcome>("editor_save", { endpointId, path, content, expectedHash, expectedDestination, ...opts }),
+  /** Puts `<path>.bak` back (e.g. after a failed validation). */
+  /** Refused with `changed` if the file no longer has `expectedHash` (someone updated it). */
+  restoreBackup: (endpointId: string, path: string, sudo: boolean, expectedHash: string, expectedDestination = "") =>
+    call<EditorFile>("editor_restore_backup", { endpointId, path, sudo, expectedHash, expectedDestination }),
+  /** `nginx -t`, `sshd -t -f`, `docker compose config -q` on the host. */
+  validate: (endpointId: string, path: string, kind: ValidateKind, sudo: boolean) =>
+    call<ValidationResult>("editor_validate", { endpointId, path, kind, sudo }),
+};
+
 export const sftp = {
   home: (endpointId: EndpointId) => call<string>("sftp_home", { endpointId }),
   list: (endpointId: EndpointId, path: string) => call<Entry[]>("sftp_list", { endpointId, path }),
@@ -437,6 +500,11 @@ export const events = {
   /** Answer with `app.answerPrompt(id, { kind: "secret", value, remember })`. */
   onCredentialPrompt: (fn: (p: CredentialPrompt) => void): Promise<UnlistenFn> =>
     listen<CredentialPrompt>("ssh://credential", (e) => fn(e.payload)),
+  /** Quitting or closing with unsaved editor text: confirm, then `app.quit()`. */
+  onQuitRequested: (fn: () => void): Promise<UnlistenFn> =>
+    listen("app://quit-requested", () => fn()),
+  onLogStreamEnd: (fn: (e: LogStreamEnd) => void): Promise<UnlistenFn> =>
+    listen<LogStreamEnd>("logs://end", (e) => fn(e.payload)),
   onTerminalExit: (fn: (e: TerminalExit) => void): Promise<UnlistenFn> =>
     listen<TerminalExit>("terminal://exit", (e) => fn(e.payload)),
   /** SFTP transfer progress (throttled ~5/s per transfer, final states always). */

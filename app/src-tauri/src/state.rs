@@ -117,6 +117,15 @@ pub struct AppState {
     pub backup_file: Mutex<Option<std::path::PathBuf>>,
     /// Decrypted backup waiting for the user's restore choice.
     pub pending_restore: Mutex<Option<crate::commands::backup::PendingRestore>>,
+    /// sudo passwords given in this run (cleared on lock), with the
+    /// destination (`user@address:port`) they were given for.
+    pub sudo_passwords: Mutex<HashMap<String, (String, zeroize::Zeroizing<String>)>>,
+    /// Whether sudo needs a password, per host.
+    pub sudo_modes: Mutex<HashMap<String, crate::remote::SudoMode>>,
+    /// The interface holds unsaved editor text: quitting asks first.
+    pub unsaved: std::sync::atomic::AtomicBool,
+    /// Running log streams (abort handles).
+    pub log_streams: Mutex<HashMap<String, tokio::task::AbortHandle>>,
 }
 
 impl AppState {
@@ -149,6 +158,10 @@ impl AppState {
             picked_keys: Mutex::default(),
             backup_file: Mutex::default(),
             pending_restore: Mutex::default(),
+            sudo_passwords: Mutex::default(),
+            sudo_modes: Mutex::default(),
+            log_streams: Mutex::default(),
+            unsaved: std::sync::atomic::AtomicBool::new(false),
         }
     }
 
@@ -199,14 +212,18 @@ impl AppState {
     }
 
     pub async fn lock(&self) {
+        // The key goes first: whatever checks "still unlocked?" before
+        // keeping a secret (sudo passwords) then sees it locked.
+        let was = self.vault.write().await.take().is_some();
         self.picked_keys.lock().await.clear();
+        self.sudo_passwords.lock().await.clear();
+        crate::commands::server::stop_all_streams(self).await;
         // A decrypted backup holds its data key: drop it with the vault.
         // Same order as `backup_unlock`: file first, then the decrypted copy.
         let mut file = self.backup_file.lock().await;
         *self.pending_restore.lock().await = None;
         *file = None;
         drop(file);
-        let was = self.vault.write().await.take().is_some();
         if was {
             let _ = self.app.emit("vault://locked", ());
         }

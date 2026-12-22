@@ -3,6 +3,7 @@
 //! Every type exported to the interface derives `ts_rs::TS`; running
 //! `cargo test` regenerates `app/src/bindings/`.
 
+pub mod audit;
 pub mod automations;
 pub mod backup;
 pub mod db;

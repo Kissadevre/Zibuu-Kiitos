@@ -17,7 +17,7 @@ type S<'a> = State<'a, Arc<AppState>>;
 
 pub const LOCAL: &str = "local";
 
-fn sftp_err(e: kiitos_sftp::SftpError) -> AppError {
+pub(crate) fn sftp_err(e: kiitos_sftp::SftpError) -> AppError {
     AppError::coded(
         if e.code() == "cancelled" {
             "cancelled"

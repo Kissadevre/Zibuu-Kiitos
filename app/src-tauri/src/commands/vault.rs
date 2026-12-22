@@ -177,6 +177,20 @@ pub struct AppInfo {
     pub log_dir: String,
 }
 
+/// The interface reports whether unsaved editor text is open.
+#[tauri::command]
+pub fn app_set_unsaved(state: S<'_>, value: bool) {
+    state
+        .unsaved
+        .store(value, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// Quits after the user confirmed discarding unsaved text.
+#[tauri::command]
+pub fn app_quit(app: tauri::AppHandle) {
+    app.exit(0);
+}
+
 #[tauri::command]
 pub async fn app_info(state: S<'_>) -> AppResult<AppInfo> {
     let dirs = crate::paths::dirs();

@@ -1,9 +1,11 @@
 pub mod automations;
 pub mod backup;
+pub mod editor;
 pub mod hosts;
 pub mod keys;
 pub mod monitors;
 pub mod portable;
+pub mod server;
 pub mod sftp;
 pub mod terminal;
 pub mod tunnels;

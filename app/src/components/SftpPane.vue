@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Folder, File, Link, ChevronLeft, ChevronRight, ArrowUp, RefreshCw, FolderPlus, Star, Pencil, Trash2, Shield, Copy } from 'lucide-vue-next';
+import { isTextFile } from '../utils/editor';
 import { sftp } from '../api';
 import type { Entry, Bookmark } from '../bindings';
 import { useWorkspace } from '../stores/workspace';
@@ -223,7 +224,7 @@ defineExpose({ endpoint, path, selected, reload: load });
               <input type="checkbox" :aria-label="`${t('app.select')} ${entry.name}`" :checked="selected.includes(entry.path)" @change="toggle(entry)" />
             </td>
             <td>
-              <button class="plain sftp-filename" @click="entry.kind==='dir'||entry.target_is_dir?load(join(path,entry.name)):toggle(entry)">
+              <button class="plain sftp-filename" @dblclick="entry.kind !== 'dir' && !entry.target_is_dir && isTextFile(entry.path) && s.openEditor(endpoint, entry.path)" @click="entry.kind==='dir'||entry.target_is_dir?load(join(path,entry.name)):toggle(entry)">
                 <Folder v-if="entry.kind==='dir'" class="folder-icon" :size="17" />
                 <Link v-else-if="entry.kind==='symlink'" :size="17" />
                 <File v-else :size="17" />
@@ -242,6 +243,7 @@ defineExpose({ endpoint, path, selected, reload: load });
     <footer class="sftp-actions">
       <small class="muted">{{ t('sftp.selected',{count:selected.length}) }}</small>
       <span class="grow" />
+      <UiButton :label="t('editor.edit')" :disabled="chosen.length !== 1 || chosen[0]?.kind === 'dir' || chosen[0]?.target_is_dir" @click="chosen[0] && s.openEditor(endpoint, chosen[0].path)" />
       <button class="plain" :disabled="chosen.length!==1" :aria-label="t('sftp.rename')" @click="open('rename')">
         <Pencil :size="16" />
       </button>

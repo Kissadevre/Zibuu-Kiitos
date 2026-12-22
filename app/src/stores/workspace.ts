@@ -1,5 +1,5 @@
 import { uiId } from "../utils/ui";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { defineStore } from "pinia";
 import * as api from "../api";
 import { i18n } from "../i18n";
@@ -36,7 +36,12 @@ export interface Pane {
 }
 export interface WorkspaceTab {
   id: string;
-  kind: Module | "terminal" | "detail";
+  kind: Module | "terminal" | "detail" | "editor";
+  endpointId?: string;
+  path?: string;
+  dirty?: boolean;
+  /** Editor state kept while the vault is locked (the view is unmounted). */
+  editorState?: { file: import("../bindings/EditorFile").EditorFile; text: string; baseline: string; backupPath?: string | null };
   title: string;
   hostId?: string;
   panes?: Pane[];
@@ -48,6 +53,11 @@ export type QueuedPrompt =
   | ({ kind: "host_key" } & api.HostKeyPrompt)
   | ({ kind: "credential" } & api.CredentialPrompt);
 export const useWorkspace = defineStore("workspace", () => {
+  // Unsaved editor text survives a lock (the views are unmounted), so the
+  // reload guard lives here, not in the editor view.
+  if (typeof window !== "undefined") window.addEventListener("beforeunload", (e) => {
+    if (tabs.value.some(tab => tab.kind === "editor" && tab.dirty)) e.preventDefault();
+  });
   const ready = ref(false),
     busy = ref(false);
   const vault = ref<VaultStatus>({
@@ -68,6 +78,13 @@ export const useWorkspace = defineStore("workspace", () => {
   const tabs = ref<WorkspaceTab[]>([]),
     activeId = ref("hosts"),
     module = ref<Module>("hosts");
+  // The backend asks before quitting while unsaved editor text exists.
+  const quitRequested = ref(false);
+  watch(
+    () => tabs.value.some(tab => tab.kind === "editor" && tab.dirty),
+    (unsaved) => { void api.app.setUnsaved(unsaved).catch(() => {}); },
+  );
+  const pendingCloseId = ref("");
   const prompts = ref<QueuedPrompt[]>([]),
     notices = ref<
       { id: number; text: string; detail?: string; error: boolean }[]
@@ -178,7 +195,7 @@ export const useWorkspace = defineStore("workspace", () => {
   function activate(id: string) {
     activeId.value = id;
     const tab = tabs.value.find((t) => t.id === id);
-    if (tab && tab.kind !== "terminal" && tab.kind !== "detail")
+    if (tab && tab.kind !== "terminal" && tab.kind !== "detail" && tab.kind !== "editor")
       module.value = tab.kind;
   }
   function detail(host: Host) {
@@ -212,7 +229,17 @@ export const useWorkspace = defineStore("workspace", () => {
     });
     activeId.value = id;
   }
-  function closeTab(id: string) {
+  function openEditor(endpointId: string, path: string) {
+    let tab = tabs.value.find(tab => tab.kind === "editor" && tab.endpointId === endpointId && tab.path === path);
+    if (!tab) {
+      tab = { id: uiId(), kind: "editor", title: path.replace(/\\/g, "/").split("/").pop() || path, endpointId, path, dirty: false };
+      tabs.value.push(tab);
+    }
+    activeId.value = tab.id;
+  }
+  function closeTab(id: string, discard = false) {
+    if (!discard && tabs.value.find(tab => tab.id === id)?.dirty) { pendingCloseId.value = id; return; }
+    pendingCloseId.value = "";
     tabs.value = tabs.value.filter((t) => t.id !== id);
     if (activeId.value === id)
       activeId.value = tabs.value[tabs.value.length - 1]?.id || "";
@@ -233,6 +260,8 @@ export const useWorkspace = defineStore("workspace", () => {
   }
   function locked() {
     vault.value.unlocked = false;
+    pendingCloseId.value = "";
+    // Editor tabs stay: their text is kept in `editorState` (hidden while locked).
     for(const p of prompts.value){void api.app.answerPrompt(p.request_id,p.kind==='host_key'?{kind:'host_key',decision:'reject'}:{kind:'secret',value:null,remember:false}).catch(()=>{});}
     notices.value = [];
     prompts.value = [];
@@ -271,6 +300,8 @@ export const useWorkspace = defineStore("workspace", () => {
       applyAppearance(settings.value.theme, settings.value.density);
       await Promise.all([
         api.events.onVaultLocked(locked),
+        api.events.onQuitRequested(() => { quitRequested.value = true; }),
+        api.logs.stopAll().then(() => () => {}, () => () => {}),
         api.events.onHostKeyPrompt((p) => {
           if(vault.value.unlocked)prompts.value.push({...p,kind:'host_key'});
           else void api.app.answerPrompt(p.request_id,{kind:'host_key',decision:'reject'}).catch(()=>{});
@@ -291,6 +322,7 @@ export const useWorkspace = defineStore("workspace", () => {
     }
   }
   return {
+    quitRequested,
     ready,
     busy,
     vault,
@@ -327,6 +359,8 @@ export const useWorkspace = defineStore("workspace", () => {
     detail,
     connect,
     closeTab,
+    openEditor,
+    pendingCloseId,
     reorder,
     saveSettings,
     lock,

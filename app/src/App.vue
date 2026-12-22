@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref, watch, defineAsyncComponent } from "vue";
+import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch, defineAsyncComponent } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter, useRoute } from "vue-router";
 import {
   Server,
+  FileCode,
   KeyRound,
   Folder,
   Activity,
@@ -27,6 +28,12 @@ import {
 } from "lucide-vue-next";
 import { useOperations } from "./stores/operations";
 import ConflictDialog from "./components/ConflictDialog.vue";
+import SudoDialog from "./components/SudoDialog.vue";
+import { useSudo } from "./stores/sudo";
+const sudo = useSudo();
+const RemoteEditorView = defineAsyncComponent(() => import("./views/EditorView.vue"));
+const LogViewerStory = defineAsyncComponent(() => import("./views/LogViewerStory.vue"));
+const logStory = import.meta.env.VITE_KIITOS_MOCK === "1" && new URL(window.location.href).searchParams.has("logStory");
 import BackupDialog from "./components/BackupDialog.vue";
 import { useBackup } from "./stores/backup";
 import UpdateDialog from "./components/UpdateDialog.vue";
@@ -68,6 +75,22 @@ const rail = [
   { key: "zabbix", icon: null },
   { key: "automations", icon: Workflow },
 ] as const;
+const quitting = ref(false);
+let quitOpener: HTMLElement | null = null;
+watch(() => s.quitRequested, requested => {
+  if (requested) quitOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  else {
+    const target = quitOpener; quitOpener = null;
+    void nextTick(() => { if (target?.isConnected) target.focus(); });
+  }
+}, { flush: 'sync' });
+async function quit() {
+  if (quitting.value) return;
+  quitting.value = true;
+  try { await api.app.quit(); s.quitRequested = false; }
+  catch (e) { s.error(e); }
+  finally { quitting.value = false; }
+}
 const collapsed = ref(false),
   sidebarWidth = ref(244),
   palette = ref(false),
@@ -172,6 +195,7 @@ watch(
   () => s.vault.unlocked,
   (value) => {
     if (!value) {
+      sudo.reset();
       editor.value = undefined;
       confirm.value = undefined;
       palette.value = false;
@@ -481,13 +505,13 @@ onBeforeUnmount(() => {
             :aria-controls="`workspace-${tab.id}`"
             @click="s.activate(tab.id)"
           >
-            <Terminal v-if="tab.kind === 'terminal'" :size="16" /><KeyRound
+            <Terminal v-if="tab.kind === 'terminal'" :size="16" /><FileCode v-else-if="tab.kind === 'editor'" :size="16" /><KeyRound
               v-else-if="tab.kind === 'keys'"
               :size="16"
             /><Settings v-else-if="tab.kind === 'settings'" :size="16" /><Server
               v-else
               :size="16"
-            /><span>{{ tab.title }}</span>
+            /><span>{{ tab.title }}<span v-if="tab.dirty" class="dirty-dot" :aria-label="t('editor.unsaved')"> ●</span></span>
 </button
           ><button
             class="plain close-tab"
@@ -506,21 +530,22 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <main class="workspace-content">
+        <div v-if="logStory && open" class="tab-panel"><LogViewerStory /></div>
         <template v-for="tab in s.tabs" :key="tab.id"
           >
 <div
-            v-if="tab.kind === 'terminal'"
+            v-if="tab.kind === 'terminal' || (tab.kind === 'editor' && open)"
             :id="`workspace-${tab.id}`"
-            v-show="tab.id === s.activeId"
+            v-show="tab.id === s.activeId && !logStory"
             class="tab-panel"
             role="tabpanel"
           >
-            <TerminalView :tab="tab" />
+            <RemoteEditorView v-if="tab.kind === 'editor'" :tab="tab" :active="tab.id === s.activeId" /><TerminalView v-else :tab="tab" />
 </div
         >
 </template>
         <div
-          v-if="s.activeTab?.kind !== 'terminal'"
+          v-if="s.activeTab?.kind !== 'terminal' && s.activeTab?.kind !== 'editor' && !logStory"
           :id="`workspace-${s.activeId}`"
           class="tab-panel"
           role="tabpanel"
@@ -590,7 +615,15 @@ onBeforeUnmount(() => {
       >
     </footer>
   </div>
-  <ConflictDialog /><UpdateDialog /><BackupDialog />
+  <ConflictDialog /><UpdateDialog /><BackupDialog /><SudoDialog />
+  <Modal v-if="s.quitRequested" :title="t('editor.quitTitle')" :blocking="quitting" @close="s.quitRequested = false">
+    <p>{{ t('editor.quitDescription', { count: s.tabs.filter(tab => tab.kind === 'editor' && tab.dirty).length }) }}</p>
+    <template #footer><UiButton :label="t('app.cancel')" :disabled="quitting" @click="s.quitRequested = false" /><UiButton danger :label="t('editor.quitDiscard')" :loading="quitting" :disabled="quitting" @click="quit" /></template>
+  </Modal>
+  <Modal v-if="s.pendingCloseId" :title="t('editor.closeTitle')" @close="s.pendingCloseId = ''">
+    <p>{{ t('editor.closeDescription', { name: s.tabs.find(tab => tab.id === s.pendingCloseId)?.title }) }}</p>
+    <template #footer><UiButton :label="t('app.cancel')" @click="s.pendingCloseId = ''" /><UiButton danger :label="t('editor.discard')" @click="s.closeTab(s.pendingCloseId, true)" /></template>
+  </Modal>
   <VaultScreen
     v-if="s.ready && !open"
     @import="onboardingImport = true"

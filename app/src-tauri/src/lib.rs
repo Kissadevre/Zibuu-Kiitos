@@ -5,13 +5,14 @@ mod connect;
 mod error;
 mod monitoring;
 mod paths;
+mod remote;
 mod settings;
 mod state;
 mod tray;
 
 use std::sync::Arc;
 
-use tauri::{Manager, WindowEvent};
+use tauri::{Emitter, Manager, WindowEvent};
 
 use crate::state::AppState;
 
@@ -108,6 +109,10 @@ pub fn run() {
                 if close_to_tray && tray::available() {
                     api.prevent_close();
                     let _ = window.hide();
+                } else if state.unsaved.load(std::sync::atomic::Ordering::SeqCst) {
+                    // Unsaved editor text: the interface asks first.
+                    api.prevent_close();
+                    let _ = window.emit("app://quit-requested", ());
                 }
             }
         })
@@ -118,6 +123,17 @@ pub fn run() {
             commands::backup::backup_unlock,
             commands::backup::backup_restore,
             commands::backup::backup_cancel,
+            commands::server::sudo_status,
+            commands::server::sudo_set_password,
+            commands::server::sudo_forget,
+            commands::server::audit_list,
+            commands::server::log_stream_start,
+            commands::server::log_stream_stop,
+            commands::server::log_stream_stop_all,
+            commands::editor::editor_open,
+            commands::editor::editor_save,
+            commands::editor::editor_restore_backup,
+            commands::editor::editor_validate,
             commands::vault::vault_create,
             commands::vault::vault_unlock,
             commands::vault::vault_lock,
@@ -127,6 +143,8 @@ pub fn run() {
             commands::vault::settings_get,
             commands::vault::settings_save,
             commands::vault::app_info,
+            commands::vault::app_set_unsaved,
+            commands::vault::app_quit,
             commands::vault::app_diagnostics,
             commands::hosts::hosts_list,
             commands::hosts::host_get,
@@ -240,6 +258,20 @@ pub fn run() {
             commands::updates::update_check,
             commands::updates::update_install,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Kiitos");
+        .build(tauri::generate_context!())
+        .expect("error while building Kiitos")
+        .run(|app, event| {
+            // Cmd+Q, the macOS app menu and other system quits: with unsaved
+            // editor text, ask first (`app_quit` exits with a code and passes).
+            if let tauri::RunEvent::ExitRequested { api, code, .. } = event
+                && code.is_none()
+                && app
+                    .state::<Arc<AppState>>()
+                    .unsaved
+                    .load(std::sync::atomic::Ordering::SeqCst)
+            {
+                api.prevent_exit();
+                tray::request_quit(app);
+            }
+        });
 }

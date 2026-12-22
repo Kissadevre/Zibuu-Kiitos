@@ -75,6 +75,15 @@ muestra progreso, velocidad y permite pausar, cancelar y reanudar. Entre dos
 hosts, los datos pasan por tu equipo. Cuando un archivo ya existe puedes
 sobrescribir, omitir, renombrar, sobrescribir si es más nuevo o reanudar.
 
+## Editar archivos
+
+En SFTP, «Editar» (o doble clic en un archivo de texto) abre el archivo en una
+pestaña. Al guardar, Kiitos avisa si alguien lo cambió mientras tanto, deja
+una copia `.bak` y, para archivos de root, usa sudo con la contraseña que le
+des (puedes recordarla en la bóveda). Tras guardar puede validar nginx, sshd o
+Compose. Todo lo que cambia un servidor queda en Ajustes → Registro de
+acciones. Detalles en [editor](modulos/editor.md).
+
 ## Monitoreo
 
 Checks de ping, TCP, HTTP(S), DNS, certificados TLS, comandos SSH, UDP, SNMP

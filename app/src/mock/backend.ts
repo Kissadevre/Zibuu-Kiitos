@@ -1,3 +1,4 @@
+import { createEditorMock } from "./editor";
 import { createBackupMock } from "./backup";
 import { createOperationsMock } from "./operations";
 import { uiId } from "../utils/ui";
@@ -281,6 +282,7 @@ export async function installMock() {
       Date.now() - touched > settings.autolock_minutes * 60000
     ) {
       vault.unlocked = false;
+      editorMock.reset();
       void emit("vault://locked");
     }
   }, 1000);
@@ -317,6 +319,7 @@ export async function installMock() {
       if (answer.kind !== "secret" || !answer.value) fail("cancelled");
     }
   }
+  const editorMock = createEditorMock(hosts);
   const operations=createOperationsMock({hosts,groups,unlocked:()=>vault.unlocked,prompt});
   mockIPC(
     async (cmd, payload) => {
@@ -330,6 +333,9 @@ export async function installMock() {
           "vault_create",
           "vault_unlock",
           "app_info",
+          "app_set_unsaved",
+          "app_quit",
+          "log_stream_stop_all",
           "settings_get",
           "prompt_answer",
           "backup_pick", "backup_unlock", "backup_restore", "backup_cancel",
@@ -338,6 +344,11 @@ export async function installMock() {
         fail("locked");
       if (backup.handles(cmd)) return backup.call(cmd, a);
       if(cmd === "key_forget_file"){pickedTokens.delete(arg<string>("token"));return}
+      if(editorMock.handles(cmd)) return editorMock.call(cmd,a);
+      if(cmd === "sftp_list" && new URL(window.location.href).searchParams.has("editorFixtures")) {
+        const entries = await operations.call(cmd, a) as import("../api").Entry[];
+        return [...entries, ...editorMock.entries(arg<string>("endpointId"), arg<string>("path"))];
+      }
       if(operations.handles(cmd)) return operations.call(cmd,a);
       switch (cmd) {
       case "plugin:opener|open_url":return;
@@ -357,6 +368,7 @@ export async function installMock() {
           await emit("vault://unlocked");
           return { ...vault };
         case "vault_lock":
+          editorMock.reset();
           vault.unlocked = false;
           for (const resolve of pending.values())
             resolve({ kind: "secret", value: null, remember: false });
@@ -369,6 +381,10 @@ export async function installMock() {
           return;
         case "vault_change_password":
           if (arg<string>("new").length < 8) fail("weak_password");
+          return;
+        case "log_stream_stop_all":
+        case "app_set_unsaved":
+        case "app_quit":
           return;
         case "app_info":
           return {

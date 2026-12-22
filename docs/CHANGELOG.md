@@ -2,6 +2,13 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## Sin versión (2026-12-22)
+
+- Editor de archivos remotos: abrir desde SFTP, guardar con detección de
+  cambios externos, copia `.bak`, sudo y validación ([editor](modulos/editor.md)).
+- Bases para acciones en servidores: sudo con contraseña en la bóveda,
+  registro de acciones y logs en vivo ([acciones](modulos/acciones-servidor.md)).
+
 ## 26W52D-1.1.0-beta.1 (2026-12-22)
 
 - Respaldo cifrado de la bóveda (`.kiitosbak`): crear, restaurar

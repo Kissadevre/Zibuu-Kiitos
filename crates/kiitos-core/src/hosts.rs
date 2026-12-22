@@ -843,12 +843,59 @@ impl Db {
 
     pub async fn delete_host(&self, id: &str) -> Result<()> {
         let row = self.host_row(id).await?;
+        let sudo = self.host_sudo_secret(id).await?;
         sqlx::query("DELETE FROM host WHERE id = ?")
             .bind(id)
             .execute(self.pool())
             .await?;
-        if let Some(s) = row.password_secret_id {
+        for s in row.password_secret_id.into_iter().chain(sudo) {
             self.delete_secret(&s).await?;
+        }
+        Ok(())
+    }
+
+    /// Secret id of the host's remembered sudo password.
+    pub async fn host_sudo_secret(&self, id: &str) -> Result<Option<String>> {
+        let row: Option<(Option<String>,)> =
+            sqlx::query_as("SELECT sudo_secret_id FROM host WHERE id = ?")
+                .bind(id)
+                .fetch_optional(self.pool())
+                .await?;
+        Ok(row.and_then(|(s,)| s))
+    }
+
+    /// Remembers (`Some`) or forgets (`None`) the host's sudo password.
+    pub async fn set_host_sudo_password(
+        &self,
+        vault: &kiitos_vault::UnlockedVault,
+        id: &str,
+        password: Option<&[u8]>,
+    ) -> Result<()> {
+        let existing = self.host_sudo_secret(id).await?;
+        match (password, existing) {
+            (Some(pw), existing) => {
+                let sid = self
+                    .upsert_secret(
+                        vault,
+                        existing.as_deref(),
+                        crate::secrets::kind::PASSWORD,
+                        pw,
+                    )
+                    .await?;
+                sqlx::query("UPDATE host SET sudo_secret_id = ? WHERE id = ?")
+                    .bind(sid)
+                    .bind(id)
+                    .execute(self.pool())
+                    .await?;
+            }
+            (None, Some(sid)) => {
+                sqlx::query("UPDATE host SET sudo_secret_id = NULL WHERE id = ?")
+                    .bind(id)
+                    .execute(self.pool())
+                    .await?;
+                self.delete_secret(&sid).await?;
+            }
+            (None, None) => {}
         }
         Ok(())
     }

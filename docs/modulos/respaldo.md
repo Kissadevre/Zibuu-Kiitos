@@ -62,7 +62,8 @@ Ajustes → Respaldo → «Crear respaldo»:
 4. Elegir el modo:
    - **Reemplazar:**
      - Pide la contraseña maestra actual, o una nueva si el equipo aún no
-       tiene bóveda.
+       tiene bóveda. Con archivos sin guardar en el editor se rechaza hasta
+       guardarlos o descartarlos (Kiitos se reinicia).
      - Deja la restauración preparada en la carpeta de datos: la base
        descifrada y un marcador con la llave de datos del respaldo,
        envuelta con esa contraseña. Después bloquea y reinicia Kiitos.

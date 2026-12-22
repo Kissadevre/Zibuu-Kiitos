@@ -19,9 +19,9 @@ tests y E2E); antes de la 1.0 conviene una prueba manual en una VM.
 
 | Sistema | Motor | Nota |
 |---|---|---|
-| Windows | WebView2 (Chromium) | El más rápido y predecible. |
-| macOS | WKWebView (WebKit) | Bueno; revisar atajos con `Cmd`. |
-| Linux | WebKitGTK 4.1 | El más lento. El renderer WebGL de xterm.js puede fallar con algunos drivers (por ejemplo, NVIDIA con DMA-BUF): Kiitos detecta el fallo y vuelve a canvas/DOM. |
+| Windows | WebView2 (Chromium) | El más rápido y predecible. Único motor donde la terminal usa el renderer WebGL. |
+| macOS | WKWebView (WebKit) | Bueno; revisar atajos con `Cmd`. La terminal usa el renderer DOM de xterm.js: con WebGL el lienzo quedaba en negro (1.0.0). |
+| Linux | WebKitGTK 4.1 | El más lento. El renderer WebGL de xterm.js puede fallar con algunos drivers (por ejemplo, NVIDIA con DMA-BUF), así que la terminal usa el renderer DOM. |
 
 ### ICMP
 

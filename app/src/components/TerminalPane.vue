@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { terminalExitBuffer } from "../utils/terminal";
+import { terminalExitBuffer, useWebglRenderer } from "../utils/terminal";
 import { copyText } from "../utils/ui";
 import { onMounted, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
@@ -159,7 +159,7 @@ onMounted(async () => {
   term.loadAddon(new Unicode11Addon());
   term.unicode.activeVersion = "11";
   term.open(container.value);
-  try {
+  if (useWebglRenderer(navigator.userAgent)) try {
     const {WebglAddon}=await import("@xterm/addon-webgl");
     if(disposed)return;
     const gl = new WebglAddon();

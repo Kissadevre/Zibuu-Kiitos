@@ -23,3 +23,12 @@ export function terminalExitBuffer(apply: (event: TerminalExit) => void) {
         clear() { opening = false; sessionId = undefined; early.clear(); },
     };
 }
+
+/**
+ * The WebGL renderer only on Chromium webviews (WebView2 on Windows). In
+ * WebKit (WKWebView on macOS, WebKitGTK on Linux) it can paint a black canvas
+ * over the terminal, so those keep xterm's DOM renderer.
+ */
+export function useWebglRenderer(userAgent: string): boolean {
+    return /\b(Chrome|Chromium|Edg)\//.test(userAgent);
+}

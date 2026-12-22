@@ -33,8 +33,9 @@ Terminal SSH y local basada en xterm.js en la interfaz y `russh` /
   (opcional), pegar con confirmación cuando el texto tiene varias líneas.
 - Snippets: insertar un snippet guardado en la sesión actual.
 - Log de sesión a archivo, opcional y explícito por sesión.
-- Renderer WebGL de xterm.js con respaldo a canvas/DOM si la WebView no lo
-  soporta bien ([multiplataforma](../MULTIPLATAFORMA.md)).
+- Renderer WebGL de xterm.js solo en WebView2 (Windows), con respaldo al DOM
+  si se pierde el contexto; en WebKit (macOS y Linux) se usa el renderer DOM
+  ([multiplataforma](../MULTIPLATAFORMA.md)).
 
 ## Flujo de conexión
 

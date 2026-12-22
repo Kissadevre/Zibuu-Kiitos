@@ -2,6 +2,12 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## Sin versión (2026-12-22)
+
+- Terminal: en macOS (y Linux) la terminal se veía en negro y sin texto; el
+  renderer WebGL de xterm.js queda solo para Windows y WebKit usa el
+  renderer DOM.
+
 ## 26W52B-1.0.0 (2026-12-21)
 
 Primera versión estable. Reúne la beta 0.1.0-beta.1:

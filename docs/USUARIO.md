@@ -115,6 +115,22 @@ Ajustes → Importar/Exportar. El archivo JSON **nunca** incluye contraseñas,
 llaves privadas ni tokens. También importa `~/.ssh/config` y CSV
 (`name,address,port,username,group,tags`).
 
+## Respaldo
+
+Ajustes → Respaldo crea un archivo `.kiitosbak` con **todo**, incluidas
+llaves, contraseñas y tokens, cifrado con una contraseña propia (mínimo 12
+caracteres). Guárdalo fuera del equipo; si olvidas su contraseña, no se puede
+abrir.
+
+Para restaurarlo, elige el archivo en Ajustes → Respaldo, o en la primera
+pantalla de un equipo nuevo:
+
+- **Reemplazar** deja todo como estaba en el respaldo. Antes guarda una copia
+  de lo actual y después reinicia Kiitos.
+- **Combinar** agrega solo lo que falta.
+
+Detalles en [respaldo](modulos/respaldo.md).
+
 ## Actualizaciones
 
 Ajustes → General: canal **estable** (recomendado) o **beta**. Kiitos

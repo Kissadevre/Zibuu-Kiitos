@@ -4,6 +4,7 @@
 //! `cargo test` regenerates `app/src/bindings/`.
 
 pub mod automations;
+pub mod backup;
 pub mod db;
 pub mod error;
 pub mod hosts;

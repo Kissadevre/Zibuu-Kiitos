@@ -24,3 +24,19 @@ pub fn dirs() -> Dirs {
 pub fn database() -> PathBuf {
     dirs().data.join("kiitos.db")
 }
+
+/// Keeps the data folder and the database private to the user (the database
+/// holds encrypted secrets, host names and history).
+#[cfg(unix)]
+pub fn restrict(dir: &std::path::Path, db: &std::path::Path) {
+    use std::os::unix::fs::PermissionsExt;
+    let _ = std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700));
+    for suffix in ["", "-wal", "-shm"] {
+        let mut p = db.as_os_str().to_owned();
+        p.push(suffix);
+        let _ = std::fs::set_permissions(PathBuf::from(p), std::fs::Permissions::from_mode(0o600));
+    }
+}
+
+#[cfg(not(unix))]
+pub fn restrict(_dir: &std::path::Path, _db: &std::path::Path) {}

@@ -4,6 +4,7 @@ import { ref, reactive, onBeforeUnmount, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   ShieldCheck,
+  Archive,
   Palette,
   Terminal,
   Settings,
@@ -12,6 +13,7 @@ import {
   LockKeyhole,
 } from "lucide-vue-next";
 import { useWorkspace } from "../stores/workspace";
+import { useBackup } from "../stores/backup";
 import { useOperations } from "../stores/operations";
 import { app, vault, type AppSettings } from "../api";
 import { applyAppearance } from "../theme/tokens";
@@ -19,6 +21,7 @@ import UiButton from "../components/UiButton.vue";
 import Modal from "../components/Modal.vue";
 import FieldGrid, { type Field } from "../components/FieldGrid.vue";
 const o = useOperations();
+const b = useBackup();
 const updateBusy=ref(false);
 async function checkUpdates(){updateBusy.value=true;await o.checkUpdate();updateBusy.value=false}
 const s = useWorkspace(),
@@ -137,6 +140,7 @@ const general: Field[] = [
 ];
 const sections = [
   { key: "security", icon: ShieldCheck },
+  { key: "backup", icon: Archive },
   { key: "appearance", icon: Palette },
   { key: "terminal", icon: Terminal },
   { key: "general", icon: Settings },
@@ -211,7 +215,7 @@ onBeforeUnmount(() => {
         <p>{{ t("settings.subtitle") }}</p>
       </div>
       <UiButton
-        v-if="section !== 'about'"
+        v-if="section !== 'about' && section !== 'backup'"
         primary
         :label="t('settings.save')"
         type="submit"
@@ -235,7 +239,15 @@ onBeforeUnmount(() => {
           <Copy :size="18" />{{ t("portable.title") }}
         </button>
       </nav>
+      <section v-if="section === 'backup'" class="card settings-card stack">
+        <h2>{{ t("backup.title") }}</h2>
+        <p class="muted">{{ t("backup.description") }}</p>
+        <div class="callout warning"><ShieldCheck :size="20" /><span>{{ t("backup.warning") }}</span></div>
+        <div class="backup-actions"><UiButton primary :label="t('backup.create')" :disabled="b.busy" @click="b.create" /><UiButton :label="t('backup.restore')" :loading="b.busy" @click="b.pick" /></div>
+        <p class="muted">{{ t("backup.excluded") }}</p>
+      </section>
       <form
+        v-else
         id="settings-form"
         class="card settings-card"
         @submit.prevent="save"

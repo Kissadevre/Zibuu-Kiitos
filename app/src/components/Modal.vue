@@ -2,7 +2,7 @@
 import Dialog from "primevue/dialog";
 import {useI18n} from "vue-i18n";
 const {t}=useI18n();
-defineProps<{ title: string; wide?: boolean }>();
+defineProps<{ title: string; wide?: boolean; blocking?: boolean }>();
 const emit = defineEmits<{ close: [] }>();
 </script>
 <template>
@@ -13,6 +13,8 @@ const emit = defineEmits<{ close: [] }>();
     :style="{ width: wide ? '760px' : '520px', maxWidth: '94vw' }"
     :closeButtonProps="{'aria-label':t('app.close')}"
     :draggable="false"
+    :closable="!blocking"
+    :closeOnEscape="!blocking"
     :dismissableMask="false"
     @update:visible="emit('close')"
     >

@@ -1,4 +1,5 @@
 pub mod automations;
+pub mod backup;
 pub mod hosts;
 pub mod keys;
 pub mod monitors;

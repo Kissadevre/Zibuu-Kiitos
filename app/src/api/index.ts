@@ -15,6 +15,9 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { AgentKey } from "../bindings/AgentKey";
 import type { AppInfo } from "../bindings/AppInfo";
 import type { AppSettings } from "../bindings/AppSettings";
+import type { RestoreMode } from "../bindings/RestoreMode";
+import type { RestoreOutcome } from "../bindings/RestoreOutcome";
+import type { RestorePreview } from "../bindings/RestorePreview";
 import type { ConflictStrategy } from "../bindings/ConflictStrategy";
 import type { CsvHost } from "../bindings/CsvHost";
 import type { CsvParse } from "../bindings/CsvParse";
@@ -94,7 +97,7 @@ export const errorCodes = [
   "ssh", "ssh_auth_failed", "ssh_host_key_rejected", "ssh_agent_unavailable", "ssh_timeout",
   "ssh_key", "ssh_io", "ssh_closed", "local_terminal", "io", "import", "too_large",
   "deploy_failed", "key", "sftp", "invalid_cron", "no_targets", "channel_failed", "update",
-  "zabbix_http", "zabbix_status", "zabbix_api", "zabbix_decode", "zabbix_version", "zabbix_token", "busy",
+  "zabbix_http", "zabbix_status", "zabbix_api", "zabbix_decode", "zabbix_version", "zabbix_token", "busy", "backup_invalid", "backup_newer",
 ] as const;
 export type ErrorCode = (typeof errorCodes)[number];
 
@@ -115,6 +118,25 @@ export const vault = {
   changePassword: (current: string, next: string) => call<void>("vault_change_password", { current, new: next }),
   /** Report user activity for auto-lock; throttle to about once every 30 s. */
   touch: () => call<void>("vault_touch"),
+};
+
+/** Encrypted vault backups (`.kiitosbak`, ADR 0009). */
+export const backup = {
+  /** Backup password: at least 12 characters. Saves where the user chooses; `null` if cancelled. Needs an unlocked vault. */
+  create: (password: string) => call<string | null>("backup_create", { password }),
+  /** Choose a backup file to restore; returns its name, `null` if cancelled. Works without a vault. */
+  pick: () => call<string | null>("backup_pick"),
+  /** Decrypts the chosen file (`wrong_password`, `backup_invalid`, `backup_newer`) and compares it with the current vault. */
+  unlock: (password: string) => call<RestorePreview>("backup_unlock", { password }),
+  /**
+   * `replace`: needs the current master password (or a new one, 8+ characters, when there is no vault);
+   * the current database is copied first and the app restarts (`restart: true`).
+   * `merge`: needs an unlocked vault; adds what is missing and returns a report.
+   */
+  restore: (mode: RestoreMode, masterPassword: string | null) =>
+    call<RestoreOutcome>("backup_restore", { mode, masterPassword }),
+  /** Forget the chosen file and delete the decrypted copy. */
+  cancel: () => call<void>("backup_cancel"),
 };
 
 export const app = {

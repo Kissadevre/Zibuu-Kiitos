@@ -1,3 +1,4 @@
+import { createBackupMock } from "./backup";
 import { createOperationsMock } from "./operations";
 import { uiId } from "../utils/ui";
 import { mockIPC } from "@tauri-apps/api/mocks";
@@ -255,6 +256,22 @@ export async function installMock() {
     vault.unlocked = true;
     settings.onboarding_done = true;
   }
+  let masterPassword = sessionStorage.getItem("kiitos-mock-master") || "Ficticia-Kiitos-2026";
+  const backup = createBackupMock({
+    exists: () => vault.exists, unlocked: () => vault.unlocked, masterPassword: () => masterPassword,
+    addHost: () => {
+      if (hosts.some(h => h.id === "restored-host")) return false;
+      hosts.push({ ...host("restored-host", "restored.example.com", "test", "Debian", []), name: "web-01" });
+      return true;
+    },
+    replace: password => {
+      masterPassword = password;
+      sessionStorage.setItem("kiitos-mock-master", password);
+      sessionStorage.setItem("kiitos-mock-created", "1");
+      // Simulate the desktop restart, retaining the blocking UI until navigation.
+      setTimeout(() => { window.location.href = "/?scenario=locked"; }, 1200);
+    },
+  });
   const pickedTokens=new Set<string>();
   let touched = Date.now();
   setInterval(() => {
@@ -315,9 +332,11 @@ export async function installMock() {
           "app_info",
           "settings_get",
           "prompt_answer",
+          "backup_pick", "backup_unlock", "backup_restore", "backup_cancel",
         ].includes(cmd)
       )
         fail("locked");
+      if (backup.handles(cmd)) return backup.call(cmd, a);
       if(cmd === "key_forget_file"){pickedTokens.delete(arg<string>("token"));return}
       if(operations.handles(cmd)) return operations.call(cmd,a);
       switch (cmd) {
@@ -328,6 +347,8 @@ export async function installMock() {
         case "vault_unlock":
           if ((arg<string>("password") || "").length < 8)
             fail(cmd === "vault_create" ? "weak_password" : "wrong_password");
+          if (cmd === "vault_unlock" && arg<string>("password") !== masterPassword) fail("wrong_password");
+          if (cmd === "vault_create") { masterPassword = arg<string>("password"); sessionStorage.setItem("kiitos-mock-master", masterPassword); }
           vault.exists = true;
           vault.unlocked = true;
           vault.remember_on_device = arg<boolean>("remember");

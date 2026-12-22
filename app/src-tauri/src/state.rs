@@ -113,6 +113,10 @@ pub struct AppState {
     pub pending_update: Mutex<Option<tauri_plugin_updater::Update>>,
     /// Key files picked for import, kept out of the WebView.
     pub picked_keys: Mutex<HashMap<String, zeroize::Zeroizing<String>>>,
+    /// Backup file chosen for restore, before its password is given.
+    pub backup_file: Mutex<Option<std::path::PathBuf>>,
+    /// Decrypted backup waiting for the user's restore choice.
+    pub pending_restore: Mutex<Option<crate::commands::backup::PendingRestore>>,
 }
 
 impl AppState {
@@ -143,6 +147,8 @@ impl AppState {
             runs: crate::commands::automations::Runs::default(),
             pending_update: Mutex::default(),
             picked_keys: Mutex::default(),
+            backup_file: Mutex::default(),
+            pending_restore: Mutex::default(),
         }
     }
 
@@ -194,21 +200,35 @@ impl AppState {
 
     pub async fn lock(&self) {
         self.picked_keys.lock().await.clear();
+        // A decrypted backup holds its data key: drop it with the vault.
+        // Same order as `backup_unlock`: file first, then the decrypted copy.
+        let mut file = self.backup_file.lock().await;
+        *self.pending_restore.lock().await = None;
+        *file = None;
+        drop(file);
         let was = self.vault.write().await.take().is_some();
         if was {
             let _ = self.app.emit("vault://locked", ());
         }
     }
 
-    pub fn keyring_available() -> bool {
-        keyring::Entry::new(KEYRING_SERVICE, "probe").is_ok()
+    /// Whether an OS keyring answers (checked once per run).
+    pub async fn keyring_available() -> bool {
+        static AVAILABLE: tokio::sync::OnceCell<bool> = tokio::sync::OnceCell::const_new();
+        *AVAILABLE
+            .get_or_init(|| async {
+                keyring_blocking(|| keyring::Entry::new(KEYRING_SERVICE, "probe").is_ok())
+                    .await
+                    .unwrap_or(false)
+            })
+            .await
     }
 
     pub async fn status(&self) -> AppResult<VaultStatus> {
         Ok(VaultStatus {
             exists: self.db.vault_meta().await?.is_some(),
             unlocked: self.is_unlocked().await,
-            keyring_available: Self::keyring_available(),
+            keyring_available: Self::keyring_available().await,
             remember_on_device: self.settings.read().await.remember_on_device,
         })
     }
@@ -229,22 +249,27 @@ impl AppState {
             .keyring_account()
             .await
             .ok_or(AppError::Core(kiitos_core::CoreError::VaultMissing))?;
-        let entry = keyring::Entry::new(KEYRING_SERVICE, &account)
-            .map_err(|e| AppError::coded("keyring", e.to_string()))?;
         let dek = v.export_dek();
         let encoded = zeroize::Zeroizing::new(
             base64::engine::general_purpose::STANDARD.encode(dek.expose_secret()),
         );
-        entry
-            .set_password(&encoded)
-            .map_err(|e| AppError::coded("keyring", e.to_string()))
+        keyring_blocking(move || {
+            keyring::Entry::new(KEYRING_SERVICE, &account)
+                .and_then(|entry| entry.set_password(&encoded))
+                .map_err(|e| AppError::coded("keyring", e.to_string()))
+        })
+        .await
+        .unwrap_or_else(|| Err(AppError::coded("keyring", "the keyring did not answer")))
     }
 
     pub async fn forget_dek(&self) {
-        if let Some(account) = self.keyring_account().await
-            && let Ok(e) = keyring::Entry::new(KEYRING_SERVICE, &account)
-        {
-            let _ = e.delete_credential();
+        if let Some(account) = self.keyring_account().await {
+            keyring_blocking(move || {
+                if let Ok(e) = keyring::Entry::new(KEYRING_SERVICE, &account) {
+                    let _ = e.delete_credential();
+                }
+            })
+            .await;
         }
     }
 
@@ -258,13 +283,17 @@ impl AppState {
         let Some(account) = self.keyring_account().await else {
             return false;
         };
-        let Ok(entry) = keyring::Entry::new(KEYRING_SERVICE, &account) else {
+        let read = keyring_blocking(move || {
+            keyring::Entry::new(KEYRING_SERVICE, &account)
+                .and_then(|entry| entry.get_password())
+                .ok()
+                .map(zeroize::Zeroizing::new)
+        })
+        .await
+        .flatten();
+        let Some(text) = read else {
             return false;
         };
-        let Ok(text) = entry.get_password() else {
-            return false;
-        };
-        let text = zeroize::Zeroizing::new(text);
         let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(text.as_bytes()) else {
             return false;
         };
@@ -329,5 +358,27 @@ impl AppState {
                 }
             }
         });
+    }
+}
+
+/// Runs a keyring call off the async workers with a time limit: a secret
+/// service that never answers (no keyring daemon, a locked session) must not
+/// freeze the app. `None` when it did not answer in time.
+async fn keyring_blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Option<T> {
+    // Keyring operations run one after another, even past the time limit: a
+    // late write cannot land after a later delete.
+    static ORDER: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let task = tokio::task::spawn_blocking(move || {
+        let _turn = ORDER
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        f()
+    });
+    match tokio::time::timeout(std::time::Duration::from_secs(5), task).await {
+        Ok(Ok(v)) => Some(v),
+        _ => {
+            tracing::warn!("the OS keyring did not answer in time");
+            None
+        }
     }
 }

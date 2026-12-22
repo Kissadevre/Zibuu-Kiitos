@@ -4,6 +4,11 @@ Formato de versiones en [RELEASES](RELEASES.md).
 
 ## Sin versión (2026-12-22)
 
+- Respaldo cifrado de la bóveda (`.kiitosbak`): crear, restaurar
+  reemplazando o combinando ([respaldo](modulos/respaldo.md)).
+- La carpeta de datos queda en 0700 y la base en 0600 al arrancar.
+- El llavero del sistema se consulta fuera de los hilos de la app y con un
+  límite de 5 s: un servicio de secretos que no responde ya no congela Kiitos.
 - Plan de la 1.1 ([PLAN-1.1](PLAN-1.1.md)) con ADR 0009 (respaldo cifrado)
   y ADR 0010 (acciones en servidores).
 - Zabbix: si el servidor web bloquea la API (por ejemplo un 403 de nginx en

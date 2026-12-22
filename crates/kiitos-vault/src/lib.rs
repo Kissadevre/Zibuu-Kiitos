@@ -239,12 +239,111 @@ impl UnlockedVault {
     }
 }
 
+/// Data encrypted with a key derived from a password (vault backups).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PasswordSealed {
+    pub kdf: KdfParams,
+    pub salt: Vec<u8>,
+    pub nonce: Vec<u8>,
+    #[serde(skip)]
+    pub ciphertext: Vec<u8>,
+}
+
+/// Fresh salt and nonce for [`seal_with_params`] (the ciphertext is empty).
+/// Callers that bind the parameters into the associated data pick them first.
+pub fn password_params(kdf: KdfParams) -> Result<PasswordSealed> {
+    let salt: [u8; SALT_LEN] = random()?;
+    let nonce: [u8; NONCE_LEN] = random()?;
+    Ok(PasswordSealed {
+        kdf,
+        salt: salt.to_vec(),
+        nonce: nonce.to_vec(),
+        ciphertext: Vec::new(),
+    })
+}
+
+/// Encrypts `plaintext` with a key stretched from `password` (Argon2id) and
+/// the salt and nonce in `params`, binding `aad`. Use each `params` once.
+pub fn seal_with_params(
+    password: &[u8],
+    params: &PasswordSealed,
+    aad: &[u8],
+    plaintext: &[u8],
+) -> Result<Vec<u8>> {
+    if params.salt.len() != SALT_LEN {
+        return Err(VaultError::InvalidParams);
+    }
+    let key = derive_kek(password, &params.salt, params.kdf)?;
+    let nonce = nonce_from(&params.nonce)?;
+    cipher(&key)
+        .encrypt(
+            &nonce,
+            Payload {
+                msg: plaintext,
+                aad,
+            },
+        )
+        .map_err(|_| VaultError::Encrypt)
+}
+
+/// Encrypts `plaintext` with fresh parameters (see [`seal_with_params`]).
+pub fn seal_with_password(
+    password: &[u8],
+    kdf: KdfParams,
+    aad: &[u8],
+    plaintext: &[u8],
+) -> Result<PasswordSealed> {
+    let mut sealed = password_params(kdf)?;
+    sealed.ciphertext = seal_with_params(password, &sealed, aad, plaintext)?;
+    Ok(sealed)
+}
+
+/// Decrypts data sealed by [`seal_with_password`]. A wrong password and a
+/// tampered `aad` or ciphertext are indistinguishable: both give
+/// [`VaultError::WrongPassword`].
+pub fn open_with_password(
+    password: &[u8],
+    sealed: &PasswordSealed,
+    aad: &[u8],
+) -> Result<Zeroizing<Vec<u8>>> {
+    if sealed.salt.len() != SALT_LEN {
+        return Err(VaultError::Corrupted);
+    }
+    let key = derive_kek(password, &sealed.salt, sealed.kdf)?;
+    let nonce = nonce_from(&sealed.nonce)?;
+    cipher(&key)
+        .decrypt(
+            &nonce,
+            Payload {
+                msg: &sealed.ciphertext,
+                aad,
+            },
+        )
+        .map(Zeroizing::new)
+        .map_err(|_| VaultError::WrongPassword)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn kdf() -> KdfParams {
         KdfParams::insecure_for_tests()
+    }
+
+    #[test]
+    fn password_sealed_roundtrip_and_tamper() {
+        let sealed = seal_with_password(b"backup pw", kdf(), b"header", b"payload").unwrap();
+        let open = open_with_password(b"backup pw", &sealed, b"header").unwrap();
+        assert_eq!(open.as_slice(), b"payload");
+        assert!(matches!(
+            open_with_password(b"other", &sealed, b"header"),
+            Err(VaultError::WrongPassword)
+        ));
+        assert!(open_with_password(b"backup pw", &sealed, b"header2").is_err());
+        let mut bad = sealed.clone();
+        bad.ciphertext[0] ^= 1;
+        assert!(open_with_password(b"backup pw", &bad, b"header").is_err());
     }
 
     #[test]

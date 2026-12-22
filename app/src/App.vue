@@ -27,6 +27,8 @@ import {
 } from "lucide-vue-next";
 import { useOperations } from "./stores/operations";
 import ConflictDialog from "./components/ConflictDialog.vue";
+import BackupDialog from "./components/BackupDialog.vue";
+import { useBackup } from "./stores/backup";
 import UpdateDialog from "./components/UpdateDialog.vue";
 import { applyAppearance } from "./theme/tokens";
 import { useWorkspace, type Module } from "./stores/workspace";
@@ -52,6 +54,7 @@ const CommandPalette=defineAsyncComponent(()=>import("./components/CommandPalett
 import UiButton from "./components/UiButton.vue";
 import Modal from "./components/Modal.vue";
 const o = useOperations();
+const b = useBackup();
 const monitorGroups=computed(()=>[...new Set(o.monitors.map(m=>m.monitor.group_name).filter((g):g is string=>!!g))]);
 const s = useWorkspace(),
   { t } = useI18n(),
@@ -174,6 +177,7 @@ watch(
       palette.value = false;
       onboardingImport.value = false;
       o.onLock();
+      b.onLocked();
     } else {
       void o.refresh();
       void o.startupUpdate();
@@ -586,7 +590,7 @@ onBeforeUnmount(() => {
       >
     </footer>
   </div>
-  <ConflictDialog /><UpdateDialog />
+  <ConflictDialog /><UpdateDialog /><BackupDialog />
   <VaultScreen
     v-if="s.ready && !open"
     @import="onboardingImport = true"

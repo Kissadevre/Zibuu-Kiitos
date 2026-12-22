@@ -1947,3 +1947,23 @@ progress::-moz-progress-bar { background:var(--primary); }
 .zabbix-problems .p-button { padding:6px 10px; font-size:12px; min-height:30px; }
 .zabbix-problems td,.zabbix-problems th { padding:9px 12px; }
 .zabbix-metrics .metric-chart { height:200px; }
+
+.backup-actions, .backup-success { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.backup-dialog .callout svg, .settings-card .callout svg { flex-shrink: 0; }
+.backup-info { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 20px; margin: 0; }
+.backup-info dt { color: var(--muted); }
+.backup-info dd { margin: 0; overflow-wrap: anywhere; }
+.backup-counts { width: 100%; border-collapse: collapse; font-size: 13px; }
+.backup-counts th, .backup-counts td { padding: 8px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+.backup-counts thead { color: var(--muted); background: var(--surface); }
+.backup-counts td { font-variant-numeric: tabular-nums; }
+.backup-modes { padding: 0; border: 0; margin: 0; min-width: 0; }
+.backup-modes legend { margin-bottom: 8px; font-weight: 600; }
+.backup-mode { display: flex; align-items: flex-start; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-control); margin-bottom: 8px; cursor: pointer; }
+.backup-mode:has(input:checked) { border-color: var(--link); background: var(--selected); }
+.backup-mode input { width: 16px; height: 16px; flex: 0 0 16px; padding: 0; margin: 4px 0 0; accent-color: var(--primary); }
+.backup-mode small { display: block; color: var(--muted); margin-top: 4px; }
+.backup-dialog .table-scroll { max-height: 32vh; overflow: auto; }
+.backup-spinner { animation: backup-spin 1s linear infinite; }
+@keyframes backup-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .backup-spinner { animation: none; } }

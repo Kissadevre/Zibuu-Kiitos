@@ -64,10 +64,19 @@ pub fn run() {
             let db_path = paths::database();
             if let Some(dir) = db_path.parent() {
                 std::fs::create_dir_all(dir)?;
+                paths::restrict(dir, &db_path);
             }
             let handle = app.handle().clone();
-            let state = tauri::async_runtime::block_on(async move {
+            let mut restore_failed: Option<String> = None;
+            let state = tauri::async_runtime::block_on(async {
                 let db = kiitos_core::Db::open(&db_path).await?;
+                if let Some(dir) = db_path.parent() {
+                    // Again now that the database files exist (first launch).
+                    paths::restrict(dir, &db_path);
+                    if let Some(err) = commands::backup::apply_pending_restore(&db, dir).await {
+                        restore_failed = Some(err);
+                    }
+                }
                 let state = Arc::new(AppState::new(handle, db, VERSION.to_string()).await);
                 state.try_unlock_from_keyring().await;
                 Ok::<_, kiitos_core::CoreError>(state)
@@ -78,6 +87,16 @@ pub fn run() {
             commands::automations::spawn_scheduler(state.clone());
             app.manage(state);
             tray::create(app.handle())?;
+            if let Some(err) = restore_failed {
+                use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+                app.dialog()
+                    .message(format!(
+                        "No se pudo restaurar el respaldo. Tu bóveda quedó como estaba.\n\nDetalle: {err}"
+                    ))
+                    .title("Restaurar respaldo")
+                    .kind(MessageDialogKind::Error)
+                    .show(|_| {});
+            }
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -94,6 +113,11 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::vault::vault_status,
+            commands::backup::backup_create,
+            commands::backup::backup_pick,
+            commands::backup::backup_unlock,
+            commands::backup::backup_restore,
+            commands::backup::backup_cancel,
             commands::vault::vault_create,
             commands::vault::vault_unlock,
             commands::vault::vault_lock,

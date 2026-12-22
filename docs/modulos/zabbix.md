@@ -19,6 +19,12 @@ contra 7.0 y la última versión estable con Docker.
   bóveda. Se recomienda un usuario con permisos de lectura y, si se quiere
   reconocer problemas, permiso sobre esos hosts.
 - Verificación TLS configurable (para instalaciones con certificado propio).
+- Si un proxy o firewall bloquea `api_jsonrpc.php` (por ejemplo un
+  `location = /api_jsonrpc.php { return 403; }` en nginx para no exponer la
+  API a Internet), Kiitos muestra «El servidor web bloqueó la API» con el
+  código HTTP (`zabbix_status`). Una URL que responde HTML sin ser la API da
+  `zabbix_decode`. En esos casos se puede usar la dirección interna de Zabbix
+  (por ejemplo por VPN) en lugar de la pública.
 
 ## Funciones
 

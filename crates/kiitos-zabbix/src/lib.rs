@@ -13,6 +13,10 @@ use ts_rs::TS;
 pub enum ZabbixError {
     #[error("http: {0}")]
     Http(String),
+    /// The web server answered with an HTTP error instead of JSON-RPC
+    /// (for example a proxy rule that blocks `api_jsonrpc.php`).
+    #[error("HTTP {0}: the web server did not let the request reach the Zabbix API")]
+    Status(String),
     #[error("zabbix {code}: {message} {data}")]
     Api {
         code: i64,
@@ -29,6 +33,7 @@ impl ZabbixError {
     pub fn code(&self) -> &'static str {
         match self {
             ZabbixError::Http(_) => "zabbix_http",
+            ZabbixError::Status(_) => "zabbix_status",
             ZabbixError::Api { .. } => "zabbix_api",
             ZabbixError::Decode(_) => "zabbix_decode",
             ZabbixError::Version(_) => "zabbix_version",
@@ -174,10 +179,21 @@ impl Client {
             .await
             .map_err(|e| ZabbixError::Http(e.to_string()))?;
         let status = resp.status();
-        let v: Value = resp
-            .json()
+        let bytes = resp
+            .bytes()
             .await
             .map_err(|e| ZabbixError::Http(format!("HTTP {status}: {e}")))?;
+        // Zabbix answers JSON-RPC (also inside some HTTP errors); anything else
+        // comes from the web server or proxy in front of it.
+        let v: Value = match serde_json::from_slice::<Value>(&bytes) {
+            Ok(v) if v.get("error").is_some() || v.get("result").is_some() => v,
+            _ if !status.is_success() => return Err(ZabbixError::Status(status.to_string())),
+            _ => {
+                return Err(ZabbixError::Decode(
+                    "the URL did not answer as the Zabbix API".into(),
+                ));
+            }
+        };
         if let Some(err) = v.get("error") {
             let e: RpcError = serde_json::from_value(err.clone())
                 .map_err(|e| ZabbixError::Decode(e.to_string()))?;
@@ -550,6 +566,49 @@ mod tests {
         let err = c.check_auth().await.unwrap_err();
         assert_eq!(err.code(), "zabbix_api");
         assert!(err.to_string().contains("Not authorized"));
+    }
+
+    /// A web server that answers every request with `status` and an HTML body.
+    async fn html_server(status: &'static str) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            while let Ok((mut s, _)) = listener.accept().await {
+                let mut buf = [0u8; 4096];
+                let _ = s.read(&mut buf).await;
+                let body = "<html><body><h1>blocked</h1></body></html>";
+                let resp = format!(
+                    "HTTP/1.1 {status}\r\ncontent-type: text/html\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = s.write_all(resp.as_bytes()).await;
+            }
+        });
+        format!("http://{addr}")
+    }
+
+    #[tokio::test]
+    async fn web_server_errors_are_reported_as_such() {
+        kiitos_monitor::init_crypto();
+        let blocked = Client::new(
+            &html_server("403 Forbidden").await,
+            "t",
+            true,
+            Duration::from_secs(5),
+        )
+        .unwrap();
+        let e = blocked.version().await.unwrap_err();
+        assert_eq!(e.code(), "zabbix_status", "{e}");
+        assert!(e.to_string().contains("403"), "{e}");
+        let not_api = Client::new(
+            &html_server("200 OK").await,
+            "t",
+            true,
+            Duration::from_secs(5),
+        )
+        .unwrap();
+        assert_eq!(not_api.version().await.unwrap_err().code(), "zabbix_decode");
     }
 
     #[test]

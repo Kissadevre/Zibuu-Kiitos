@@ -11,7 +11,7 @@ authors.workspace = true
 [dependencies]
 csv = "1.4.0"
 kiitos-core = { path = "../kiitos-core" }
-kiitos-monitor = { version = "0.1.0-beta.1", path = "../kiitos-monitor" }
+kiitos-monitor = { path = "../kiitos-monitor" }
 kiitos-ssh = { path = "../kiitos-ssh" }
 kiitos-vault = { path = "../kiitos-vault" }
 serde = { version = "1.0.230", features = ["derive"] }

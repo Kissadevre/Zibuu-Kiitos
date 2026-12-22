@@ -2,6 +2,26 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## 26W52B-1.0.0 (2026-12-21)
+
+Primera versión estable. Reúne la beta 0.1.0-beta.1:
+
+- Bóveda cifrada (Argon2id + XChaCha20-Poly1305) con bloqueo automático y
+  llavero del sistema.
+- Hosts, grupos con herencia, identidades, tags, jump hosts y túneles
+  (local, remoto, SOCKS5); llaves de host con confianza al primer uso.
+- Terminal SSH y local con pestañas, paneles, broadcast y snippets.
+- Llaves SSH (generar, importar, exportar, desplegar) y agente del sistema.
+- SFTP local↔remoto y remoto↔remoto con cola, conflictos y reanudación.
+- Monitoreo (ping, TCP, HTTP, DNS, TLS, comando SSH, UDP, SNMP v2c, bases de
+  datos) con uptime sobre tiempo observado y alertas nativas, webhook y
+  Telegram.
+- Zabbix 7.0+: problemas, reconocimiento, métricas y vínculos con hosts.
+- Automatizaciones con pasos, simulación, ejecución en varios hosts y cron.
+- Importar y exportar sin secretos; actualizaciones con canales estable y beta.
+
+Límites conocidos en [PENDIENTES](PENDIENTES.md).
+
 ## 26W52A-0.1.0-beta.1 (2026-12-21)
 
 - Pulido para la 1.0: ECharts se carga solo al abrir una gráfica (el bundle

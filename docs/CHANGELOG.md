@@ -2,7 +2,7 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
-## Sin versión (2026-12-21)
+## 26W52A-0.1.0-beta.1 (2026-12-21)
 
 - Pulido para la 1.0: ECharts se carga solo al abrir una gráfica (el bundle
   inicial pasa de 542 kB a 343 kB); los snippets descartan respuestas viejas;

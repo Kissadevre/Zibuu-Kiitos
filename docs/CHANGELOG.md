@@ -4,9 +4,12 @@ Formato de versiones en [RELEASES](RELEASES.md).
 
 ## Sin versión (2026-12-22)
 
-- Terminal: en macOS (y Linux) la terminal se veía en negro y sin texto; el
-  renderer WebGL de xterm.js queda solo para Windows y WebKit usa el
-  renderer DOM.
+- Terminal y gráficas: en la app instalada (macOS, Linux y Windows) la
+  pestaña de terminal quedaba vacía y las gráficas no cargaban. La opción
+  `freezePrototype` de Tauri congelaba `Object.prototype` y xterm.js y ECharts
+  fallaban al cargar; se desactivó y un test lo vigila.
+- Terminal: el renderer WebGL de xterm.js queda solo para WebView2 (Windows);
+  en WebKit (macOS y Linux) se usa el renderer DOM.
 
 ## 26W52B-1.0.0 (2026-12-21)
 

@@ -62,6 +62,10 @@ pierden (hosts, grupos y monitores siguen ahí). La UI lo advierte al crearla.
   el valor a Rust una sola vez para cifrarlo; después solo se maneja su `id`.
 - Las llaves públicas y fingerprints sí se muestran.
 - CSP sin `unsafe-eval`; sin contenido remoto en la WebView.
+- `freezePrototype` de Tauri desactivado: xterm.js y ECharts modifican
+  objetos al cargar y fallan con `Object.prototype` congelado (1.0.0 mostraba
+  la terminal vacía). `app/tests/tauri-runtime.test.ts` carga esas librerías
+  con la configuración de Tauri para que no vuelva a pasar.
 - Capabilities de Tauri por ventana, sin `fs` ni `shell` genéricos.
 
 ## Host keys

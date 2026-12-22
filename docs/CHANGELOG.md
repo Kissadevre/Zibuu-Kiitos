@@ -2,7 +2,7 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
-## Sin versión (2026-12-22)
+## 26W52E-1.1.0-beta.2 (2026-12-22)
 
 - Editor de archivos remotos: abrir desde SFTP, guardar con detección de
   cambios externos, copia `.bak`, sudo y validación ([editor](modulos/editor.md)).

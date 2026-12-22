@@ -2,7 +2,75 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
-## Sin versión (2026-12-21)
+## 26W52B-1.0.0 (2026-12-21)
+
+Primera versión estable. Reúne la beta 0.1.0-beta.1:
+
+- Bóveda cifrada (Argon2id + XChaCha20-Poly1305) con bloqueo automático y
+  llavero del sistema.
+- Hosts, grupos con herencia, identidades, tags, jump hosts y túneles
+  (local, remoto, SOCKS5); llaves de host con confianza al primer uso.
+- Terminal SSH y local con pestañas, paneles, broadcast y snippets.
+- Llaves SSH (generar, importar, exportar, desplegar) y agente del sistema.
+- SFTP local↔remoto y remoto↔remoto con cola, conflictos y reanudación.
+- Monitoreo (ping, TCP, HTTP, DNS, TLS, comando SSH, UDP, SNMP v2c, bases de
+  datos) con uptime sobre tiempo observado y alertas nativas, webhook y
+  Telegram.
+- Zabbix 7.0+: problemas, reconocimiento, métricas y vínculos con hosts.
+- Automatizaciones con pasos, simulación, ejecución en varios hosts y cron.
+- Importar y exportar sin secretos; actualizaciones con canales estable y beta.
+
+Límites conocidos en [PENDIENTES](PENDIENTES.md).
+
+## 26W52A-0.1.0-beta.1 (2026-12-21)
+
+- Pulido para la 1.0: ECharts se carga solo al abrir una gráfica (el bundle
+  inicial pasa de 542 kB a 343 kB); los snippets descartan respuestas viejas;
+  SFTP rechaza rutas relativas escritas a mano y usa el sistema operativo
+  (no el texto de la ruta) para decidir el formato de rutas locales.
+- Importar: «Reemplazar» también actualiza grupos existentes y los monitores
+  se validan antes de contarse como creados.
+- `KIITOS_DATA_DIR` también mueve los logs.
+
+- Interfaz de SFTP (dos paneles, cola, conflictos, marcadores), monitoreo
+  (panel, detalle con latencia y huecos, formulario de checks, canales),
+  Zabbix (servidores, problemas, reconocimiento, métricas y vínculos),
+  automatizaciones (editor de pasos, simulación, ejecución en vivo, historial),
+  snippets en la terminal y actualizaciones desde Ajustes.
+- Exportar e importar también monitores, snippets, automatizaciones y
+  servidores Zabbix (sin secretos).
+- Icono provisional (la «K» celeste).
+- SFTP: rutas locales de Windows (unidades y UNC) en migas de pan y «Subir».
+- Importar: las automatizaciones importadas respetan su programación, al
+  reemplazar un monitor se conservan sus canales y la vista previa reconoce
+  hosts nuevos del mismo archivo.
+- ECharts 6.1.0 (corrige GHSA-fgmj-fm8m-jvvx, XSS moderado en 6.0.0).
+- Correcciones de la revisión: conexiones del pool que cambian durante la
+  autenticación, archivos de llave elegidos que se olvidan al bloquear o
+  cancelar, errores remotos de SFTP que ya no se reportan como «no existe»,
+  `ping` que termina al agotar el tiempo, duplicados en CSV, SNMP por IPv6,
+  vista previa de túneles al reemplazar, orden estable de los bindings.
+
+- Primera implementación de Kiitos (fases 0 a 0.6 del backend):
+  - bóveda con Argon2id + XChaCha20-Poly1305, desbloqueo, «recordar en este
+    equipo», auto-bloqueo y cambio de contraseña maestra;
+  - hosts, grupos con herencia, identidades, tags, jump hosts, túneles
+    local/remoto/SOCKS5 y llaves de host conocidas (confiar al primer uso);
+  - terminal SSH y local (paneles, broadcast), llaves SSH (generar, importar,
+    exportar, desplegar) y agente del sistema;
+  - importar/exportar JSON sin secretos, `~/.ssh/config`, CSV y
+    `known_hosts`;
+  - SFTP local↔remoto y remoto↔remoto con cola, pausa, conflictos y
+    reanudación;
+  - monitoreo (ping, TCP, HTTP, DNS, TLS, comando SSH, UDP, SNMP v2c, bases de
+    datos), uptime sobre tiempo observado, alertas nativas, webhook y Telegram;
+  - cliente de Zabbix 7.0+ (problemas, reconocimiento, métricas, vinculación);
+  - automatizaciones con pasos, variables, simulación y cron con ejecuciones
+    perdidas; actualizaciones con canales beta y estable.
+- Interfaz de 0.1 y 0.2: bóveda, hosts, terminal, prompts, túneles, llaves,
+  importar/exportar y ajustes, con modo simulado para pruebas en navegador.
+- CI en Linux, macOS y Windows, auditoría diaria, workflow de release y
+  `cargo xtask release`. ADRs 0006 a 0008, guía de uso y guía de desarrollo.
 
 - Documentación de planificación: visión, arquitectura, modelo de datos,
   seguridad, multiplataforma, calidad, releases, roadmap, pendientes,

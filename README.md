@@ -22,8 +22,8 @@ the system tray). There is no background service and no cloud account.
 
 ## Status
 
-**Planning.** There is no code yet. The design lives in [`docs/`](docs/README.md)
-(in Spanish).
+**In development** towards 1.0. The design and user guide live in
+[`docs/`](docs/README.md) (in Spanish).
 
 ## Platforms
 

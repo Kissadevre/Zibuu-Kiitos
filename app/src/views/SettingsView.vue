@@ -1,0 +1,352 @@
+<script setup lang="ts">
+import { copyText } from "../utils/ui";
+import { ref, reactive, onBeforeUnmount, watch } from "vue";
+import { useI18n } from "vue-i18n";
+import {
+  ShieldCheck,
+  Palette,
+  Terminal,
+  Settings,
+  Info,
+  Copy,
+  LockKeyhole,
+} from "lucide-vue-next";
+import { useWorkspace } from "../stores/workspace";
+import { useOperations } from "../stores/operations";
+import { app, vault, type AppSettings } from "../api";
+import { applyAppearance } from "../theme/tokens";
+import UiButton from "../components/UiButton.vue";
+import Modal from "../components/Modal.vue";
+import FieldGrid, { type Field } from "../components/FieldGrid.vue";
+const o = useOperations();
+const updateBusy=ref(false);
+async function checkUpdates(){updateBusy.value=true;await o.checkUpdate();updateBusy.value=false}
+const s = useWorkspace(),
+  { t } = useI18n(),
+  section = ref("security"),
+  draft = reactive<AppSettings>(JSON.parse(JSON.stringify(s.settings!))),
+  busy = ref(false),
+  change = ref(false),
+  current = ref(""),
+  next = ref(""),
+  repeat = ref(""),
+  validation = ref("");
+// Pinia exposes proxies; create an editable snapshot without serializing secrets.
+const options = (items: string[], prefix = "settings") =>
+  items.map((value) => ({ value, label: t(`${prefix}.${value}`) }));
+const security: Field[] = [
+  {
+    key: "autolock_minutes",
+    label: "settings.autoLock",
+    kind: "select",
+    options: [
+      { value: "0", label: t("settings.never") },
+      ...[1, 5, 15, 30, 60].map((n) => ({
+        value: String(n),
+        label: t("settings.minutes", { count: n }),
+      })),
+    ],
+  },
+  { key: "lock_on_suspend", label: "settings.lockSuspend", kind: "checkbox" },
+  ...(s.vault.keyring_available
+    ? [
+        {
+          key: "remember_on_device",
+          label: "settings.remember",
+          kind: "checkbox" as const,
+        },
+      ]
+    : []),
+];
+const appearance: Field[] = [
+  {
+    key: "theme",
+    label: "settings.theme",
+    kind: "select",
+    options: options(["system", "light", "dark"]),
+  },
+  {
+    key: "density",
+    label: "settings.density",
+    kind: "select",
+    options: options(["compact", "comfortable"]),
+  },
+];
+const terminalFields: Field[] = [
+  {
+    key: "font_family",
+    label: "settings.font",
+    kind: "select",
+    options: [
+      { value: "JetBrains Mono", label: "JetBrains Mono" },
+      { value: "monospace", label: "Monospace" },
+    ],
+  },
+  {
+    key: "font_size",
+    label: "settings.fontSize",
+    kind: "number",
+    min: 8,
+    max: 36,
+  },
+  {
+    key: "theme",
+    label: "settings.terminalTheme",
+    kind: "select",
+    options: [
+      { value: "zibuu-night", label: "Zibuu Night" },
+      { value: "dracula", label: "Dracula" },
+      { value: "solarized", label: "Solarized Dark" },
+      { value: "light", label: t("settings.light") },
+    ],
+  },
+  {
+    key: "cursor_style",
+    label: "settings.cursor",
+    kind: "select",
+    options: options(["block", "underline", "bar"]),
+  },
+  {
+    key: "scrollback",
+    label: "settings.scrollback",
+    kind: "number",
+    min: 100,
+    max: 100000,
+  },
+  { key: "local_shell", label: "settings.localShell" },
+  { key: "cursor_blink", label: "settings.blink", kind: "checkbox" },
+  { key: "copy_on_select", label: "settings.copySelect", kind: "checkbox" },
+  {
+    key: "confirm_multiline_paste",
+    label: "settings.pasteConfirm",
+    kind: "checkbox",
+  },
+  { key: "auto_reconnect", label: "settings.autoReconnect", kind: "checkbox" },
+];
+const general: Field[] = [
+  { key: "close_to_tray", label: "settings.tray", kind: "checkbox" },
+  { key: "start_with_system", label: "settings.startSystem", kind: "checkbox" },
+  { key: "agent_path", label: "settings.agentPath" },
+  {
+    key: "update_channel",
+    label: "settings.updateChannel",
+    kind: "select",
+    options: options(["stable", "beta"]),
+  },
+  { key: "check_updates", label: "settings.checkUpdates", kind: "checkbox" },
+];
+const sections = [
+  { key: "security", icon: ShieldCheck },
+  { key: "appearance", icon: Palette },
+  { key: "terminal", icon: Terminal },
+  { key: "general", icon: Settings },
+  { key: "about", icon: Info },
+];
+watch(
+  () => [draft.theme, draft.density],
+  () => applyAppearance(draft.theme, draft.density),
+);
+async function save() {
+  busy.value = true;
+  try {
+    const value = JSON.parse(JSON.stringify(draft)) as AppSettings;
+    value.autolock_minutes = Number(value.autolock_minutes);
+    value.agent_path = value.agent_path || null;
+    value.terminal.local_shell = value.terminal.local_shell || null;
+    await s.saveSettings(value);
+    s.notify(t("app.saved"));
+  } catch (e) {
+    s.error(e);
+  } finally {
+    busy.value = false;
+  }
+}
+async function diagnostics() {
+  await s.run(async () => {
+    await copyText(await app.diagnostics());
+    s.notify(t("app.copied"));
+  });
+}
+function close() {
+  current.value = "";
+  next.value = "";
+  repeat.value = "";
+  validation.value = "";
+  change.value = false;
+}
+async function password() {
+  validation.value = "";
+  if (next.value.length < 8) {
+    validation.value = t("vault.minimum");
+    return;
+  }
+  if (next.value !== repeat.value) {
+    validation.value = t("vault.mismatch");
+    return;
+  }
+  busy.value = true;
+  try {
+    await vault.changePassword(current.value, next.value);
+    s.notify(t("settings.passwordChanged"));
+    close();
+  } catch (e) {
+    s.error(e);
+  } finally {
+    current.value = "";
+    next.value = "";
+    repeat.value = "";
+    busy.value = false;
+  }
+}
+onBeforeUnmount(() => {
+  close();
+  if (s.settings) applyAppearance(s.settings.theme, s.settings.density);
+});
+</script>
+<template>
+  <section class="page-scroll settings-view">
+    <header class="view-header">
+      <div>
+        <h1>{{ t("settings.title") }}</h1>
+        <p>{{ t("settings.subtitle") }}</p>
+      </div>
+      <UiButton
+        v-if="section !== 'about'"
+        primary
+        :label="t('settings.save')"
+        type="submit"
+        form="settings-form"
+        :loading="busy"
+      />
+    </header>
+    <div class="settings-layout">
+      <nav class="settings-nav" :aria-label="t('settings.title')">
+        <button
+          v-for="item in sections"
+          :key="item.key"
+          :class="{ selected: section === item.key }"
+          @click="section = item.key"
+        >
+          <component :is="item.icon" :size="18" />{{
+            t(`settings.${item.key}`)
+          }}
+</button
+        ><button @click="s.go('portable')">
+          <Copy :size="18" />{{ t("portable.title") }}
+        </button>
+      </nav>
+      <form
+        id="settings-form"
+        class="card settings-card"
+        @submit.prevent="save"
+      >
+        <h2>{{ t(`settings.${section}`) }}</h2>
+        <template v-if="section === 'security'"
+          >
+<FieldGrid
+            :fields="security"
+            :model="draft as unknown as Record<string, unknown>"
+          />
+          <div class="detail-section">
+            <h3>{{ t("settings.changePassword") }}</h3>
+            <p class="muted">{{ t("settings.changeWarning") }}</p>
+            <UiButton
+              :label="t('settings.changePassword')"
+              @click="change = true"
+              >
+<LockKeyhole :size="16" />{{
+                t("settings.changePassword")
+              }}
+</UiButton
+            >
+          </div>
+</template
+        ><FieldGrid
+          v-if="section === 'appearance'"
+          :fields="appearance"
+          :model="draft as unknown as Record<string, unknown>"
+        /><FieldGrid
+          v-if="section === 'terminal'"
+          :fields="terminalFields"
+          :model="draft.terminal as unknown as Record<string, unknown>"
+        /><template v-if="section === 'general'"
+          >
+<FieldGrid
+            :fields="general"
+            :model="draft as unknown as Record<string, unknown>" /><UiButton
+            class="mt"
+            :label="t('settings.updater')"
+            :loading="updateBusy"
+            @click="checkUpdates" />
+</template
+        ><template v-if="section === 'about'"
+          >
+<div class="about-brand">
+            <span class="brand-mark">K</span>
+            <h2>Kiitos</h2>
+          </div>
+          <p>{{ t("settings.zibuu") }}</p>
+          <dl class="about-info">
+            <dt>{{ t("app.version") }}</dt>
+            <dd class="mono">{{ s.info?.version }}</dd>
+            <dt>{{ t("settings.os") }}</dt>
+            <dd>{{ s.info?.os }} {{ s.info?.arch }}</dd>
+            <dt>{{ t("settings.dataDir") }}</dt>
+            <dd class="mono break">{{ s.info?.data_dir }}</dd>
+            <dt>{{ t("settings.logDir") }}</dt>
+            <dd class="mono break">{{ s.info?.log_dir }}</dd>
+          </dl>
+          <UiButton :label="t('settings.diagnostics')" @click="diagnostics"
+            >
+<Copy :size="16" />{{ t("settings.diagnostics") }}
+</UiButton
+          >
+</template
+        >
+      </form>
+    </div>
+    <Modal v-if="change" :title="t('settings.changePassword')" @close="close"
+      >
+<form id="password-form" class="stack" @submit.prevent="password">
+        <label class="field"
+          ><span>{{ t("settings.currentPassword") }}</span
+          ><input
+            v-model="current"
+            type="password"
+            required
+            autocomplete="current-password"
+            autofocus /></label
+        ><label class="field"
+          ><span>{{ t("settings.nextPassword") }}</span
+          ><input
+            v-model="next"
+            type="password"
+            required
+            minlength="8"
+            autocomplete="new-password" /></label
+        ><label class="field"
+          ><span>{{ t("vault.confirmPassword") }}</span
+          ><input
+            v-model="repeat"
+            type="password"
+            required
+            minlength="8"
+            autocomplete="new-password"
+        /></label>
+        <p v-if="validation" role="alert" class="danger-text">
+          {{ validation }}
+        </p>
+      </form>
+      <template #footer
+        >
+<UiButton :label="t('app.cancel')" @click="close" /><UiButton
+          primary
+          :label="t('app.save')"
+          type="submit"
+          form="password-form"
+          :loading="busy" />
+</template
+    >
+</Modal>
+  </section>
+</template>

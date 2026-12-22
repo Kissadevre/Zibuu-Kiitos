@@ -1,0 +1,24 @@
+[package]
+name = "kiitos-sftp"
+version.workspace = true
+publish.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+kiitos-ssh = { path = "../kiitos-ssh" }
+russh-sftp = "4.0.0"
+serde = { version = "1.0.230", features = ["derive"] }
+thiserror = "2.0.21"
+tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "io-util"] }
+tracing = "0.1.45"
+ts-rs = "12.0.1"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+zeroize = "1.9.2"

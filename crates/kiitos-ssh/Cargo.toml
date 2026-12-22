@@ -1,0 +1,26 @@
+[package]
+name = "kiitos-ssh"
+version.workspace = true
+publish.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bytes = "1.12.2"
+getrandom = { version = "0.4", features = ["sys_rng"] }
+russh = { version = "0.66.2", default-features = false, features = ["flate2", "ring", "cipher-aes-cbc", "cipher-aes-ctr", "cipher-aes-gcm", "kex-dh", "kex-ecdh", "kex-mlkem", "key-ecdsa", "key-rsa", "key-encryption", "hash-sha1"] }
+serde = { version = "1.0.230", features = ["derive"] }
+thiserror = "2.0.21"
+tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util"] }
+tracing = "0.1.45"
+ts-rs = "12.0.1"
+zeroize = "1.9.2"
+
+[dev-dependencies]
+tokio = { version = "1.55.0", features = ["macros", "rt-multi-thread", "net", "io-util", "time"] }

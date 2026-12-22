@@ -1,10 +1,11 @@
 # Documentación de Kiitos
 
-Kiitos está en **planificación**: estos documentos describen lo que se va a
-construir. Todavía no hay código.
+Documentación de Kiitos. Para usar la app, empieza por la
+[guía de uso](USUARIO.md).
 
 ## Producto
 
+- [Guía de uso](USUARIO.md)
 - [Visión y alcance](VISION.md)
 - [Roadmap](ROADMAP.md)
 - [Pendientes](PENDIENTES.md)
@@ -17,6 +18,7 @@ construir. Todavía no hay código.
 - [Multiplataforma](MULTIPLATAFORMA.md)
 - [Calidad: pruebas y CI](CALIDAD.md)
 - [Versionado y releases](RELEASES.md)
+- [Desarrollo](DESARROLLO.md)
 - [Guía de interfaz (UI/UX)](UI.md)
 - [Mockups](mockups/README.md)
 
@@ -39,6 +41,9 @@ construir. Todavía no hay código.
 - [0003: Bóveda con cifrado por secreto](adr/0003-boveda-cifrado-por-secreto.md)
 - [0004: Versión con semana ISO, rama y commit](adr/0004-versionado.md)
 - [0005: Proyecto público, licencia y distribución](adr/0005-proyecto-publico.md)
+- [0006: Contrato IPC con tipos generados por ts-rs](adr/0006-contrato-ipc-ts-rs.md)
+- [0007: Manifiestos del updater en una release fija](adr/0007-updater-manifiestos.md)
+- [0008: `ring` como proveedor criptográfico y sin `chrono`](adr/0008-ring-y-sin-chrono.md)
 
 ## Historial
 

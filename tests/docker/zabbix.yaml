@@ -1,0 +1,34 @@
+# Zabbix 7.0 LTS for the client integration test (scripts/test-zabbix.sh).
+# Image volumes are replaced by tmpfs, so no Docker volume is created.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: zabbix
+      POSTGRES_DB: zabbix
+    tmpfs:
+      - /var/lib/postgresql/data
+  server:
+    image: zabbix/zabbix-server-pgsql:alpine-7.0-latest
+    environment:
+      DB_SERVER_HOST: db
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: zabbix
+      POSTGRES_DB: zabbix
+    tmpfs:
+      - /var/lib/zabbix/export
+      - /var/lib/zabbix/snmptraps
+    depends_on: [db]
+  web:
+    image: zabbix/zabbix-web-nginx-pgsql:alpine-7.0-latest
+    environment:
+      ZBX_SERVER_HOST: server
+      DB_SERVER_HOST: db
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: zabbix
+      POSTGRES_DB: zabbix
+      PHP_TZ: UTC
+    ports:
+      - "127.0.0.1::8080"
+    depends_on: [server]

@@ -1,0 +1,221 @@
+//! Kiitos desktop application.
+
+mod commands;
+mod connect;
+mod error;
+mod monitoring;
+mod paths;
+mod settings;
+mod state;
+mod tray;
+
+use std::sync::Arc;
+
+use tauri::{Manager, WindowEvent};
+
+use crate::state::AppState;
+
+/// Full display version, e.g. `26W52A-MAIN-0.1.0-abc1234` (see docs/RELEASES.md).
+pub const VERSION: &str = env!("KIITOS_VERSION");
+
+fn init_logging() -> Option<tracing_appender::non_blocking::WorkerGuard> {
+    let dirs = paths::dirs();
+    std::fs::create_dir_all(&dirs.logs).ok()?;
+    let appender = tracing_appender::rolling::Builder::new()
+        .rotation(tracing_appender::rolling::Rotation::DAILY)
+        .filename_prefix("kiitos")
+        .filename_suffix("log")
+        .max_log_files(14)
+        .build(&dirs.logs)
+        .ok()?;
+    let (writer, guard) = tracing_appender::non_blocking(appender);
+    let filter = tracing_subscriber::EnvFilter::try_from_env("KIITOS_LOG")
+        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info,russh=warn,sqlx=warn"));
+    let _ = tracing_subscriber::fmt()
+        .with_env_filter(filter)
+        .with_writer(writer)
+        .with_ansi(false)
+        .try_init();
+    Some(guard)
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let _log_guard = init_logging();
+    kiitos_monitor::init_crypto();
+    tracing::info!("starting Kiitos {VERSION}");
+
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.show();
+                let _ = w.set_focus();
+            }
+        }))
+        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_autostart::Builder::new().build())
+        .setup(|app| {
+            let db_path = paths::database();
+            if let Some(dir) = db_path.parent() {
+                std::fs::create_dir_all(dir)?;
+            }
+            let handle = app.handle().clone();
+            let state = tauri::async_runtime::block_on(async move {
+                let db = kiitos_core::Db::open(&db_path).await?;
+                let state = Arc::new(AppState::new(handle, db, VERSION.to_string()).await);
+                state.try_unlock_from_keyring().await;
+                Ok::<_, kiitos_core::CoreError>(state)
+            })?;
+            AppState::spawn_autolock(state.clone());
+            monitoring::spawn(state.clone());
+            commands::zabbix::spawn_poller(state.clone());
+            commands::automations::spawn_scheduler(state.clone());
+            app.manage(state);
+            tray::create(app.handle())?;
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                let app = window.app_handle();
+                let state = app.state::<Arc<AppState>>();
+                let close_to_tray =
+                    tauri::async_runtime::block_on(async { state.settings().await.close_to_tray });
+                if close_to_tray && tray::available() {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::vault::vault_status,
+            commands::vault::vault_create,
+            commands::vault::vault_unlock,
+            commands::vault::vault_lock,
+            commands::vault::vault_change_password,
+            commands::vault::vault_touch,
+            commands::vault::prompt_answer,
+            commands::vault::settings_get,
+            commands::vault::settings_save,
+            commands::vault::app_info,
+            commands::vault::app_diagnostics,
+            commands::hosts::hosts_list,
+            commands::hosts::host_get,
+            commands::hosts::host_save,
+            commands::hosts::host_delete,
+            commands::hosts::host_set_favorite,
+            commands::hosts::hosts_move,
+            commands::hosts::host_duplicate,
+            commands::hosts::groups_list,
+            commands::hosts::group_save,
+            commands::hosts::group_delete,
+            commands::hosts::tags_list,
+            commands::hosts::identities_list,
+            commands::hosts::identity_save,
+            commands::hosts::identity_delete,
+            commands::hosts::forwards_list,
+            commands::hosts::forward_save,
+            commands::hosts::forward_delete,
+            commands::hosts::known_hosts_list,
+            commands::hosts::known_host_delete,
+            commands::terminal::terminal_open_ssh,
+            commands::terminal::terminal_open_local,
+            commands::terminal::terminal_write,
+            commands::terminal::terminal_broadcast,
+            commands::terminal::terminal_resize,
+            commands::terminal::terminal_close,
+            commands::terminal::terminal_sessions,
+            commands::terminal::host_exec,
+            commands::terminal::host_test_connection,
+            commands::tunnels::tunnel_start,
+            commands::tunnels::tunnel_stop,
+            commands::tunnels::tunnels_autostart,
+            commands::tunnels::tunnels_status,
+            commands::portable::export_to_file,
+            commands::portable::import_pick_file,
+            commands::portable::import_kiitos,
+            commands::portable::import_ssh_config_read,
+            commands::portable::import_ssh_config_apply,
+            commands::portable::csv_template,
+            commands::portable::csv_template_save,
+            commands::portable::import_csv_parse,
+            commands::portable::import_csv_apply,
+            commands::portable::import_known_hosts,
+            commands::keys::keys_list,
+            commands::keys::key_generate,
+            commands::keys::key_inspect,
+            commands::keys::key_import,
+            commands::keys::key_pick_file,
+            commands::keys::key_forget_file,
+            commands::keys::key_rename,
+            commands::keys::key_delete,
+            commands::keys::key_export_private,
+            commands::keys::key_export_public,
+            commands::keys::key_deploy,
+            commands::keys::agent_keys,
+            commands::sftp::sftp_home,
+            commands::sftp::sftp_list,
+            commands::sftp::sftp_stat,
+            commands::sftp::sftp_mkdir,
+            commands::sftp::sftp_rename,
+            commands::sftp::sftp_remove,
+            commands::sftp::sftp_chmod,
+            commands::sftp::sftp_transfer,
+            commands::sftp::sftp_pause,
+            commands::sftp::sftp_pause_all,
+            commands::sftp::sftp_cancel,
+            commands::sftp::sftp_active,
+            commands::sftp::sftp_close,
+            commands::sftp::sftp_history,
+            commands::sftp::bookmarks_list,
+            commands::sftp::bookmark_add,
+            commands::sftp::bookmark_delete,
+            commands::monitors::monitors_list,
+            commands::monitors::monitor_detail,
+            commands::monitors::monitor_save,
+            commands::monitors::monitor_delete,
+            commands::monitors::monitor_set_enabled,
+            commands::monitors::monitor_maintenance,
+            commands::monitors::monitor_check_now,
+            commands::monitors::monitor_test,
+            commands::monitors::monitor_events,
+            commands::monitors::channels_list,
+            commands::monitors::channel_save,
+            commands::monitors::channel_delete,
+            commands::monitors::channel_test,
+            commands::zabbix::zabbix_servers_list,
+            commands::zabbix::zabbix_server_save,
+            commands::zabbix::zabbix_server_delete,
+            commands::zabbix::zabbix_problems,
+            commands::zabbix::zabbix_host_problems,
+            commands::zabbix::zabbix_acknowledge,
+            commands::zabbix::zabbix_hosts,
+            commands::zabbix::zabbix_items,
+            commands::zabbix::zabbix_series,
+            commands::zabbix::zabbix_links_list,
+            commands::zabbix::zabbix_link_set,
+            commands::zabbix::zabbix_auto_link,
+            commands::automations::snippets_list,
+            commands::automations::snippet_save,
+            commands::automations::snippet_delete,
+            commands::automations::snippet_render,
+            commands::automations::automations_list,
+            commands::automations::automation_save,
+            commands::automations::automation_delete,
+            commands::automations::cron_preview,
+            commands::automations::automation_preview,
+            commands::automations::automation_run,
+            commands::automations::automation_cancel,
+            commands::automations::automation_runs,
+            commands::automations::automation_run_hosts,
+            commands::updates::update_check,
+            commands::updates::update_install,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running Kiitos");
+}

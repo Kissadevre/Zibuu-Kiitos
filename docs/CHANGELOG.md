@@ -2,7 +2,7 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
-## Sin versión (2026-12-22)
+## 26W52C-1.0.1-beta.1 (2026-12-22)
 
 - Terminal y gráficas: en la app instalada (macOS, Linux y Windows) la
   pestaña de terminal quedaba vacía y las gráficas no cargaban. La opción

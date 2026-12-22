@@ -4,6 +4,8 @@ Formato de versiones en [RELEASES](RELEASES.md).
 
 ## Sin versión (2026-12-22)
 
+- Plan de la 1.1 ([PLAN-1.1](PLAN-1.1.md)) con ADR 0009 (respaldo cifrado)
+  y ADR 0010 (acciones en servidores).
 - Zabbix: si el servidor web bloquea la API (por ejemplo un 403 de nginx en
   `api_jsonrpc.php`), Kiitos lo dice con claridad en lugar de pedir revisar la
   URL y la red; una URL que no es la API también tiene su propio mensaje.

@@ -35,11 +35,29 @@
 
 ## End-to-end
 
-- `tauri-driver` + WebdriverIO en Linux y Windows (macOS no tiene driver de
-  WebDriver para WKWebView).
-- Escenarios mínimos por hito: crear bóveda, crear host, conectar al OpenSSH de
-  pruebas, ejecutar un comando y verlo en la terminal; luego SFTP, monitores,
-  etc.
+- Playwright contra la interfaz con el backend simulado: servidor de
+  desarrollo con `VITE_KIITOS_MOCK=1` y
+  `E2E_BASE_URL=http://localhost:1420 pnpm -C app e2e`
+  (detalles en [DESARROLLO](DESARROLLO.md)).
+- El mock **no** reproduce el entorno real de Tauri (CSP, `freezePrototype`,
+  IPC, canales). En la 1.0.0 eso dejó la terminal vacía en la app instalada
+  sin que ningún test fallara.
+
+## App empaquetada
+
+Antes de cada release se prueba la app real, con su frontend embebido:
+
+1. `pnpm -C app build` y
+   `cargo build -p kiitos --features tauri/custom-protocol`.
+2. Se ejecuta con `KIITOS_DATA_DIR=<temporal>` dentro de
+   `dbus-run-session -- xvfb-run -a`. La sesión de D-Bus propia evita que
+   single-instance le pase el control a otra instancia abierta.
+3. Un gancho temporal, que no se commitea, evalúa un script en la ventana y
+   reporta el DOM y los errores. El script crea la bóveda, abre la función
+   nueva y comprueba que funcione: por ejemplo, un comando en la terminal y
+   su salida.
+4. `app/tests/tauri-runtime.test.ts` carga las librerías pesadas con la
+   configuración de seguridad de Tauri.
 
 ## CI (GitHub Actions)
 

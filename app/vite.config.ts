@@ -16,5 +16,17 @@ export default defineConfig({
     hmr: { host, port: 1420 },
     watch: { ignored: ["**/src-tauri/**"] },
   },
-  build: { target: "es2022" },
+  build: {
+    target: "es2022",
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: "vue", test: /\/node_modules\/(?:@vue|vue|vue-router|pinia|vue-i18n|@intlify)\// },
+            { name: "chart-renderer", test: /\/node_modules\/zrender\// },
+          ],
+        },
+      },
+    },
+  },
 });

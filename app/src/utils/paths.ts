@@ -4,8 +4,8 @@ export interface EndpointPath {
   segments: string[];
   separator: '/' | '\\';
 }
-export function splitEndpointPath(endpoint: string, path: string): EndpointPath {
-  if (endpoint !== 'local' || !(/^[a-z]:/i.test(path) || path.includes('\\'))) {
+export function splitEndpointPath(endpoint: string, path: string, localOs?: string): EndpointPath {
+  if (endpoint !== 'local' || localOs !== 'windows') {
     return { root: '/', segments: path.split('/').filter(Boolean), separator: '/' };
   }
   const native = path.replace(/\//g, '\\');
@@ -23,19 +23,23 @@ export function splitEndpointPath(endpoint: string, path: string): EndpointPath 
 function compose({ root, segments, separator }: EndpointPath): string {
   return root + (segments.length && !root.endsWith(separator) ? separator : '') + segments.join(separator);
 }
-export function joinEndpointPath(endpoint: string, directory: string, child: string): string {
-  const path = splitEndpointPath(endpoint, directory);
+export function isAbsoluteEndpointPath(endpoint: string, value: string, localOs?: string): boolean {
+  if (endpoint !== 'local' || localOs !== 'windows') return value.startsWith('/');
+  return /^[a-z]:[\\/]/i.test(value) || /^(?:\\\\|\/\/)[^\\/]+[\\/][^\\/]+(?:[\\/]|$)/.test(value);
+}
+export function joinEndpointPath(endpoint: string, directory: string, child: string, localOs?: string): string {
+  const path = splitEndpointPath(endpoint, directory, localOs);
   return compose({ ...path, segments: [...path.segments, child] });
 }
-export function parentEndpointPath(endpoint: string, value: string): string {
-  const path = splitEndpointPath(endpoint, value);
+export function parentEndpointPath(endpoint: string, value: string, localOs?: string): string {
+  const path = splitEndpointPath(endpoint, value, localOs);
   return compose({ ...path, segments: path.segments.slice(0, -1) });
 }
-export function endpointBasename(endpoint: string, value: string): string {
-  const path = splitEndpointPath(endpoint, value);
+export function endpointBasename(endpoint: string, value: string, localOs?: string): string {
+  const path = splitEndpointPath(endpoint, value, localOs);
   return path.segments[path.segments.length - 1] ?? path.root;
 }
-export function endpointBreadcrumbs(endpoint: string, value: string) {
-  const path = splitEndpointPath(endpoint, value);
+export function endpointBreadcrumbs(endpoint: string, value: string, localOs?: string) {
+  const path = splitEndpointPath(endpoint, value, localOs);
   return path.segments.map((name, index) => ({ name, path: compose({ ...path, segments: path.segments.slice(0, index + 1) }) }));
 }

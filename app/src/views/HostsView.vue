@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { defineAsyncComponent } from "vue";
 import { useI18n } from "vue-i18n";
 import { Plus, Download, Server, Star, Search } from "lucide-vue-next";
 import { useWorkspace } from "../stores/workspace";
 import type { Host } from "../api";
 import UiButton from "../components/UiButton.vue";
 import OsIcon from "../components/OsIcon.vue";
-import HostDetail from "../components/HostDetail.vue";
+const HostDetail = defineAsyncComponent(() => import("../components/HostDetail.vue"));
 const emit = defineEmits<{ edit: [Host]; remove: [Host]; create: [] }>(),
   s = useWorkspace(),
   { t } = useI18n();

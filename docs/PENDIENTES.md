@@ -17,19 +17,17 @@ corresponda y se borran de aquí.
 | Crates sin mantenimiento (RUSTSEC-2026-0370/0371/0372: `zvariant`, `zbus_names`; entran por plugins de Tauri y `keyring` en Linux) | aviso informativo, sin vulnerabilidad ni arreglo publicado; decidir esperar a upstream o ignorar con vencimiento | antes de 1.0 |
 | Comunidad (issues, contribuciones, código de conducta) | cerrado hasta 1.0 ([ADR 0005](adr/0005-proyecto-publico.md)) | 1.0 |
 
-## Por hacer antes de 1.0
+## Límites conocidos (después de 1.0)
 
 - SFTP: detectar ciclos antes de ofrecer «seguir enlaces simbólicos» (hoy la
   app nunca los sigue).
 - Importar `ProxyJump` con varios saltos o con usuario/puerto propios (hoy se
   toma el primer salto y se avisa).
-- Importar con «Reemplazar» también para grupos existentes.
-- SFTP: rutas relativas escritas a mano en el campo de ruta (resolverlas a
-  absolutas antes de navegar).
-- Snippets en la terminal: descartar respuestas de render obsoletas.
 - Uptime de 7 y 30 días ponderado por tiempo (hoy se calcula por número de
   checks, que es una aproximación cuando el intervalo cambia).
 
 ## Tareas no técnicas
 
-- Generar y respaldar offline la llave de firma del updater.
+- Respaldar offline la llave de firma del updater
+  (`~/.config/kiitos-release/updater.key`); ya está como secret
+  `TAURI_SIGNING_PRIVATE_KEY` en GitHub.

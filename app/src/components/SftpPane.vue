@@ -6,7 +6,7 @@ import { sftp } from '../api';
 import type { Entry, Bookmark } from '../bindings';
 import { useWorkspace } from '../stores/workspace';
 import { formatBytes, formatDate, modeToRwx, parseOctal } from '../utils/operations';
-import { splitEndpointPath, endpointBreadcrumbs, joinEndpointPath, parentEndpointPath } from '../utils/paths';
+import { splitEndpointPath, endpointBreadcrumbs, joinEndpointPath, parentEndpointPath, isAbsoluteEndpointPath } from '../utils/paths';
 import { copyText } from '../utils/ui';
 import Modal from './Modal.vue';
 import UiButton from './UiButton.vue';
@@ -40,11 +40,16 @@ const visible = computed(() => entries.value.filter(e => props.hidden || !e.hidd
     const value = sort.value === 'name' ? a.name.localeCompare(b.name) : Number(a[sort.value] ?? 0) - Number(b[sort.value] ?? 0);
     return value * (ascending.value ? 1 : -1);
 }));
-const parsedPath = computed(() => splitEndpointPath(endpoint.value, path.value));
-const crumbs = computed(() => endpointBreadcrumbs(endpoint.value, path.value));
+const parsedPath = computed(() => splitEndpointPath(endpoint.value, path.value, s.info?.os));
+const crumbs = computed(() => endpointBreadcrumbs(endpoint.value, path.value, s.info?.os));
 async function load(next = path.value, record = true) {
     if (!s.vault.unlocked)
         return;
+    if (!isAbsoluteEndpointPath(endpoint.value, next, s.info?.os)) {
+        s.notify(t('sftp.absolutePathRequired'), undefined, true);
+        pathInput.value = path.value;
+        return;
+    }
     const ticket = ++generation;
     busy.value = true;
     failed.value = false;
@@ -96,11 +101,11 @@ else {
     ascending.value = true;
 } }
 function open(kind: typeof dialog.value) { dialog.value = kind; name.value = kind === 'rename' ? chosen.value[0]?.name || '' : kind === 'bookmark' ? crumbs.value[crumbs.value.length - 1]?.name || parsedPath.value.root : ''; mode.value = (chosen.value[0]?.mode ?? 0o644).toString(8).slice(-4); }
-const join = (dir: string, leaf: string) => joinEndpointPath(endpoint.value, dir, leaf);
+const join = (dir: string, leaf: string) => joinEndpointPath(endpoint.value, dir, leaf, s.info?.os);
 async function submit() {
     if (!dialog.value || saving.value)
         return;
-    if (['mkdir', 'rename'].includes(dialog.value) && (!name.value.trim() || /[/\\]/.test(name.value) || ['.', '..'].includes(name.value))) {
+    if (['mkdir', 'rename'].includes(dialog.value) && (!name.value.trim() || name.value.includes('/') || (parsedPath.value.separator === '\\' && name.value.includes('\\')) || ['.', '..'].includes(name.value))) {
         s.notify(t('sftp.invalidName'), undefined, true);
         return;
     }
@@ -168,7 +173,7 @@ defineExpose({ endpoint, path, selected, reload: load });
       <button class="plain" :disabled="position>=trail.length-1 || busy" :aria-label="t('sftp.forward')" @click="goHistory(1)">
         <ChevronRight :size="17" />
       </button>
-      <button class="plain" :disabled="!parsedPath.segments.length || busy" :aria-label="t('sftp.up')" @click="load(parentEndpointPath(endpoint,path))">
+      <button class="plain" :disabled="!parsedPath.segments.length || busy" :aria-label="t('sftp.up')" @click="load(parentEndpointPath(endpoint,path,s.info?.os))">
         <ArrowUp :size="17" />
       </button>
       <form class="grow" @submit.prevent="load(pathInput)">

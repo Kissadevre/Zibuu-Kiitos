@@ -1,6 +1,6 @@
 import { emit } from '@tauri-apps/api/event';
 import { uiId } from '../utils/ui';
-import { joinEndpointPath, parentEndpointPath, endpointBasename } from '../utils/paths';
+import { joinEndpointPath as joinPath, parentEndpointPath as parentPath, endpointBasename as basename } from '../utils/paths';
 import { defaultCheck } from '../utils/operations';
 import type { Host, Group, PromptAnswer, Entry, Bookmark, TransferEvent, TransferLog, MonitorSummary, MonitorInput, MonitorDetail, NotificationChannel, ChannelInput, ZabbixServer, ZabbixServerInput, ServerProblems, ZHost, ZabbixLink, Automation, AutomationInput, AutomationRun, RunHost, Targets, Step, Snippet, SnippetInput, CheckConfig } from '../bindings';
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value));
@@ -12,6 +12,10 @@ export function createOperationsMock(context: {
     prompt: (event: string, data: object) => Promise<PromptAnswer>;
 }) {
     const localStyle = new URL(window.location.href).searchParams.get('localPaths');
+    const localOs = ['windows', 'unc'].includes(localStyle || '') ? 'windows' : 'linux';
+    const joinEndpointPath = (endpoint: string, directory: string, child: string) => joinPath(endpoint, directory, child, localOs);
+    const parentEndpointPath = (endpoint: string, path: string) => parentPath(endpoint, path, localOs);
+    const endpointBasename = (endpoint: string, path: string) => basename(endpoint, path, localOs);
     const localHome = localStyle === 'windows' ? String.raw`C:\Users\operador\proyecto` : localStyle === 'unc' ? String.raw`\\files.example.com\share\proyecto` : '/home/operador/proyecto';
     const now = Date.now(), folders = new Map<string, Entry[]>(), transfers = new Map<string, TransferEvent>(), logs: TransferLog[] = [], bookmarks: Bookmark[] = [{ id: 'local-work', host_id: null, name: 'Proyecto', path: localHome }, { id: 'web-app', host_id: 'web-01', name: 'Aplicación', path: '/var/www/app' }];
     const monitors: MonitorSummary[] = Array.from({ length: 7 }, (_, i) => {

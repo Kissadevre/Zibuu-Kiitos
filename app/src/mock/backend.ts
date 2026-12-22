@@ -353,7 +353,7 @@ export async function installMock() {
           return {
             version: "26W52A-MAIN-0.1.0",
             semver: "0.1.0",
-            os: "linux",
+            os: ["windows", "unc"].includes(new URL(window.location.href).searchParams.get("localPaths") || "") ? "windows" : "linux",
             arch: "x86_64",
             data_dir: "/home/operador/.local/share/kiitos",
             log_dir: "/home/operador/.local/share/kiitos/logs",

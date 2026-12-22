@@ -44,11 +44,11 @@ const MonitoringView=defineAsyncComponent(()=>import("./views/MonitoringView.vue
 const ZabbixView=defineAsyncComponent(()=>import("./views/ZabbixView.vue"));
 const AutomationsView=defineAsyncComponent(()=>import("./views/AutomationsView.vue"));
 const RecordsView=defineAsyncComponent(()=>import("./views/RecordsView.vue"));
-import HostDetail from "./components/HostDetail.vue";
+const HostDetail=defineAsyncComponent(()=>import("./components/HostDetail.vue"));
 import GroupBranch from "./components/GroupBranch.vue";
-import EntityEditor from "./components/EntityEditor.vue";
+const EntityEditor=defineAsyncComponent(()=>import("./components/EntityEditor.vue"));
 import PromptDialog from "./components/PromptDialog.vue";
-import CommandPalette from "./components/CommandPalette.vue";
+const CommandPalette=defineAsyncComponent(()=>import("./components/CommandPalette.vue"));
 import UiButton from "./components/UiButton.vue";
 import Modal from "./components/Modal.vue";
 const o = useOperations();

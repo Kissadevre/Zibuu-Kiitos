@@ -4,6 +4,14 @@ Formato de versiones en [RELEASES](RELEASES.md).
 
 ## Sin versión (2026-12-21)
 
+- Pulido para la 1.0: ECharts se carga solo al abrir una gráfica (el bundle
+  inicial pasa de 542 kB a 343 kB); los snippets descartan respuestas viejas;
+  SFTP rechaza rutas relativas escritas a mano y usa el sistema operativo
+  (no el texto de la ruta) para decidir el formato de rutas locales.
+- Importar: «Reemplazar» también actualiza grupos existentes y los monitores
+  se validan antes de contarse como creados.
+- `KIITOS_DATA_DIR` también mueve los logs.
+
 - Interfaz de SFTP (dos paneles, cola, conflictos, marcadores), monitoreo
   (panel, detalle con latencia y huecos, formulario de checks, canales),
   Zabbix (servidores, problemas, reconocimiento, métricas y vínculos),

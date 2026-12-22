@@ -496,8 +496,36 @@ pub async fn import(
                 .iter()
                 .find(|e| group_path(&existing_ex, &e.id).eq_ignore_ascii_case(&path));
             if let Some(e) = found {
-                report.skipped.push(format!("grupo {path}"));
                 group_map.insert(g.id.clone(), e.id.clone());
+                if strategy != ConflictStrategy::Replace {
+                    report.skipped.push(format!("grupo {path}"));
+                    continue;
+                }
+                // Replace: restore the exported defaults, keep the position.
+                report.updated.push(format!("grupo {path}"));
+                if !dry_run {
+                    let current = db.get_group(&e.id).await?;
+                    db.update_group(
+                        &e.id,
+                        GroupInput {
+                            parent_id: current.parent_id,
+                            name: current.name,
+                            color: g.color.clone(),
+                            sort: Some(g.sort),
+                            default_port: g.default_port,
+                            default_username: g.default_username.clone(),
+                            // No identity in the export clears it; a referenced one
+                            // that this file does not carry keeps the current value.
+                            default_identity_id: match &g.default_identity {
+                                None => None,
+                                Some(i) => {
+                                    identity_map.get(i).cloned().or(current.default_identity_id)
+                                }
+                            },
+                        },
+                    )
+                    .await?;
+                }
                 continue;
             }
             report.created.push(format!("grupo {path}"));
@@ -729,20 +757,11 @@ async fn import_extra(
                 .iter()
                 .find(|e| e.name.eq_ignore_ascii_case(&m.name));
             let label = format!("monitor {}", m.name);
-            let id = match (found, strategy) {
-                (Some(_), ConflictStrategy::Skip) => {
-                    report.skipped.push(label);
-                    continue;
-                }
-                (Some(e), ConflictStrategy::Replace) => {
-                    report.updated.push(label.clone());
-                    Some(e.id.clone())
-                }
-                _ => {
-                    report.created.push(label.clone());
-                    None
-                }
-            };
+            if found.is_some() && strategy == ConflictStrategy::Skip {
+                report.skipped.push(label);
+                continue;
+            }
+            // Resolve references and validate before reporting anything.
             let mut config = m.config.clone();
             if let Some(h) = config
                 .get("host_id")
@@ -757,12 +776,6 @@ async fn import_extra(
                     }
                 }
             }
-            if m.had_secret {
-                report.needs_secret.push(label.clone());
-            }
-            if dry_run {
-                continue;
-            }
             let Ok(mut check) =
                 serde_json::from_value::<kiitos_monitor::CheckConfig>(config.clone())
             else {
@@ -771,6 +784,22 @@ async fn import_extra(
                     .push(format!("{label}: configuración no válida"));
                 continue;
             };
+            let id = match (found, strategy) {
+                (Some(e), ConflictStrategy::Replace) => {
+                    report.updated.push(label.clone());
+                    Some(e.id.clone())
+                }
+                _ => {
+                    report.created.push(label.clone());
+                    None
+                }
+            };
+            if m.had_secret {
+                report.needs_secret.push(label.clone());
+            }
+            if dry_run {
+                continue;
+            }
             // Credentials written in a hand-edited file go to the vault.
             let secret = check.take_secret();
             let config = serde_json::to_value(&check)?;
@@ -1097,7 +1126,7 @@ mod tests {
         let replaced = import(&db2, &v2, &parsed, ConflictStrategy::Replace, false)
             .await
             .unwrap();
-        assert_eq!(replaced.updated.len(), 3);
+        assert_eq!(replaced.updated.len(), 5); // 2 groups, 2 hosts and the tunnel
         // A tunnels-only file into the original database updates in place.
         let only = export(&db2, &[Section::PortForwards], "test")
             .await

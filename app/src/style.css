@@ -1791,6 +1791,8 @@ tr.selected td:first-child {
 .state-degraded,.state-pending { color:var(--warning); }
 .state-paused,.state-unknown,.state-cancelled,.state-missed,.state-queued { color:var(--muted); }
 .state-running { color:var(--accent-ink); }
+.metric-chart-container { position:relative; min-width:0; }
+.metric-chart-container > [role="status"] { position:absolute; inset:0; display:grid; place-items:center; color:var(--muted); }
 .metric-chart { height:220px; width:100%; min-width:0; }
 .metric-number { display:block; font-size:30px; line-height:1.4; }
 .metric-number small { font-size:16px; color:var(--muted); }

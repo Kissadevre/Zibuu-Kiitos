@@ -52,6 +52,7 @@ export default ts.config(
         console: "readonly",
         matchMedia: "readonly",
         ResizeObserver: "readonly",
+        MutationObserver: "readonly", getComputedStyle: "readonly",
       requestAnimationFrame:"readonly",cancelAnimationFrame:"readonly",DataTransfer:"readonly",innerWidth:"readonly",TextDecoder:"readonly",
         setTimeout: "readonly",
         clearTimeout: "readonly",

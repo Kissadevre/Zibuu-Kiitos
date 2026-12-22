@@ -4,6 +4,25 @@ Formato de versiones en [RELEASES](RELEASES.md).
 
 ## Sin versión (2026-12-21)
 
+- Interfaz de SFTP (dos paneles, cola, conflictos, marcadores), monitoreo
+  (panel, detalle con latencia y huecos, formulario de checks, canales),
+  Zabbix (servidores, problemas, reconocimiento, métricas y vínculos),
+  automatizaciones (editor de pasos, simulación, ejecución en vivo, historial),
+  snippets en la terminal y actualizaciones desde Ajustes.
+- Exportar e importar también monitores, snippets, automatizaciones y
+  servidores Zabbix (sin secretos).
+- Icono provisional (la «K» celeste).
+- SFTP: rutas locales de Windows (unidades y UNC) en migas de pan y «Subir».
+- Importar: las automatizaciones importadas respetan su programación, al
+  reemplazar un monitor se conservan sus canales y la vista previa reconoce
+  hosts nuevos del mismo archivo.
+- ECharts 6.1.0 (corrige GHSA-fgmj-fm8m-jvvx, XSS moderado en 6.0.0).
+- Correcciones de la revisión: conexiones del pool que cambian durante la
+  autenticación, archivos de llave elegidos que se olvidan al bloquear o
+  cancelar, errores remotos de SFTP que ya no se reportan como «no existe»,
+  `ping` que termina al agotar el tiempo, duplicados en CSV, SNMP por IPv6,
+  vista previa de túneles al reemplazar, orden estable de los bindings.
+
 - Primera implementación de Kiitos (fases 0 a 0.6 del backend):
   - bóveda con Argon2id + XChaCha20-Poly1305, desbloqueo, «recordar en este
     equipo», auto-bloqueo y cambio de contraseña maestra;

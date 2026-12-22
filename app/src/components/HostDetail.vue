@@ -19,6 +19,7 @@ import {
 import type { Host } from "../api";
 import { hosts } from "../api";
 import { useWorkspace } from "../stores/workspace";
+import HostZabbix from "./HostZabbix.vue";
 import UiButton from "./UiButton.vue";
 import StatusDot from "./StatusDot.vue";
 const props = defineProps<{ host: Host }>(),
@@ -136,6 +137,7 @@ async function test() {
         <span v-for="tag in host.tags" :key="tag" class="chip">{{ tag }}</span>
       </div>
     </div>
+    <HostZabbix :host-id="host.id" />
     <p v-if="host.notes" class="notes">{{ host.notes }}</p>
     <p class="detail-hint">
       <ShieldCheck :size="16" />{{ t("hosts.connectionHint") }}

@@ -151,6 +151,7 @@ pub fn run() {
             commands::keys::key_inspect,
             commands::keys::key_import,
             commands::keys::key_pick_file,
+            commands::keys::key_forget_file,
             commands::keys::key_rename,
             commands::keys::key_delete,
             commands::keys::key_export_private,

@@ -47,7 +47,15 @@ const name = ref(""),
 const selected = computed(
   () => s.keys.find((k) => k.id === selectedId.value) || s.keys[0],
 );
+let dialogGeneration=0;
+function forgetPickedFile() {
+  const token = fileToken.value;
+  fileToken.value = null;
+  if (token) void api.forgetFile(token).catch(e => s.error(e));
+}
 function clear() {
+  dialogGeneration++;
+  forgetPickedFile();
   text.value = "";
   fileToken.value = null;
   passphrase.value = "";
@@ -80,9 +88,15 @@ async function run(action: () => Promise<void>) {
 }
 async function pick() {
   await run(async () => {
+    const generation=dialogGeneration;
     const file = await api.pickFile();
+    if(file && (generation!==dialogGeneration || mode.value!=="import")){
+      await api.forgetFile(file.token);
+      return;
+    }
     if (file) {
       // The key stays in the backend; only its token and name are known here.
+      forgetPickedFile();
       fileToken.value = file.token;
       text.value = "";
       if (!name.value.trim()) name.value = file.name;
@@ -117,6 +131,7 @@ async function submit() {
         keep.value,
         fileToken.value,
       );
+      fileToken.value = null;
     }
     if (mode.value === "rename" && selected.value)
       result = await api.rename(selected.value.id, name.value.trim());
@@ -367,7 +382,7 @@ onBeforeUnmount(clear);
               :required="!fileToken"
               :placeholder="fileToken ? name : undefined"
               autocomplete="off"
-              @input="fileToken = null; inspected = undefined"
+              @input="forgetPickedFile(); inspected = undefined"
             /></label
           ><template v-if="needsPassphrase"
             >

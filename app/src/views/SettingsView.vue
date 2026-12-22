@@ -12,11 +12,15 @@ import {
   LockKeyhole,
 } from "lucide-vue-next";
 import { useWorkspace } from "../stores/workspace";
+import { useOperations } from "../stores/operations";
 import { app, vault, type AppSettings } from "../api";
 import { applyAppearance } from "../theme/tokens";
 import UiButton from "../components/UiButton.vue";
 import Modal from "../components/Modal.vue";
 import FieldGrid, { type Field } from "../components/FieldGrid.vue";
+const o = useOperations();
+const updateBusy=ref(false);
+async function checkUpdates(){updateBusy.value=true;await o.checkUpdate();updateBusy.value=false}
 const s = useWorkspace(),
   { t } = useI18n(),
   section = ref("security"),
@@ -272,7 +276,8 @@ onBeforeUnmount(() => {
             :model="draft as unknown as Record<string, unknown>" /><UiButton
             class="mt"
             :label="t('settings.updater')"
-            disabled />
+            :loading="updateBusy"
+            @click="checkUpdates" />
 </template
         ><template v-if="section === 'about'"
           >

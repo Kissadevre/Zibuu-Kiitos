@@ -193,6 +193,7 @@ impl AppState {
     }
 
     pub async fn lock(&self) {
+        self.picked_keys.lock().await.clear();
         let was = self.vault.write().await.take().is_some();
         if was {
             let _ = self.app.emit("vault://locked", ());

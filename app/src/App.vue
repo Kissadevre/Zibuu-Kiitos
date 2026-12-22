@@ -22,7 +22,12 @@ import {
   X,
   ShieldCheck,
   UsersRound,
+  TriangleAlert,
+  ArrowLeftRight,
 } from "lucide-vue-next";
+import { useOperations } from "./stores/operations";
+import ConflictDialog from "./components/ConflictDialog.vue";
+import UpdateDialog from "./components/UpdateDialog.vue";
 import { applyAppearance } from "./theme/tokens";
 import { useWorkspace, type Module } from "./stores/workspace";
 import * as api from "./api";
@@ -34,6 +39,10 @@ const SettingsView=defineAsyncComponent(()=>import("./views/SettingsView.vue"));
 const PortableView=defineAsyncComponent(()=>import("./views/PortableView.vue"));
 const TunnelsView=defineAsyncComponent(()=>import("./views/TunnelsView.vue"));
 const TerminalView=defineAsyncComponent(()=>import("./views/TerminalView.vue"));
+const SftpView=defineAsyncComponent(()=>import("./views/SftpView.vue"));
+const MonitoringView=defineAsyncComponent(()=>import("./views/MonitoringView.vue"));
+const ZabbixView=defineAsyncComponent(()=>import("./views/ZabbixView.vue"));
+const AutomationsView=defineAsyncComponent(()=>import("./views/AutomationsView.vue"));
 const RecordsView=defineAsyncComponent(()=>import("./views/RecordsView.vue"));
 import HostDetail from "./components/HostDetail.vue";
 import GroupBranch from "./components/GroupBranch.vue";
@@ -42,6 +51,8 @@ import PromptDialog from "./components/PromptDialog.vue";
 import CommandPalette from "./components/CommandPalette.vue";
 import UiButton from "./components/UiButton.vue";
 import Modal from "./components/Modal.vue";
+const o = useOperations();
+const monitorGroups=computed(()=>[...new Set(o.monitors.map(m=>m.monitor.group_name).filter((g):g is string=>!!g))]);
 const s = useWorkspace(),
   { t } = useI18n(),
   router = useRouter(),
@@ -162,6 +173,10 @@ watch(
       confirm.value = undefined;
       palette.value = false;
       onboardingImport.value = false;
+      o.onLock();
+    } else {
+      void o.refresh();
+      void o.startupUpdate();
     }
   },
 );
@@ -193,18 +208,22 @@ onMounted(async () => {
   systemTheme.addEventListener("change",updateSystemTheme);
   window.addEventListener("mousemove", activity);
   await s.initialize();
+  await o.start();
+  await o.refresh();
+  await o.startupUpdate();
   const initial = route.params.module;
   if (
     open.value &&
     typeof initial === "string" &&
-    ["keys", "settings", "tunnels", "portable", "identities", "known"].includes(
+    ["keys", "settings", "tunnels", "portable", "identities", "known", "sftp", "monitoring", "zabbix", "automations"].includes(
       initial,
     )
   )
     s.go(initial as Module);
   poll = setInterval(() => {
     if (s.vault.unlocked)
-      void s.run(async () => (s.tunnels = await api.forwards.status()));
+      void s.run(async () => { const tunnels = await api.forwards.status(); if(s.vault.unlocked)s.tunnels=tunnels; });
+    if(s.vault.unlocked)void o.refresh();
   }, 3000);
 });
 onBeforeUnmount(() => {
@@ -212,6 +231,7 @@ onBeforeUnmount(() => {
   systemTheme.removeEventListener("change",updateSystemTheme);
   window.removeEventListener("mousemove", activity);
   clearInterval(poll);
+  o.stop();
 });
 </script>
 <template>
@@ -380,7 +400,17 @@ onBeforeUnmount(() => {
           <Settings :size="16" />{{ t(`modules.${item}`) }}
         </button>
 </template
-      ><template v-else
+      ><template v-else-if="s.module === 'monitoring'">
+        <button class="sidebar-item" :class="{selected:!o.monitorGroup}" @click="o.monitorGroup=''"> <Activity :size="17" />{{ t('app.all') }}<span class="count">{{ o.monitors.length }}</span></button>
+        <button v-for="group in monitorGroups" :key="group" class="sidebar-item" :class="{selected:o.monitorGroup===group}" @click="o.monitorGroup=group"><Server :size="16" />{{ group }}<span class="count">{{ o.monitors.filter(m=>m.monitor.group_name===group).length }}</span></button>
+        <div class="sidebar-note"><Info :size="24" /><p>{{ t('monitoring.openNote') }}</p></div>
+      </template><template v-else-if="s.module === 'zabbix'">
+        <button class="sidebar-item" :class="{selected:!o.zabbixServer}" @click="o.zabbixServer=''"><Server :size="17" />{{ t('zabbix.allServers') }}</button>
+        <button v-for="server in o.problems" :key="server.server_id" class="sidebar-item" :class="{selected:o.zabbixServer===server.server_id}" @click="o.zabbixServer=server.server_id"><TriangleAlert v-if="!server.ok" class="warning-text" :size="16" /><Server v-else :size="16" />{{ server.server_name }}<span class="count">{{ server.problems.length }}</span></button>
+        <div class="sidebar-note"><TriangleAlert :size="24" /><p>{{ t('zabbix.readOnlyHint') }}</p></div>
+      </template><template v-else-if="s.module === 'sftp'">
+        <div class="sidebar-section-title">{{ t('sftp.endpoints') }}</div><button class="sidebar-item" @click="s.selectedHostId=''">{{ t('sftp.local') }}</button><button v-for="host in s.hosts" :key="host.id" class="sidebar-item" @click="s.selectedHostId=host.id"><Server :size="16" />{{ host.name }}</button><div class="sidebar-note"><ArrowLeftRight :size="24" /><p>{{ t('sftp.remoteRelay') }}</p></div>
+      </template><template v-else
         >
 <div class="sidebar-note">
           <component
@@ -517,7 +547,7 @@ onBeforeUnmount(() => {
             v-else-if="s.activeTab?.kind === 'known'"
             kind="known"
             @remove="remove('known', $event)"
-          /><HostDetail
+          /><SftpView v-else-if="s.activeTab?.kind === 'sftp' && open" /><MonitoringView v-else-if="s.activeTab?.kind === 'monitoring' && open" /><ZabbixView v-else-if="s.activeTab?.kind === 'zabbix' && open" /><AutomationsView v-else-if="s.activeTab?.kind === 'automations' && open" /><HostDetail
             v-else-if="s.activeTab?.kind === 'detail' && activeHost"
             :host="activeHost"
             @edit="edit('host', $event)"
@@ -551,11 +581,12 @@ onBeforeUnmount(() => {
           t("tunnels.activeCount", { count: s.tunnels.length })
         }}
 </button
-      ><span class="status-version"
+      ><button @click="go('monitoring')"><Activity :size="15" :class="o.up===o.monitors.length?'success-text':'warning-text'" />{{ t('monitoring.summary',{up:o.up,total:o.monitors.length}) }}</button><button @click="go('zabbix')"><TriangleAlert :size="15" :class="{'warning-text':o.problemCount>0}" />{{ t('zabbix.problemCount',{count:o.problemCount}) }}</button><button @click="go('sftp')"><ArrowLeftRight :size="15" />{{ t('sftp.activeCount',{count:o.activeTransfers}) }}</button><span class="status-version"
         ><Info :size="15" />{{ s.info?.version }}</span
       >
     </footer>
   </div>
+  <ConflictDialog /><UpdateDialog />
   <VaultScreen
     v-if="s.ready && !open"
     @import="onboardingImport = true"

@@ -94,7 +94,7 @@ export const errorCodes = [
   "ssh", "ssh_auth_failed", "ssh_host_key_rejected", "ssh_agent_unavailable", "ssh_timeout",
   "ssh_key", "ssh_io", "ssh_closed", "local_terminal", "io", "import", "too_large",
   "deploy_failed", "key", "sftp", "invalid_cron", "no_targets", "channel_failed", "update",
-  "zabbix_http", "zabbix_api", "zabbix_decode", "zabbix_version", "zabbix_token",
+  "zabbix_http", "zabbix_api", "zabbix_decode", "zabbix_version", "zabbix_token", "busy",
 ] as const;
 export type ErrorCode = (typeof errorCodes)[number];
 
@@ -252,6 +252,8 @@ export const keys = {
     call<SshKey>("key_import", { name, text, passphrase, keepPassphrase, fileToken }),
   /** Opens a file dialog; returns a token and the file name (not its contents). */
   pickFile: () => call<PickedKeyFile | null>("key_pick_file"),
+  /** Discards a picked file when the import is cancelled (also done on lock). */
+  forgetFile: (token: string) => call<void>("key_forget_file", { token }),
   rename: (id: string, name: string) => call<SshKey>("key_rename", { id, name }),
   remove: (id: string) => call<void>("key_delete", { id }),
   /** Re-checks the master password, then opens a save dialog. */

@@ -30,8 +30,8 @@ describe('workspace state and IPC',()=>{
  it('hides workspace state immediately on the lock event and clears prompts and notices',async()=>{
   const s=useWorkspace();await s.initialize();s.connect(null);s.notify('notice');await emit('ssh://credential',{request_id:'secret',what:'password',host:'example.com',username:'operador'});await vault.lock();expect(s.vault.unlocked).toBe(false);expect(s.prompts).toEqual([]);expect(s.notices).toEqual([]);expect(s.tabs.some(t=>t.kind==='terminal')).toBe(true)
  })
- it('rejects entity commands while locked and translates backend errors',async()=>{
-  const s=useWorkspace();await s.initialize();await s.lock();await expect(hosts.list()).rejects.toMatchObject({code:'locked'});await s.run(()=>hosts.list());expect(s.notices[0]?.text).toContain('Desbloquéala')
+ it('rejects entity commands while locked without showing stale locked errors',async()=>{
+  const s=useWorkspace();await s.initialize();await s.lock();await expect(hosts.list()).rejects.toMatchObject({code:'locked'});await s.run(()=>hosts.list());expect(s.notices).toEqual([])
  })
  it('uses a terminal IPC channel for echo and closes the session',async()=>{
   const s=useWorkspace();await s.initialize();const output:Uint8Array[]=[];const handle=await terminal.openLocal(null,80,24,bytes=>output.push(bytes));await vi.advanceTimersByTimeAsync(1);await handle.write('echo hola\r');expect(output.map(b=>new TextDecoder().decode(b)).join('')).toContain('hola');await handle.close();await expect(terminal.sessions()).resolves.toEqual([])

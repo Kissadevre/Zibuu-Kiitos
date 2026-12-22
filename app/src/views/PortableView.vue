@@ -36,7 +36,7 @@ const props = defineProps<{ initial?: "ssh" | "json" | "csv" | "known" }>(),
   importKeys = ref(false),
   busy = ref(false),
   done = ref(false),
-  sections = ref<Section[]>(["groups", "hosts", "identities", "port_forwards"]);
+  sections = ref<Section[]>(["groups", "hosts", "identities", "port_forwards", "monitors", "snippets", "automations", "zabbix_servers"]);
 function reset() {
   text.value = "";
   filename.value = "";
@@ -376,6 +376,7 @@ watch(strategy, () => {
             'hosts',
             'identities',
             'port_forwards',
+            'monitors', 'snippets', 'automations', 'zabbix_servers',
           ] as Section[]"
           :key="section"
           class="check"

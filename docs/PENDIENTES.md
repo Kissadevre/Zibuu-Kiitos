@@ -19,27 +19,16 @@ corresponda y se borran de aquí.
 
 ## Por hacer antes de 1.0
 
-- Exportar e importar las secciones de monitores, snippets, automatizaciones y
-  servidores Zabbix (hoy solo grupos, hosts, identidades y túneles).
-- Interfaz de SFTP, monitoreo, Zabbix, automatizaciones y actualizaciones.
 - SFTP: detectar ciclos antes de ofrecer «seguir enlaces simbólicos» (hoy la
   app nunca los sigue).
 - Importar `ProxyJump` con varios saltos o con usuario/puerto propios (hoy se
   toma el primer salto y se avisa).
-- Importar con «Reemplazar» también para grupos existentes, y que la vista
-  previa distinga túneles que se actualizarán.
-- Correcciones menores de la revisión de la fase 0 (siguiente tarea):
-  - el pool de conexiones guarda la configuración resuelta después de
-    autenticar; si cambia durante el prompt, debe reconectar;
-  - `ping` del sistema: `kill_on_drop` al agotar el tiempo;
-  - CSV: detectar duplicados dentro del mismo archivo;
-  - SNMP: socket IPv6 para destinos IPv6.
+- Importar con «Reemplazar» también para grupos existentes.
+- SFTP: rutas relativas escritas a mano en el campo de ruta (resolverlas a
+  absolutas antes de navegar).
+- Snippets en la terminal: descartar respuestas de render obsoletas.
 - Uptime de 7 y 30 días ponderado por tiempo (hoy se calcula por número de
   checks, que es una aproximación cuando el intervalo cambia).
-- Terminal: tratar el evento de salida que llega antes de que termine de
-  abrirse la sesión.
-- Resumen de conexión en la interfaz con la misma precedencia que Rust
-  (host → identidad → grupo).
 
 ## Tareas no técnicas
 

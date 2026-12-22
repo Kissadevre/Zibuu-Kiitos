@@ -74,6 +74,8 @@ pub(crate) fn parse_times(output: &str) -> Vec<f64> {
 async fn system_ping(ip: IpAddr, count: u32, timeout: Duration) -> Result<PingResult, String> {
     let wait_ms = (timeout.as_millis() / u128::from(count.max(1))).clamp(500, 10_000);
     let mut cmd = tokio::process::Command::new("ping");
+    // A timed-out check must not leave `ping` running.
+    cmd.kill_on_drop(true);
     #[cfg(windows)]
     {
         cmd.args([

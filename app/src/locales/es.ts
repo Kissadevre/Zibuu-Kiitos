@@ -1,4 +1,6 @@
+import { operationsEs } from "./operations-es";
 export const es = {
+  ...operationsEs,
   app: {
     brand: "Kiitos",
     subtitle: "Tus conexiones, en este equipo",
@@ -308,6 +310,7 @@ export const es = {
     hosts: "Hosts",
     identities: "Identidades",
     port_forwards: "Túneles",
+    monitors: "Monitores", snippets: "Snippets", automations: "Automatizaciones", zabbix_servers: "Servidores Zabbix",
     noSecrets:
       "La exportación no contiene contraseñas, llaves privadas ni passphrases.",
     selectFile:
@@ -378,7 +381,7 @@ export const es = {
     stable: "Estable",
     beta: "Beta",
     checkUpdates: "Buscar actualizaciones al iniciar",
-    updater: "Buscar actualizaciones · próximamente",
+    updater: "Buscar actualizaciones",
     diagnostics: "Copiar diagnóstico",
     os: "Sistema",
     dataDir: "Directorio de datos",
@@ -396,6 +399,7 @@ export const es = {
     openModule: "Abrir {name}",
   },
   errors: {
+    busy: "Ya hay una comprobación en curso. Espera un momento e intenta de nuevo.",
     sftp: "No se pudo completar la transferencia. Revisa el acceso al servidor.",
     invalid_cron: "El horario no es válido. Revisa la expresión cron.",
     no_targets: "Selecciona al menos un host de destino para continuar.",

@@ -202,9 +202,26 @@ pub async fn connection(state: &Arc<AppState>, host_id: &str) -> AppResult<Arc<S
         disconnect(state, host_id).await;
     }
     let conn = Arc::new(connect_fresh(state, host_id).await?);
-    // Connecting may store a password the user chose to remember: snapshot
-    // the settings as they are after authentication.
-    let current = resolve_chain(state, host_id).await.unwrap_or(current);
+    // Connecting may store a password the user chose to remember. Keep the
+    // new snapshot only if nothing else changed meanwhile; otherwise keep
+    // the old one so the next lookup reconnects with the new settings.
+    let after = resolve_chain(state, host_id)
+        .await
+        .unwrap_or_else(|_| current.clone());
+    let only_secret_changed = after.len() == current.len()
+        && after.iter().zip(&current).all(|(a, b)| {
+            let mut a = a.clone();
+            a.password_secret_id = b.password_secret_id.clone();
+            a.auth_method = if a.auth_method == kiitos_core::hosts::AuthMethod::Password
+                && b.auth_method == kiitos_core::hosts::AuthMethod::Ask
+            {
+                b.auth_method
+            } else {
+                a.auth_method
+            };
+            !connection_changed(&a, b)
+        });
+    let current = if only_secret_changed { after } else { current };
     state
         .connections
         .lock()

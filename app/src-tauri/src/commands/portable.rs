@@ -421,7 +421,7 @@ pub async fn import_csv_apply(
     let v = state.vault().await?;
     let mut report = ImportReport::default();
     let mut groups = state.db.list_groups().await?;
-    let existing = state.db.list_hosts().await?;
+    let mut existing = state.db.list_hosts().await?;
     for h in hosts {
         // Find or create each level of the group path.
         let mut parent: Option<String> = None;
@@ -473,7 +473,8 @@ pub async fn import_csv_apply(
                 report.updated.push(label);
             }
             _ => {
-                state.db.save_host(&v, None, input).await?;
+                let created = state.db.save_host(&v, None, input).await?;
+                existing.push(created);
                 report.created.push(label.clone());
                 report.needs_secret.push(label);
             }

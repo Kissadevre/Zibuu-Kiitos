@@ -110,15 +110,65 @@ pub struct Sections {
     pub hosts: Option<Vec<ExHost>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub port_forwards: Option<Vec<ExForward>>,
-    /// Sections owned by later modules, kept as raw JSON here.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub monitors: Option<serde_json::Value>,
+    pub monitors: Option<Vec<ExMonitor>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub snippets: Option<serde_json::Value>,
+    pub snippets: Option<Vec<ExSnippet>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub automations: Option<serde_json::Value>,
+    pub automations: Option<Vec<ExAutomation>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub zabbix_servers: Option<serde_json::Value>,
+    pub zabbix_servers: Option<Vec<ExZabbixServer>>,
+}
+
+/// Monitor without its secret (community, password, headers).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ExMonitor {
+    pub name: String,
+    pub host: Option<String>,
+    pub group_name: Option<String>,
+    pub config: serde_json::Value,
+    pub interval_secs: i64,
+    pub timeout_secs: i64,
+    pub retries: i64,
+    pub retry_interval_secs: i64,
+    pub enabled: bool,
+    pub reminder_minutes: Option<i64>,
+    #[serde(default)]
+    pub had_secret: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ExSnippet {
+    pub name: String,
+    pub script: String,
+    pub shell: String,
+    pub variables: Vec<kiitos_core::automations::Variable>,
+    pub tags: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ExAutomation {
+    pub name: String,
+    pub description: String,
+    pub targets: kiitos_core::automations::Targets,
+    pub variables: Vec<kiitos_core::automations::Variable>,
+    pub steps: Vec<kiitos_core::automations::Step>,
+    pub schedule: Option<String>,
+    pub missed_run_policy: String,
+    pub concurrency: i64,
+    pub stop_on_error: bool,
+    pub notify: String,
+    pub enabled: bool,
+}
+
+/// Zabbix server without its token.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ExZabbixServer {
+    pub name: String,
+    pub url: String,
+    pub verify_tls: bool,
+    pub poll_interval_secs: i64,
+    pub min_severity_notify: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -210,6 +260,78 @@ pub async fn export(db: &Db, sections: &[Section], app_version: &str) -> Result<
                     os_hint: h.os_hint,
                     tags: h.tags,
                     had_password: h.has_password,
+                })
+                .collect(),
+        );
+    }
+    if want(Section::Monitors) {
+        out.monitors = Some(
+            db.list_monitors()
+                .await?
+                .into_iter()
+                .map(|m| ExMonitor {
+                    name: m.name,
+                    host: m.host_id,
+                    group_name: m.group_name,
+                    config: m.config,
+                    interval_secs: m.interval_secs,
+                    timeout_secs: m.timeout_secs,
+                    retries: m.retries,
+                    retry_interval_secs: m.retry_interval_secs,
+                    enabled: m.enabled,
+                    reminder_minutes: m.reminder_minutes,
+                    had_secret: m.has_secret,
+                })
+                .collect(),
+        );
+    }
+    if want(Section::Snippets) {
+        out.snippets = Some(
+            db.list_snippets()
+                .await?
+                .into_iter()
+                .map(|s| ExSnippet {
+                    name: s.name,
+                    script: s.script,
+                    shell: s.shell,
+                    variables: s.variables,
+                    tags: s.tags,
+                })
+                .collect(),
+        );
+    }
+    if want(Section::Automations) {
+        out.automations = Some(
+            db.list_automations()
+                .await?
+                .into_iter()
+                .map(|a| ExAutomation {
+                    name: a.name,
+                    description: a.description,
+                    targets: a.targets,
+                    variables: a.variables,
+                    steps: a.steps,
+                    schedule: a.schedule,
+                    missed_run_policy: a.missed_run_policy,
+                    concurrency: a.concurrency,
+                    stop_on_error: a.stop_on_error,
+                    notify: a.notify,
+                    enabled: a.enabled,
+                })
+                .collect(),
+        );
+    }
+    if want(Section::ZabbixServers) {
+        out.zabbix_servers = Some(
+            db.list_zabbix_servers()
+                .await?
+                .into_iter()
+                .map(|z| ExZabbixServer {
+                    name: z.name,
+                    url: z.url,
+                    verify_tls: z.verify_tls,
+                    poll_interval_secs: z.poll_interval_secs,
+                    min_severity_notify: z.min_severity_notify,
                 })
                 .collect(),
         );
@@ -380,6 +502,7 @@ pub async fn import(
             }
             report.created.push(format!("grupo {path}"));
             if dry_run {
+                group_map.insert(g.id.clone(), format!("dry:{}", g.id));
                 continue;
             }
             let created = db
@@ -472,7 +595,9 @@ pub async fn import(
                     report.needs_secret.push(label);
                 }
                 if dry_run {
-                    host_map.insert(h.id.clone(), format!("dry:{}", h.id));
+                    // Replaced hosts keep their id so the preview finds their tunnels.
+                    let mapped = id.clone().unwrap_or_else(|| format!("dry:{}", h.id));
+                    host_map.insert(h.id.clone(), mapped);
                 } else {
                     let saved = db.save_host(vault, id.as_deref(), input).await?;
                     host_map.insert(h.id.clone(), saved.id.clone());
@@ -549,7 +674,286 @@ pub async fn import(
             }
         }
     }
+    import_extra(
+        db,
+        vault,
+        file,
+        strategy,
+        dry_run,
+        &host_map,
+        &group_map,
+        &mut report,
+    )
+    .await?;
     Ok(report)
+}
+
+/// Maps an exported host id; in a preview, hosts that would be created
+/// count as found.
+fn remap_host(id: &str, host_map: &HashMap<String, String>, dry_run: bool) -> Option<String> {
+    host_map
+        .get(id)
+        .filter(|v| dry_run || !v.starts_with("dry:"))
+        .cloned()
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn import_extra(
+    db: &Db,
+    vault: &UnlockedVault,
+    file: &ExportFile,
+    strategy: ConflictStrategy,
+    dry_run: bool,
+    host_map: &HashMap<String, String>,
+    group_map: &HashMap<String, String>,
+    report: &mut ImportReport,
+) -> Result<()> {
+    use kiitos_core::automations::{AutomationInput, SnippetInput, Targets};
+    use kiitos_core::monitors::MonitorInput;
+    use kiitos_core::zabbix::ZabbixServerInput;
+    let s = &file.sections;
+    // Hosts already in this database keep their ids across export/import.
+    let existing_hosts: std::collections::HashSet<String> =
+        db.list_hosts().await?.into_iter().map(|h| h.id).collect();
+    let map_host = |id: &str| {
+        remap_host(id, host_map, dry_run)
+            .or_else(|| existing_hosts.contains(id).then(|| id.to_string()))
+    };
+    let existing_groups: std::collections::HashSet<String> =
+        db.list_groups().await?.into_iter().map(|g| g.id).collect();
+
+    if let Some(list) = &s.monitors {
+        let existing = db.list_monitors().await?;
+        for m in list {
+            let found = existing
+                .iter()
+                .find(|e| e.name.eq_ignore_ascii_case(&m.name));
+            let label = format!("monitor {}", m.name);
+            let id = match (found, strategy) {
+                (Some(_), ConflictStrategy::Skip) => {
+                    report.skipped.push(label);
+                    continue;
+                }
+                (Some(e), ConflictStrategy::Replace) => {
+                    report.updated.push(label.clone());
+                    Some(e.id.clone())
+                }
+                _ => {
+                    report.created.push(label.clone());
+                    None
+                }
+            };
+            let mut config = m.config.clone();
+            if let Some(h) = config
+                .get("host_id")
+                .and_then(|v| v.as_str())
+                .map(str::to_string)
+            {
+                match map_host(&h) {
+                    Some(new) => config["host_id"] = serde_json::Value::String(new),
+                    None => {
+                        report.warnings.push(format!("{label}: host no encontrado"));
+                        continue;
+                    }
+                }
+            }
+            if m.had_secret {
+                report.needs_secret.push(label.clone());
+            }
+            if dry_run {
+                continue;
+            }
+            let Ok(mut check) =
+                serde_json::from_value::<kiitos_monitor::CheckConfig>(config.clone())
+            else {
+                report
+                    .warnings
+                    .push(format!("{label}: configuración no válida"));
+                continue;
+            };
+            // Credentials written in a hand-edited file go to the vault.
+            let secret = check.take_secret();
+            let config = serde_json::to_value(&check)?;
+            let (kind, target) = (check.kind().to_string(), check.target());
+            db.save_monitor(
+                vault,
+                id.as_deref(),
+                MonitorInput {
+                    name: m.name.clone(),
+                    host_id: m.host.as_deref().and_then(map_host),
+                    group_name: m.group_name.clone(),
+                    config,
+                    secret,
+                    clear_secret: false,
+                    interval_secs: m.interval_secs.max(10),
+                    timeout_secs: m.timeout_secs.max(1),
+                    retries: m.retries.max(0),
+                    retry_interval_secs: m.retry_interval_secs,
+                    enabled: m.enabled,
+                    reminder_minutes: m.reminder_minutes,
+                    // Channels are local: keep the ones a replaced monitor had.
+                    channel_ids: found.map(|e| e.channel_ids.clone()).unwrap_or_default(),
+                    kind,
+                    target,
+                },
+            )
+            .await?;
+        }
+    }
+
+    if let Some(list) = &s.snippets {
+        let existing = db.list_snippets().await?;
+        for sn in list {
+            let found = existing
+                .iter()
+                .find(|e| e.name.eq_ignore_ascii_case(&sn.name));
+            let label = format!("snippet {}", sn.name);
+            let id = match (found, strategy) {
+                (Some(_), ConflictStrategy::Skip) => {
+                    report.skipped.push(label);
+                    continue;
+                }
+                (Some(e), ConflictStrategy::Replace) => {
+                    report.updated.push(label);
+                    Some(e.id.clone())
+                }
+                _ => {
+                    report.created.push(label);
+                    None
+                }
+            };
+            if !dry_run {
+                db.save_snippet(
+                    id.as_deref(),
+                    SnippetInput {
+                        name: sn.name.clone(),
+                        script: sn.script.clone(),
+                        shell: sn.shell.clone(),
+                        variables: sn.variables.clone(),
+                        tags: sn.tags.clone(),
+                    },
+                )
+                .await?;
+            }
+        }
+    }
+
+    if let Some(list) = &s.automations {
+        let existing = db.list_automations().await?;
+        for a in list {
+            let found = existing
+                .iter()
+                .find(|e| e.name.eq_ignore_ascii_case(&a.name));
+            let label = format!("automatización {}", a.name);
+            let id = match (found, strategy) {
+                (Some(_), ConflictStrategy::Skip) => {
+                    report.skipped.push(label);
+                    continue;
+                }
+                (Some(e), ConflictStrategy::Replace) => {
+                    report.updated.push(label.clone());
+                    Some(e.id.clone())
+                }
+                _ => {
+                    report.created.push(label.clone());
+                    None
+                }
+            };
+            let targets = Targets {
+                host_ids: a
+                    .targets
+                    .host_ids
+                    .iter()
+                    .filter_map(|h| map_host(h))
+                    .collect(),
+                group_ids: a
+                    .targets
+                    .group_ids
+                    .iter()
+                    .filter_map(|g| {
+                        group_map
+                            .get(g)
+                            .cloned()
+                            .filter(|v| dry_run || !v.starts_with("dry:"))
+                            .or_else(|| existing_groups.contains(g).then(|| g.clone()))
+                    })
+                    .collect(),
+                tags: a.targets.tags.clone(),
+            };
+            if targets.host_ids.len() + targets.group_ids.len()
+                < a.targets.host_ids.len() + a.targets.group_ids.len()
+            {
+                report.warnings.push(format!(
+                    "{label}: algunos destinos no existen y se omitieron"
+                ));
+            }
+            if !dry_run {
+                let saved = db
+                    .save_automation(
+                        id.as_deref(),
+                        AutomationInput {
+                            name: a.name.clone(),
+                            description: a.description.clone(),
+                            targets,
+                            variables: a.variables.clone(),
+                            steps: a.steps.clone(),
+                            schedule: a.schedule.clone(),
+                            missed_run_policy: a.missed_run_policy.clone(),
+                            concurrency: a.concurrency,
+                            stop_on_error: a.stop_on_error,
+                            notify: a.notify.clone(),
+                            enabled: a.enabled,
+                        },
+                    )
+                    .await?;
+                if saved.last_scheduled_at.is_none() {
+                    // Like the editor: schedules count from the import time.
+                    db.set_last_scheduled(&saved.id, kiitos_core::now_ms())
+                        .await?;
+                }
+            }
+        }
+    }
+
+    if let Some(list) = &s.zabbix_servers {
+        let existing = db.list_zabbix_servers().await?;
+        for z in list {
+            let found = existing.iter().find(|e| e.url.eq_ignore_ascii_case(&z.url));
+            let label = format!("Zabbix {}", z.name);
+            let id = match (found, strategy) {
+                (Some(_), ConflictStrategy::Skip) => {
+                    report.skipped.push(label);
+                    continue;
+                }
+                (Some(e), ConflictStrategy::Replace) => {
+                    report.updated.push(label.clone());
+                    Some(e.id.clone())
+                }
+                _ => {
+                    report.created.push(label.clone());
+                    report.needs_secret.push(label.clone());
+                    None
+                }
+            };
+            if !dry_run {
+                db.save_zabbix_server(
+                    vault,
+                    id.as_deref(),
+                    ZabbixServerInput {
+                        name: z.name.clone(),
+                        url: z.url.clone(),
+                        token: None,
+                        verify_tls: z.verify_tls,
+                        poll_interval_secs: z.poll_interval_secs,
+                        min_severity_notify: z.min_severity_notify,
+                    },
+                    None,
+                )
+                .await?;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Converts a stored host back into an input (keeping its secret untouched).
@@ -703,6 +1107,143 @@ mod tests {
             .unwrap();
         assert_eq!((r.skipped.len(), r.warnings.len()), (1, 0));
         assert_eq!(db2.list_forwards(None).await.unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn monitors_snippets_automations_and_zabbix_roundtrip() {
+        use kiitos_core::automations::{AutomationInput, SnippetInput, Step, Targets};
+        use kiitos_core::monitors::MonitorInput;
+        use kiitos_core::zabbix::ZabbixServerInput;
+        let db = Db::memory().await.unwrap();
+        let v = db
+            .create_vault(b"pw", KdfParams::insecure_for_tests())
+            .await
+            .unwrap();
+        let h = db
+            .save_host(
+                &v,
+                None,
+                HostInput {
+                    name: "web".into(),
+                    address: "10.0.0.5".into(),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+        db.save_monitor(
+            &v,
+            None,
+            MonitorInput {
+                name: "nginx".into(),
+                host_id: Some(h.id.clone()),
+                group_name: None,
+                config: serde_json::json!({"kind": "ssh_command", "host_id": h.id, "command": "systemctl is-active nginx", "expected_exit": 0, "expected_output": null}),
+                secret: Some("x".into()),
+                clear_secret: false,
+                interval_secs: 60,
+                timeout_secs: 10,
+                retries: 1,
+                retry_interval_secs: 20,
+                enabled: true,
+                reminder_minutes: None,
+                channel_ids: vec![],
+                kind: "ssh_command".into(),
+                target: "systemctl is-active nginx".into(),
+            },
+        )
+        .await
+        .unwrap();
+        db.save_snippet(
+            None,
+            SnippetInput {
+                name: "up".into(),
+                script: "uptime".into(),
+                shell: "sh".into(),
+                variables: vec![],
+                tags: vec![],
+            },
+        )
+        .await
+        .unwrap();
+        db.save_automation(
+            None,
+            AutomationInput {
+                name: "deploy".into(),
+                description: String::new(),
+                targets: Targets {
+                    host_ids: vec![h.id.clone()],
+                    group_ids: vec![],
+                    tags: vec![],
+                },
+                variables: vec![],
+                steps: vec![Step {
+                    kind: "run".into(),
+                    config: serde_json::json!({"command": "true"}),
+                }],
+                schedule: None,
+                missed_run_policy: "skip".into(),
+                concurrency: 1,
+                stop_on_error: true,
+                notify: "never".into(),
+                enabled: true,
+            },
+        )
+        .await
+        .unwrap();
+        db.save_zabbix_server(
+            &v,
+            None,
+            ZabbixServerInput {
+                name: "Z".into(),
+                url: "https://z.example.com".into(),
+                token: Some("tok".into()),
+                verify_tls: true,
+                poll_interval_secs: 30,
+                min_severity_notify: 3,
+            },
+            None,
+        )
+        .await
+        .unwrap();
+        let all = [
+            Section::Hosts,
+            Section::Monitors,
+            Section::Snippets,
+            Section::Automations,
+            Section::ZabbixServers,
+        ];
+        let file = export(&db, &all, "t").await.unwrap();
+        let text = serde_json::to_string(&file).unwrap();
+        assert!(!text.contains("tok"));
+        let db2 = Db::memory().await.unwrap();
+        let v2 = db2
+            .create_vault(b"pw", KdfParams::insecure_for_tests())
+            .await
+            .unwrap();
+        let r = import(
+            &db2,
+            &v2,
+            &parse(&text).unwrap(),
+            ConflictStrategy::Skip,
+            false,
+        )
+        .await
+        .unwrap();
+        assert_eq!(r.needs_secret.len(), 2, "{r:?}");
+        let new_host = db2.list_hosts().await.unwrap()[0].id.clone();
+        let m = &db2.list_monitors().await.unwrap()[0];
+        assert_eq!(
+            m.config["host_id"],
+            serde_json::Value::String(new_host.clone())
+        );
+        assert_eq!(m.target, "systemctl is-active nginx");
+        assert_eq!(
+            db2.list_automations().await.unwrap()[0].targets.host_ids,
+            vec![new_host]
+        );
+        assert_eq!(db2.list_snippets().await.unwrap().len(), 1);
+        assert_eq!(db2.list_zabbix_servers().await.unwrap().len(), 1);
     }
 
     #[test]

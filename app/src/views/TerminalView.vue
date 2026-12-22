@@ -4,6 +4,7 @@ import { ref, computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { Columns2, Rows2, Radio, Terminal } from "lucide-vue-next";
 import { useWorkspace, type WorkspaceTab } from "../stores/workspace";
+import TerminalSnippets from "../components/TerminalSnippets.vue";
 import TerminalPane from "../components/TerminalPane.vue";
 import UiButton from "../components/UiButton.vue";
 import Modal from "../components/Modal.vue";
@@ -12,6 +13,11 @@ const props = defineProps<{ tab: WorkspaceTab }>(),
   { t } = useI18n(),
   split = ref<"horizontal" | "vertical" | null>(null),
   hostId = ref("");
+const focused=ref(props.tab.panes?.[0]?.id||'');
+const paneRefs=new Map<string,InstanceType<typeof TerminalPane>>();
+function setPane(id:string,el:unknown){if(el)paneRefs.set(id,el as InstanceType<typeof TerminalPane>);else paneRefs.delete(id)}
+function insertSnippet(data:string){paneRefs.get(focused.value)?.insert(data)}
+const focusedPane=computed(()=>props.tab.panes?.find(p=>p.id===focused.value));
 const broadcastIds = computed(
   () =>
     props.tab.panes
@@ -39,6 +45,7 @@ function broadcast() {
     props.tab.included = props.tab.panes?.map((p) => p.id) || [];
 }
 function close(id: string) {
+  if(focused.value===id)focused.value=props.tab.panes?.find(p=>p.id!==id)?.id||"";
   props.tab.panes = props.tab.panes?.filter((p) => p.id !== id);
   props.tab.included = props.tab.included?.filter((p) => p !== id);
   if (!props.tab.panes?.length) void s.closeTab(props.tab.id);
@@ -54,6 +61,7 @@ function close(id: string) {
         >
       </h2>
       <div class="actions">
+        <TerminalSnippets :target-name="focusedPane?.title || ''" :disabled="!focusedPane?.sessionId" :broadcast="!!tab.broadcast && !!tab.included?.includes(focused) && broadcastIds.length>1" @insert="insertSnippet" />
         <UiButton
           :label="t('terminal.splitH')"
           @click="
@@ -104,6 +112,9 @@ function close(id: string) {
       <TerminalPane
         v-for="pane in tab.panes"
         :key="pane.id"
+        :ref="el => setPane(pane.id,el)"
+        @focusin="focused=pane.id"
+        @pointerdown="focused=pane.id"
         :pane="pane"
         :broadcast-ids="broadcastIds"
         :included="!!tab.included?.includes(pane.id)"

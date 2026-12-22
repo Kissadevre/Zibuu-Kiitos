@@ -147,6 +147,13 @@ pub async fn key_pick_file(
     }))
 }
 
+/// Forgets a picked key file (import cancelled).
+#[tauri::command]
+pub async fn key_forget_file(state: S<'_>, token: String) -> AppResult<()> {
+    state.picked_keys.lock().await.remove(&token);
+    Ok(())
+}
+
 /// Key text from a picked file token or from pasted text.
 async fn key_text(
     state: &AppState,

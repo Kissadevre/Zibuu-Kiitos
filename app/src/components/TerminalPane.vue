@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { terminalExitBuffer } from "../utils/terminal";
 import { copyText } from "../utils/ui";
 import { onMounted, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
@@ -53,6 +54,14 @@ function options() {
     scrollback: p.scrollback,
   };
 }
+defineExpose({ insert: (data: string) => { write(data); term?.focus(); } });
+const exits = terminalExitBuffer((e) => {
+  state.value = "ended";
+  exitCode.value = e.code;
+  emit("session", "");
+  if (!disposed && s.settings?.terminal.auto_reconnect && s.vault.unlocked && e.code !== 0)
+    reconnectTimer = setTimeout(() => void connect(), 1500);
+});
 function write(data: string) {
   if (!s.vault.unlocked || state.value !== "connected") return;
   if (props.broadcast && props.included && props.broadcastIds.length > 1)
@@ -65,10 +74,15 @@ function fitNow() {
   if (handle && term && `${term.cols}:${term.rows}`!==lastSize){lastSize=`${term.cols}:${term.rows}`;void s.run(() => handle!.resize(term!.cols, term!.rows));}
 }
 async function connect() {
-  if (!term) return;
+  if (!term || !s.vault.unlocked) return;
+  clearTimeout(reconnectTimer);
   state.value = "connecting";
   try {
+    exits.clear();
     if (handle) await handle.close();
+    handle = undefined;
+    exits.begin();
+    exitCode.value = null;
     handle = props.pane.hostId
       ? await terminal.openSsh(
           props.pane.hostId,
@@ -86,6 +100,7 @@ async function connect() {
       await handle.close();
       return;
     }
+    if (!exits.attach(handle.session_id)) return;
     lastSize="";
     emit("session", handle.session_id);
     state.value = "connected";
@@ -93,6 +108,7 @@ async function connect() {
     term.focus();
     if (props.pane.hostId) await forwards.autostart(props.pane.hostId);
   } catch (e) {
+    exits.clear();
     if (!disposed) {
       state.value = "ended";
       s.error(e);
@@ -173,18 +189,12 @@ onMounted(async () => {
   observer = new ResizeObserver(()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(fitNow)});
   observer.observe(container.value);
   fitNow();
-  unlisten = await events.onTerminalExit((e) => {
-    if (e.session_id !== handle?.session_id) return;
-    state.value = "ended";
-    exitCode.value = e.code;
-    emit("session", "");
-    if (s.settings?.terminal.auto_reconnect && s.vault.unlocked && e.code!==0)
-      reconnectTimer = setTimeout(() => void connect(), 1500);
-  });
+  unlisten = await events.onTerminalExit(exits.receive);
   await connect();
 });
 onBeforeUnmount(() => {
   disposed = true;
+  exits.clear();
   clearTimeout(reconnectTimer);
   unlisten?.();
   observer?.disconnect();

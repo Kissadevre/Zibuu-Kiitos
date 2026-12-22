@@ -124,6 +124,7 @@ export const useWorkspace = defineStore("workspace", () => {
   }
   function error(e: unknown) {
     if (api.isBackendError(e)) {
+      if (e.code === "locked" && !vault.value.unlocked) return;
       const key = `errors.${e.code}`;
       notify(
         i18n.global.te(key) ? i18n.global.t(key) : i18n.global.t("app.error"),

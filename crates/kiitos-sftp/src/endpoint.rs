@@ -351,7 +351,12 @@ impl Endpoint {
                     mode: a.permissions,
                     hidden: false,
                 })),
-                Err(_) => Ok(None),
+                Err(russh_sftp::client::error::Error::Status(st))
+                    if st.status_code == russh_sftp::protocol::StatusCode::NoSuchFile =>
+                {
+                    Ok(None)
+                }
+                Err(e) => Err(e.into()),
             },
         }
     }

@@ -1,3 +1,4 @@
+import { createOperationsMock } from "./operations";
 import { uiId } from "../utils/ui";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
@@ -248,12 +249,13 @@ export async function installMock() {
   if (
     scenario === "workspace" ||
     scenario === "changed" ||
-    scenario === "credential"
+    scenario === "credential" || scenario === "early-exit"
   ) {
     vault.exists = true;
     vault.unlocked = true;
     settings.onboarding_done = true;
   }
+  const pickedTokens=new Set<string>();
   let touched = Date.now();
   setInterval(() => {
     if (
@@ -298,6 +300,7 @@ export async function installMock() {
       if (answer.kind !== "secret" || !answer.value) fail("cancelled");
     }
   }
+  const operations=createOperationsMock({hosts,groups,unlocked:()=>vault.unlocked,prompt});
   mockIPC(
     async (cmd, payload) => {
       const a = (payload as Record<string, unknown>) || {},
@@ -315,6 +318,8 @@ export async function installMock() {
         ].includes(cmd)
       )
         fail("locked");
+      if(cmd === "key_forget_file"){pickedTokens.delete(arg<string>("token"));return}
+      if(operations.handles(cmd)) return operations.call(cmd,a);
       switch (cmd) {
       case "plugin:opener|open_url":return;
         case "vault_status":
@@ -335,6 +340,7 @@ export async function installMock() {
           for (const resolve of pending.values())
             resolve({ kind: "secret", value: null, remember: false });
           pending.clear();
+          pickedTokens.clear();
           await emit("vault://locked");
           return;
         case "vault_touch":
@@ -537,6 +543,7 @@ export async function installMock() {
               ),
             0,
           );
+          if(scenario === "early-exit"){sessions.delete(session_id);await emit("terminal://exit",{session_id,code:0})}
           return { session_id, title };
         }
         case "terminal_write":
@@ -610,6 +617,7 @@ export async function installMock() {
           return k;
         }
         case "key_inspect":
+          if(a.fileToken && !pickedTokens.has(arg<string>("fileToken")))fail("not_found");
           return {
             needs_passphrase:
               arg<string>("text").includes("ENCRYPTED") && !a.passphrase,
@@ -619,6 +627,7 @@ export async function installMock() {
             },
           };
         case "key_import": {
+          if(a.fileToken && !pickedTokens.delete(arg<string>("fileToken")))fail("not_found");
           const k = key(
             uiId(),
             arg<string>("name"),
@@ -630,11 +639,10 @@ export async function installMock() {
           keys.push(k);
           return k;
         }
-        case "key_pick_file":
-          return {
-            name: "id_ed25519",
-            token: "demo-file-token",
-          };
+        case "key_pick_file": {
+          const token=uiId();pickedTokens.add(token);
+          return {name:"id_ed25519",token};
+        }
         case "key_rename":
           get(keys, id).name = arg<string>("name");
           return clone(get(keys, id));

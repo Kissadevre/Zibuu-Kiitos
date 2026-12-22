@@ -3,11 +3,8 @@
 Esta guía explica cómo instalar Kiitos y usar cada módulo. El diseño técnico
 está en el resto de [docs/](README.md).
 
-> **Estado (desarrollo hacia 1.0):** las pantallas de bóveda, hosts, terminal,
-> túneles, llaves, importar/exportar y ajustes ya están disponibles. SFTP,
-> monitoreo, Zabbix, automatizaciones y el botón de actualizaciones tienen el
-> backend listo y su interfaz llega en las próximas betas; hasta entonces
-> aparecen como «Próximamente».
+> **Estado:** todos los módulos están disponibles en las betas previas a la
+> 1.0. Los avisos y límites conocidos están en [PENDIENTES](PENDIENTES.md).
 
 ## Instalación
 

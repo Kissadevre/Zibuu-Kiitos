@@ -2,7 +2,7 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
-## Sin versión (2026-12-22)
+## 26W52D-1.1.0-beta.1 (2026-12-22)
 
 - Respaldo cifrado de la bóveda (`.kiitosbak`): crear, restaurar
   reemplazando o combinando ([respaldo](modulos/respaldo.md)).

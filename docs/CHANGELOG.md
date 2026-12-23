@@ -2,7 +2,7 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
-## Sin versión (2026-12-23)
+## 26W52G-1.1.0-beta.4 (2026-12-22)
 
 - Módulo Sistema: servicios de systemd (estado, iniciar, detener, reiniciar,
   recargar, habilitar y deshabilitar; confirmación escribiendo el nombre para

@@ -2,6 +2,17 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## 26W52L-1.2.0-beta.2 (2026-12-23)
+
+- Interfaz (rediseño 1.2.0, entrega 2): una sola escala de letra y de espacios,
+  pesos coherentes, mejor contraste, un único estilo de selección y áreas de
+  pulsación más grandes. Ver [UI](UI.md).
+- Desplegables, casillas y campos numéricos con aspecto propio: en Linux salían
+  grises, más altos que el resto, y las casillas parecían rellenas.
+- Los títulos de las vistas ya no llevan icono. En la columna de módulos,
+  Automatizaciones se abrevia como «Flujos» y todos los módulos caben sin
+  desplazarse.
+
 ## 26W52K-1.2.0-beta.1 (2026-12-23)
 
 - Interfaz (rediseño 1.2.0, entrega 1): los botones recuperan su tamaño (36 px,

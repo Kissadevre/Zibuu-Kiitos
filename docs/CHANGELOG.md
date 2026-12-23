@@ -2,6 +2,13 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## Sin versión (2026-12-23)
+
+- CI: los avisos «sin mantenimiento» de zvariant, zvariant_derive,
+  zbus_names y chrono quedan aceptados hasta el 2027-01-22 en
+  `osv-scanner.toml` (decisión del responsable; sin vulnerabilidad ni
+  versión corregida). Ver [PENDIENTES](PENDIENTES.md).
+
 ## 26W52J-1.1.0 (2026-12-23)
 
 Reúne las betas 1.0.1-beta.1 y 1.1.0-beta.1 a beta.6:

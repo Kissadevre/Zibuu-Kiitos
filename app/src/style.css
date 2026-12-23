@@ -194,6 +194,15 @@ pre {
   border-color: var(--border);
   background: transparent;
 }
+.ui-button-spinner {
+  animation: ui-button-spin 1s linear infinite;
+}
+@keyframes ui-button-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-button-spinner { animation: none; }
+}
 .p-button-secondary.p-button-outlined:hover {
   background: var(--surface-hover);
   color: var(--ink);

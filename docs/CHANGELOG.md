@@ -2,7 +2,7 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
-## Sin versión (2026-12-23)
+## 26W52H-1.1.0-beta.5 (2026-12-22)
 
 - Consola de Minecraft por RCON: servidores con túnel SSH o conexión directa,
   contraseña en la bóveda, historial, autocompletado con los comandos del

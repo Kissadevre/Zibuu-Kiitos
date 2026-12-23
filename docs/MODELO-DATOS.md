@@ -134,3 +134,11 @@ Migración `0004_minecraft.sql`:
 |---|---|
 | `minecraft_server` | `id`, `name`, `host_id` (borrado en cascada con el host), `mode` (`ssh`, `direct`), `rcon_host`, `rcon_port`, `password_secret_id`, `server_dir`, `log_path`, `log_sudo`, `completions` (JSON) |
 | `minecraft_history` | `id`, `server_id`, `command`, `ts` (500 por servidor; fuera del respaldo) |
+
+Migración `0005_vnc.sql`:
+
+| Tabla | Campos |
+|---|---|
+| `vnc_desktop` | `id`, `name`, `host_id` (borrado en cascada con el host), `mode` (`ssh`, `direct`), `vnc_host`, `vnc_port`, `password_secret_id`, `quality`, `compression` |
+| `vnc_mosaic` | `id`, `name`, `columns` (0 = automático), `quality`, `compression` |
+| `vnc_mosaic_item` | `id`, `mosaic_id`, `desktop_id` (borrado en cascada con ambos), `position`; único por mosaico y escritorio |

@@ -83,3 +83,5 @@
   --mc-c: #ff99a9; --mc-d: #ffb5c8; --mc-e: #ffe6a7; --mc-f: #f7f9ff;
   --mc-good: #86e5ac;
 }
+:root { --vnc-success-ink: #205443; }
+:root.dark { --vnc-success-ink: #a8e6cf; }

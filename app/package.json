@@ -31,6 +31,7 @@
     "@fontsource/jetbrains-mono": "^5.2.8",
     "@fontsource/nunito-sans": "^5.2.7",
     "@lezer/highlight": "^1.2.5",
+    "@novnc/novnc": "1.7.0",
     "@primeuix/themes": "^2.0.3",
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-opener": "^2",

@@ -6,6 +6,8 @@ import {
   Server,
   Container,
   Gamepad2,
+  Monitor,
+  LayoutGrid,
   SlidersHorizontal,
   FileCode,
   KeyRound,
@@ -40,6 +42,10 @@ import { useSystem } from "./stores/system";
 const systemState = useSystem();
 import { useMinecraft } from "./stores/minecraft";
 const minecraftState = useMinecraft();
+import { useVnc } from "./stores/vnc";
+const vncState = useVnc();
+const DesktopsView = defineAsyncComponent(() => import("./views/DesktopsView.vue"));
+const VncSessionView = defineAsyncComponent(() => import("./views/VncSessionView.vue"));
 const MinecraftView = defineAsyncComponent(() => import("./views/MinecraftView.vue"));
 const SystemView = defineAsyncComponent(() => import("./views/SystemView.vue"));
 const RemoteEditorView = defineAsyncComponent(() => import("./views/EditorView.vue"));
@@ -86,6 +92,7 @@ const rail = [
   { key: "docker", icon: Container },
   { key: "system", icon: SlidersHorizontal },
   { key: "minecraft", icon: Gamepad2 },
+  { key: "desktops", icon: Monitor },
   { key: "monitoring", icon: Activity },
   { key: "zabbix", icon: null },
   { key: "automations", icon: Workflow },
@@ -129,6 +136,8 @@ const open = computed(
 const allTags = computed(() =>
   [...new Set(s.hosts.flatMap((h) => h.tags))].sort(),
 );
+const vncActive = computed(() => open.value && ['desktops', 'vnc-desktop', 'vnc-mosaic'].includes(s.activeTab?.kind || ''));
+watch(vncActive, (active, previous) => { if (!active && previous) void api.vnc.closeAll().catch(e => { if (s.vault.unlocked) s.error(e); }); });
 const terminalActive = computed(() => s.activeTab?.kind === "terminal");
 const activeHost = computed(() =>
   s.hosts.find((h) => h.id === s.activeTab?.hostId),
@@ -214,6 +223,7 @@ watch(
       dockerState.resetAccess();
       systemState.reset();
       minecraftState.reset();
+      vncState.reset();
       editor.value = undefined;
       confirm.value = undefined;
       palette.value = false;
@@ -239,6 +249,7 @@ watch(
         "docker",
         "system",
         "minecraft",
+        "desktops",
         "monitoring",
         "zabbix",
         "automations",
@@ -264,7 +275,7 @@ onMounted(async () => {
   if (
     open.value &&
     typeof initial === "string" &&
-    ["keys", "settings", "tunnels", "portable", "identities", "known", "sftp", "docker", "system", "minecraft", "monitoring", "zabbix", "automations"].includes(
+    ["keys", "settings", "tunnels", "portable", "identities", "known", "sftp", "docker", "system", "minecraft", "desktops", "monitoring", "zabbix", "automations"].includes(
       initial,
     )
   )
@@ -449,7 +460,11 @@ onBeforeUnmount(() => {
           <Settings :size="16" />{{ t(`modules.${item}`) }}
         </button>
 </template
-      ><template v-else-if="s.module === 'monitoring'">
+      ><template v-else-if="s.module === 'desktops'">
+        <button class="sidebar-item" :class="{ selected: vncState.section === 'desktops' && s.activeTab?.kind === 'desktops' }" @click="vncState.section = 'desktops'; go('desktops')"><Monitor :size="17" />{{ t('vnc.desktops') }}<span class="count">{{ vncState.desktops.length }}</span></button>
+        <button class="sidebar-item" :class="{ selected: vncState.section === 'mosaics' && s.activeTab?.kind === 'desktops' }" @click="vncState.section = 'mosaics'; go('desktops')"><LayoutGrid :size="17" />{{ t('vnc.mosaics') }}<span class="count">{{ vncState.mosaics.length }}</span></button>
+        <div class="sidebar-note"><ShieldCheck :size="24" /><p>{{ t('vnc.sshHint') }}</p></div>
+      </template><template v-else-if="s.module === 'monitoring'">
         <button class="sidebar-item" :class="{selected:!o.monitorGroup}" @click="o.monitorGroup=''"> <Activity :size="17" />{{ t('app.all') }}<span class="count">{{ o.monitors.length }}</span></button>
         <button v-for="group in monitorGroups" :key="group" class="sidebar-item" :class="{selected:o.monitorGroup===group}" @click="o.monitorGroup=group"><Server :size="16" />{{ group }}<span class="count">{{ o.monitors.filter(m=>m.monitor.group_name===group).length }}</span></button>
         <div class="sidebar-note"><Info :size="24" /><p>{{ t('monitoring.openNote') }}</p></div>
@@ -529,7 +544,7 @@ onBeforeUnmount(() => {
             <Terminal v-if="tab.kind === 'terminal'" :size="16" /><FileCode v-else-if="tab.kind === 'editor'" :size="16" /><KeyRound
               v-else-if="tab.kind === 'keys'"
               :size="16"
-            /><Gamepad2 v-else-if="tab.kind === 'minecraft'" :size="16" /><Container v-else-if="tab.kind === 'docker'" :size="16" /><Settings v-else-if="tab.kind === 'settings'" :size="16" /><Server
+            /><Gamepad2 v-else-if="tab.kind === 'minecraft'" :size="16" /><Container v-else-if="tab.kind === 'docker'" :size="16" /><Monitor v-else-if="tab.kind === 'desktops' || tab.kind === 'vnc-desktop'" :size="16" /><LayoutGrid v-else-if="tab.kind === 'vnc-mosaic'" :size="16" /><Settings v-else-if="tab.kind === 'settings'" :size="16" /><Server
               v-else
               :size="16"
             /><span>{{ tab.title }}<span v-if="tab.dirty" class="dirty-dot" :aria-label="t('editor.unsaved')"> ●</span></span>
@@ -597,7 +612,7 @@ onBeforeUnmount(() => {
             v-else-if="s.activeTab?.kind === 'known'"
             kind="known"
             @remove="remove('known', $event)"
-          /><MinecraftView v-else-if="s.activeTab?.kind === 'minecraft' && open" /><SystemView v-else-if="s.activeTab?.kind === 'system' && open" /><DockerView v-else-if="s.activeTab?.kind === 'docker' && open" /><SftpView v-else-if="s.activeTab?.kind === 'sftp' && open" /><MonitoringView v-else-if="s.activeTab?.kind === 'monitoring' && open" /><ZabbixView v-else-if="s.activeTab?.kind === 'zabbix' && open" /><AutomationsView v-else-if="s.activeTab?.kind === 'automations' && open" /><HostDetail
+          /><DesktopsView v-else-if="s.activeTab?.kind === 'desktops' && open" /><VncSessionView v-else-if="(s.activeTab?.kind === 'vnc-desktop' || s.activeTab?.kind === 'vnc-mosaic') && open" :id="s.activeTab.vncId!" :key="s.activeId" :mosaic="s.activeTab.kind === 'vnc-mosaic'" /><MinecraftView v-else-if="s.activeTab?.kind === 'minecraft' && open" /><SystemView v-else-if="s.activeTab?.kind === 'system' && open" /><DockerView v-else-if="s.activeTab?.kind === 'docker' && open" /><SftpView v-else-if="s.activeTab?.kind === 'sftp' && open" /><MonitoringView v-else-if="s.activeTab?.kind === 'monitoring' && open" /><ZabbixView v-else-if="s.activeTab?.kind === 'zabbix' && open" /><AutomationsView v-else-if="s.activeTab?.kind === 'automations' && open" /><HostDetail
             v-else-if="s.activeTab?.kind === 'detail' && activeHost"
             :host="activeHost"
             @edit="edit('host', $event)"

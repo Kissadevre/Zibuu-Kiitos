@@ -247,10 +247,64 @@ parecen llevar credenciales: comandos que contienen `password`, `pass`,
 `token`, `secret`, `key`, `login`, `register` o `auth`. Esos no se guardan,
 y el historial se borra al bloquear la bóveda si así se configura.
 
+## 6. Escritorios remotos (VNC) y mosaico
+
+Añadido después de las cinco primeras betas (dueño, 2026-12-23). Se publica
+como **1.1.0-beta.6**, dentro de la 1.1: la estable espera también a VNC.
+
+**Módulo nuevo «Escritorios»** con su propia lista. Cada escritorio puede
+usar un host para el túnel, y un host puede tener varios (pantallas `:0`,
+`:1`…).
+
+**Escritorio:**
+
+- **Datos:** nombre, host asociado, dirección y puerto VNC (por defecto
+  `127.0.0.1:5900`), contraseña VNC en la bóveda (opcional) y calidad y
+  compresión de la vista grande.
+- **Conexión**, por escritorio:
+  - **Túnel SSH** por el host hacia la dirección VNC (recomendado: el puerto
+    no se abre a la red).
+  - **Directa**, por ejemplo por la VPN.
+- **Autenticación:** contraseña VNC clásica o sin contraseña.
+
+**Motor:**
+
+- noVNC (MPL-2.0) en la interfaz dibuja el escritorio y maneja el teclado,
+  el ratón y el portapapeles.
+- El backend en Rust abre la conexión, hace la negociación y la
+  autenticación VNC, y luego pasa los bytes a noVNC por IPC.
+- La contraseña nunca llega a la interfaz, y Kiitos no abre ningún puerto
+  local. Detalles en [ADR 0011](adr/0011-vnc.md).
+
+**Vista de un escritorio:**
+
+- Teclado y ratón, ajustada a la ventana.
+- **Teclas especiales:** Ctrl+Alt+Supr, Ctrl+Alt+F1…F12, Super, Alt+Tab y
+  Esc, que el sistema local suele interceptar.
+- **Portapapeles compartido** de texto en ambos sentidos.
+- **Captura de pantalla** a PNG.
+
+**Mosaico:**
+
+- **Mosaicos guardados con nombre** (por ejemplo «Oficina»), con sus
+  escritorios y su orden. La cuadrícula se ajusta sola o con columnas fijas.
+  Entran en el respaldo.
+- **Vistas en vivo** de solo lectura, a calidad baja y compresión alta,
+  ajustables por mosaico.
+- **Clic** en un mosaico: abre la vista grande con control. También se puede
+  activar el control dentro del mosaico.
+- **Estado por mosaico:** conectando, conectado, error con motivo y
+  reintento.
+- Las conexiones del mosaico se cierran al salir de la vista y al bloquear
+  la bóveda.
+
+**Sesiones:** todas compartidas (`shared`), para que la vista grande y el
+mosaico del mismo escritorio convivan sin desconectar a nadie.
+
 ## Interfaz
 
-- La barra lateral suma tres módulos: **Docker**, **Sistema** (Servicios y
-  Logs) y **Minecraft**. Cada uno tiene un selector de host o servidor.
+- La barra lateral suma cuatro módulos: **Docker**, **Sistema** (Servicios y
+  Logs), **Minecraft** y **Escritorios**. Cada uno tiene un selector de host o servidor.
 - Las pestañas nuevas (editor, logs de contenedor, consola RCON) usan el
   mismo sistema de pestañas que la terminal.
 - Antes de cada beta, Codex hace el mockup y la interfaz siguiendo

@@ -19,6 +19,11 @@ import type { RestoreMode } from "../bindings/RestoreMode";
 import type { MinecraftServerView } from "../bindings/MinecraftServerView";
 import type { MinecraftServerInput } from "../bindings/MinecraftServerInput";
 import type { MinecraftStatus } from "../bindings/MinecraftStatus";
+import type { VncClosed } from "../bindings/VncClosed";
+import type { VncDesktopInput } from "../bindings/VncDesktopInput";
+import type { VncDesktopView } from "../bindings/VncDesktopView";
+import type { VncMosaic } from "../bindings/VncMosaic";
+import type { VncMosaicInput } from "../bindings/VncMosaicInput";
 import type { SystemUnit } from "../bindings/SystemUnit";
 import type { UnitAction } from "../bindings/UnitAction";
 import type { LogFavorite } from "../bindings/LogFavorite";
@@ -121,6 +126,8 @@ export const errorCodes = [
   "docker_command", "docker_shell_needs_access", "systemd_missing", "system_command", "confirm_required", "rcon_io",
   "rcon_auth", "rcon_timeout", "rcon_protocol", "rcon_too_long", "rcon_password_required", "sudo_password_required", "sudo_wrong_password",
   "sudo_denied", "sudo_command", "permission_denied", "large_file", "binary_file",
+  "vnc_io", "vnc_timeout", "vnc_protocol", "vnc_auth", "vnc_password_required", "vnc_unsupported_auth",
+  "vnc_refused", "vnc_too_many", "vnc_closed",
 ] as const;
 export type ErrorCode = (typeof errorCodes)[number];
 
@@ -438,6 +445,210 @@ export const minecraft = {
   /** Command names from the server's `help` (plugins included); `refresh` reads them again. */
   completions: (serverId: string, refresh: boolean) => call<string[]>("mc_completions", { serverId, refresh }),
 };
+
+/**
+ * Remote desktops over VNC (docs/PLAN-1.1.md §6, ADR 0011). `mode: "ssh"`
+ * reaches `vnc_host:vnc_port` through the host's SSH connection (the VNC
+ * port is never exposed); `"direct"` connects over TCP. Rust authenticates
+ * with the server: the password never reaches the interface.
+ */
+export const vnc = {
+  list: () => call<VncDesktopView[]>("vnc_list"),
+  /** `input.password`: `null` keeps the current one, `""` removes it (max 8 characters). */
+  save: (id: string | null, input: VncDesktopInput) => call<VncDesktopView>("vnc_save", { id, input }),
+  remove: (id: string) => call<void>("vnc_delete", { id }),
+  mosaics: () => call<VncMosaic[]>("vnc_mosaic_list"),
+  /** `columns = 0`: automatic grid. At most 16 desktops; order = `desktops`. */
+  saveMosaic: (id: string | null, input: VncMosaicInput) => call<VncMosaic>("vnc_mosaic_save", { id, input }),
+  removeMosaic: (id: string) => call<void>("vnc_mosaic_delete", { id }),
+  /**
+   * Connects to a desktop and returns a channel for noVNC:
+   * `new RFB(target, await vnc.connect(id))`. Connection and authentication
+   * errors (`vnc_auth`, `vnc_timeout`…) reject here, before noVNC starts.
+   * Always call `channel.close()` when the view goes away.
+   */
+  connect: (desktopId: string) => VncChannel.open(desktopId),
+  /** Closes every session (leaving the module). */
+  closeAll: () => call<void>("vnc_close_all"),
+  /** Asks where to save the PNG (native dialog); `null` when cancelled. */
+  saveScreenshot: (name: string, png: Uint8Array) =>
+    call<string | null>("vnc_save_screenshot", { name, png: Array.from(png) }),
+};
+
+/**
+ * The WebSocket-like object noVNC accepts instead of a URL (`send`,
+ * `close`, `binaryType`, `onopen`, `onmessage`, `onclose`, `onerror`,
+ * `protocol`, `readyState`), carried over Tauri IPC.
+ */
+/** Largest `vnc_send` payload the backend accepts. */
+const VNC_MAX_MESSAGE = 256 * 1024;
+/** Bytes waiting to be sent before the session is given up (server not reading). */
+const VNC_MAX_OUTBOX = 4 * 1024 * 1024;
+
+export class VncChannel {
+  binaryType = "arraybuffer";
+  protocol = "";
+  readyState: "connecting" | "open" | "closing" | "closed" = "connecting";
+  onopen: ((e: Event) => void) | null = null;
+  onmessage: ((e: MessageEvent) => void) | null = null;
+  onclose: ((e: CloseEvent) => void) | null = null;
+  onerror: ((e: Event) => void) | null = null;
+  /** Why the session ended, when it ended with an error. */
+  closeCode: string | null = null;
+  closeMessage: string | null = null;
+
+  private sessionId = "";
+  private seq = 0;
+  private early: ArrayBuffer[] = [];
+  private unlisten: UnlistenFn | null = null;
+  /** Closes heard before `vnc_open` returned the session id. */
+  private closedBeforeId = new Map<string, VncClosed>();
+  /** Outgoing bytes not yet handed to Rust; one `vnc_send` in flight at a time. */
+  private outbox: Uint8Array[] = [];
+  private outboxBytes = 0;
+  private consumed = 0;
+  private ackTimer: ReturnType<typeof setTimeout> | null = null;
+  private sending = false;
+
+  private constructor() {}
+
+  static async open(desktopId: string): Promise<VncChannel> {
+    const ch = new VncChannel();
+    const data = new Channel<ArrayBuffer>();
+    data.onmessage = (msg) => ch.receive(msg);
+    ch.unlisten = await listen<VncClosed>("vnc://closed", (e) => {
+      if (!ch.sessionId) ch.closedBeforeId.set(e.payload.session_id, e.payload);
+      else if (e.payload.session_id === ch.sessionId) ch.ended(e.payload.code, e.payload.message);
+    });
+    try {
+      ch.sessionId = await call<string>("vnc_open", { desktopId, onData: data });
+    } catch (e) {
+      ch.unlisten?.();
+      throw e;
+    }
+    // The session may have ended before its id reached us.
+    const early = ch.closedBeforeId.get(ch.sessionId);
+    ch.closedBeforeId.clear();
+    if (early) {
+      ch.ended(early.code ?? "vnc_closed", early.message ?? "the session ended while opening");
+      throw Object.assign(new Error(ch.closeMessage ?? "closed"), { code: ch.closeCode });
+    }
+    // noVNC attaches its handlers after construction: open on the next tick.
+    setTimeout(() => {
+      if (ch.readyState !== "connecting") return;
+      ch.readyState = "open";
+      ch.onopen?.(new Event("open"));
+      for (const b of ch.early.splice(0)) ch.deliver(b);
+    }, 0);
+    return ch;
+  }
+
+  private receive(buf: ArrayBuffer) {
+    if (this.readyState === "connecting") this.early.push(buf);
+    else if (this.readyState === "open") this.deliver(buf);
+  }
+
+  private deliver(buf: ArrayBuffer) {
+    this.onmessage?.(new MessageEvent("message", { data: buf }));
+    // Flow control: tell Rust what was consumed (batched, ~every 1 MiB or
+    // on the next tick), so it keeps reading from the server.
+    this.consumed += buf.byteLength;
+    if (this.consumed >= 1024 * 1024) this.ack();
+    else if (!this.ackTimer) this.ackTimer = setTimeout(() => this.ack(), 0);
+  }
+
+  private ack() {
+    if (this.ackTimer) clearTimeout(this.ackTimer);
+    this.ackTimer = null;
+    const bytes = this.consumed;
+    this.consumed = 0;
+    if (bytes && this.readyState === "open") {
+      call<void>("vnc_ack", { sessionId: this.sessionId, bytes }).catch(() => {});
+    }
+  }
+
+  send(data: ArrayBuffer | Uint8Array) {
+    if (this.readyState !== "open") return;
+    // Copied: noVNC reuses its send buffer.
+    const bytes = new Uint8Array(data instanceof Uint8Array ? data : new Uint8Array(data));
+    // A server that stopped reading: past the cap the session ends instead
+    // of growing memory without bound.
+    if (this.outboxBytes + bytes.length > VNC_MAX_OUTBOX) {
+      this.outbox = [];
+      this.outboxBytes = 0;
+      call<void>("vnc_close", { sessionId: this.sessionId }).catch(() => {});
+      this.ended("vnc_closed", "the VNC server stopped reading");
+      return;
+    }
+    this.outbox.push(bytes);
+    this.outboxBytes += bytes.length;
+    void this.flush();
+  }
+
+  /** Sends queued bytes one IPC call at a time, merged up to 256 KiB, so the
+   *  backend's bounded queue really bounds memory (backpressure). */
+  private async flush() {
+    if (this.sending) return;
+    this.sending = true;
+    try {
+      while (this.outbox.length && this.readyState === "open") {
+        const parts: Uint8Array[] = [];
+        let size = 0;
+        while (this.outbox.length && size + this.outbox[0].length <= VNC_MAX_MESSAGE) {
+          const p = this.outbox.shift()!;
+          parts.push(p);
+          size += p.length;
+          this.outboxBytes -= p.length;
+        }
+        if (!parts.length) {
+          // A single message larger than the limit: send it in pieces.
+          const big = this.outbox.shift()!;
+          this.outboxBytes -= big.length;
+          const pieces: Uint8Array[] = [];
+          for (let i = 0; i < big.length; i += VNC_MAX_MESSAGE) pieces.push(big.subarray(i, i + VNC_MAX_MESSAGE));
+          this.outbox.unshift(...pieces);
+          this.outboxBytes += big.length;
+          continue;
+        }
+        const merged = new Uint8Array(size);
+        let at = 0;
+        for (const p of parts) { merged.set(p, at); at += p.length; }
+        const seq = this.seq++;
+        try {
+          await call<void>("vnc_send", { sessionId: this.sessionId, seq, data: Array.from(merged) });
+        } catch (e) {
+          // The sequence now has a gap the backend can never fill: end the
+          // session visibly (closing it in Rust too) instead of stalling.
+          this.outbox = [];
+          this.outboxBytes = 0;
+          call<void>("vnc_close", { sessionId: this.sessionId }).catch(() => {});
+          const err = e as { code?: string; message?: string };
+          this.ended(err.code ?? "vnc_closed", err.message ?? "could not send to the VNC session");
+        }
+      }
+    } finally {
+      this.sending = false;
+    }
+  }
+
+  close() {
+    if (this.readyState === "closed" || this.readyState === "closing") return;
+    this.readyState = "closing";
+    call<void>("vnc_close", { sessionId: this.sessionId }).catch(() => {});
+    this.ended(null, null);
+  }
+
+  private ended(code: string | null, message: string | null) {
+    if (this.readyState === "closed") return;
+    this.readyState = "closed";
+    this.closeCode = code;
+    this.closeMessage = message;
+    this.unlisten?.();
+    this.unlisten = null;
+    if (code) this.onerror?.(new Event("error"));
+    this.onclose?.(new CloseEvent("close", { code: code ? 1006 : 1000, reason: message ?? "", wasClean: !code }));
+  }
+}
 
 export const sftp = {
   home: (endpointId: EndpointId) => call<string>("sftp_home", { endpointId }),

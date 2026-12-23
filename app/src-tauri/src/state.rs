@@ -126,6 +126,8 @@ pub struct AppState {
     pub unsaved: std::sync::atomic::AtomicBool,
     /// Running log streams (abort handles).
     pub log_streams: Mutex<HashMap<String, crate::commands::server::RunningStream>>,
+    /// Open VNC sessions.
+    pub vnc_sessions: Mutex<HashMap<String, crate::commands::vnc::VncSession>>,
 }
 
 impl AppState {
@@ -161,6 +163,7 @@ impl AppState {
             sudo_passwords: Mutex::default(),
             sudo_modes: Mutex::default(),
             log_streams: Mutex::default(),
+            vnc_sessions: Mutex::default(),
             unsaved: std::sync::atomic::AtomicBool::new(false),
         }
     }
@@ -218,6 +221,7 @@ impl AppState {
         self.picked_keys.lock().await.clear();
         self.sudo_passwords.lock().await.clear();
         crate::commands::server::stop_all_streams(self).await;
+        crate::commands::vnc::close_all(self).await;
         // A decrypted backup holds its data key: drop it with the vault.
         // Same order as `backup_unlock`: file first, then the decrypted copy.
         let mut file = self.backup_file.lock().await;

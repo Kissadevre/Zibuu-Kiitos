@@ -17,6 +17,7 @@ import type {
   VaultStatus,
 } from "../api";
 export type Module =
+  | "desktops"
   | "minecraft"
   | "system"
   | "docker"
@@ -40,7 +41,8 @@ export interface Pane {
 }
 export interface WorkspaceTab {
   id: string;
-  kind: Module | "terminal" | "detail" | "editor";
+  kind: Module | "terminal" | "detail" | "editor" | "vnc-desktop" | "vnc-mosaic";
+  vncId?: string;
   endpointId?: string;
   path?: string;
   dirty?: boolean;
@@ -199,6 +201,7 @@ export const useWorkspace = defineStore("workspace", () => {
   function activate(id: string) {
     activeId.value = id;
     const tab = tabs.value.find((t) => t.id === id);
+    if (tab?.kind === 'vnc-desktop' || tab?.kind === 'vnc-mosaic') { module.value = 'desktops'; return; }
     if (tab && tab.kind !== "terminal" && tab.kind !== "detail" && tab.kind !== "editor")
       module.value = tab.kind;
   }
@@ -237,6 +240,11 @@ export const useWorkspace = defineStore("workspace", () => {
     const id = uiId(), title = i18n.global.t("docker.shellTitle", { name: container });
     tabs.value.push({ id, kind: "terminal", title, panes: [{ id: uiId(), hostId, title, docker: { hostId, container, sudo } }], direction: "vertical", broadcast: false, included: [] });
     activeId.value = id;
+  }
+  function openVnc(vncId: string, title: string, mosaic = false) {
+    const kind = mosaic ? 'vnc-mosaic' : 'vnc-desktop', id = `${kind}-${vncId}`;
+    if (!tabs.value.some(tab => tab.id === id)) tabs.value.push({ id, kind, title, vncId });
+    module.value = 'desktops'; activeId.value = id;
   }
   function openEditor(endpointId: string, path: string) {
     let tab = tabs.value.find(tab => tab.kind === "editor" && tab.endpointId === endpointId && tab.path === path);
@@ -369,6 +377,7 @@ export const useWorkspace = defineStore("workspace", () => {
     connect,
     closeTab,
     openEditor,
+    openVnc,
     openDocker,
     pendingCloseId,
     reorder,

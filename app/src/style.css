@@ -2203,3 +2203,81 @@ progress::-moz-progress-bar { background:var(--primary); }
   .minecraft-log .log-toolbar label { order:1; flex:1 1 100%; }
   .minecraft-log .editor-status { flex-wrap:wrap; gap:4px 8px; }
 }
+
+/* Remote desktops share the workspace, with an explicit input focus state. */
+.vnc-form { display:grid; gap:16px; }
+.vnc-form-pair { display:grid; grid-template-columns:minmax(0,1fr) 120px; gap:12px; }
+.vnc-settings { border:1px solid var(--border); border-radius:var(--radius-control); padding:12px; display:grid; grid-template-columns:1fr 1fr; gap:16px; min-width:0; }
+.vnc-settings legend { color:var(--muted); padding:0 6px; }
+.vnc-settings output { float:right; font-family:var(--font-mono); color:var(--ink); }
+.vnc-settings input[type=range] { width:100%; padding:0; accent-color:var(--link); }
+.vnc-sections { display:flex; gap:8px; margin:0 0 24px; border-bottom:1px solid var(--border); }
+.vnc-sections button { display:flex; align-items:center; gap:8px; background:none; border:0; border-bottom:2px solid transparent; color:var(--muted); padding:12px; cursor:pointer; }
+.vnc-sections button.selected { border-bottom-color:var(--link); color:var(--link); }
+.vnc-sections span { background:var(--surface-hover); color:var(--ink); padding:0 6px; border-radius:4px; }
+.vnc-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr)); gap:16px; }
+.vnc-card { min-width:0; padding:20px; display:flex; flex-direction:column; align-items:start; }
+.vnc-card-icon { border:1px solid var(--border); background:var(--selected); color:var(--link); padding:12px; border-radius:12px; margin-bottom:16px; }
+.vnc-card h2 { font-size:16px; margin:0 0 8px; overflow-wrap:anywhere; }
+.vnc-card p { margin:0 0 8px; color:var(--muted); font-size:13px; }
+.vnc-connection { display:flex; align-items:center; gap:6px; }
+.vnc-card .vnc-address { color:var(--ink); }
+.vnc-card small { color:var(--muted); }
+.vnc-card footer { display:flex; flex-wrap:wrap; gap:8px; padding-top:20px; margin-top:auto; }
+.vnc-card footer .p-button:first-child { margin-right:auto; }
+.vnc-mosaic-preview { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin-bottom:16px; width:100%; height:128px; }
+.vnc-mosaic-preview span { display:grid; place-items:center; background:var(--selected); color:var(--link); border:1px solid var(--border); border-radius:6px; }
+.vnc-license { margin-top:24px; color:var(--muted); font-size:12px; }
+.vnc-order { display:grid; gap:8px; list-style-position:inside; padding:0; }
+.vnc-order li { display:flex; align-items:center; gap:6px; border:1px solid var(--border); border-radius:8px; padding:8px; }
+.vnc-order li span { margin-right:auto; overflow-wrap:anywhere; min-width:0; }
+.vnc-session-view { height:100%; display:flex; flex-direction:column; gap:12px; padding:16px; min-width:0; overflow:auto; }
+.vnc-single-edit { display:flex; justify-content:flex-end; }
+.vnc-screen { display:flex; flex-direction:column; min-width:0; min-height:0; flex:1; border:1px solid var(--border); border-radius:12px; overflow:hidden; background:var(--surface); }
+.vnc-screen-header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px; flex-wrap:wrap; }
+.vnc-screen-title { min-width:0; display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.vnc-screen-title strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; font-size:14px; }
+.vnc-status { display:inline-flex; align-items:center; gap:5px; padding:3px 6px; font-size:11px; border:1px solid var(--border); border-radius:6px; color:var(--muted); }
+.vnc-status.connected { color:var(--success); }
+.vnc-status.disconnected { color:var(--danger); }
+.vnc-screen-actions { display:flex; align-items:center; gap:8px; margin-left:auto; }
+.vnc-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:0 12px 12px; }
+.vnc-keys { display:flex; align-items:center; gap:8px; }
+.vnc-keys select { max-width:180px; }
+.vnc-canvas { flex:1; min-height:180px; overflow:hidden; background:var(--terminal-bg); position:relative; }
+.vnc-canvas:focus-within { outline:2px solid var(--primary); outline-offset:-2px; }
+.vnc-canvas canvas { outline:none; }
+.vnc-focus-hint { font-size:12px; color:var(--muted); padding:8px 12px; margin:0; }
+.vnc-error { padding:12px; background:var(--danger-bg); color:var(--ink); font-size:13px; }
+.vnc-error p { margin:0 0 8px; }
+.vnc-mosaic-header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.vnc-mosaic-header h1 { display:flex; align-items:center; gap:8px; font-size:20px; margin:0; }
+.vnc-mosaic-header p { color:var(--muted); margin:4px 0 0; font-size:13px; }
+.vnc-live-grid { display:grid; gap:12px; min-height:0; align-content:start; }
+.vnc-tile { flex:none; border:2px solid var(--border); }
+.vnc-tile .vnc-screen-header { padding:8px; }
+.vnc-tile .vnc-screen-title { gap:4px; }
+.vnc-tile .vnc-canvas { aspect-ratio:8/5; min-height:0; flex:none; cursor:pointer; }
+.vnc-tile-footer { padding:8px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; font-size:11px; color:var(--muted); }
+.vnc-tile-footer .p-button { font-size:11px; padding:6px 8px; }
+.vnc-controlled { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-bg); }
+.vnc-controlled .vnc-tile-footer { color:var(--accent-ink); background:var(--accent-bg); }
+@media(max-width:960px) {
+  .vnc-cards { grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr)); }
+  .vnc-session-view { padding:12px; }
+  .vnc-live-grid { gap:8px; }
+  .vnc-mosaic-header { align-items:start; }
+}
+/* The growing module rail must stay inside its grid row at shorter heights. */
+.module-rail { min-height:0; overflow-y:auto; gap:6px; }
+.module-rail > button { flex-shrink:0; min-height:60px; padding:9px 1px 8px; }
+.vnc-live-grid { flex:1; grid-auto-rows:minmax(220px,1fr); }
+.vnc-tile .vnc-canvas { aspect-ratio:auto; flex:1; min-height:60px; }
+.vnc-tile .vnc-screen-header, .vnc-tile-footer, .vnc-focus-hint { flex-shrink:0; }
+.vnc-status.connected { color:var(--vnc-success-ink); }
+
+.vnc-canvas-wrap { position:relative; display:flex; flex:1; min-height:0; }
+.vnc-open-overlay { position:absolute; inset:0; background:transparent; border:0; cursor:pointer; }
+.vnc-open-overlay:focus-visible { outline:2px solid var(--primary); outline-offset:-3px; }
+.vnc-tile .vnc-canvas-wrap { min-height:60px; }
+.vnc-tile-footer .p-button { max-width:100%; white-space:normal; }

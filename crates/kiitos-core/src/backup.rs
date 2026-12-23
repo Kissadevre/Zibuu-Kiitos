@@ -58,6 +58,9 @@ pub const BACKUP_TABLES: &[&str] = &[
     "automation_step",
     "log_favorite",
     "minecraft_server",
+    "vnc_desktop",
+    "vnc_mosaic",
+    "vnc_mosaic_item",
 ];
 
 /// Tables left out: vault metadata (rewrapped on restore) and history.
@@ -82,6 +85,7 @@ const SECRET_REFS: &[(&str, &str)] = &[
     ("host", "password_secret_id"),
     ("host", "sudo_secret_id"),
     ("minecraft_server", "password_secret_id"),
+    ("vnc_desktop", "password_secret_id"),
     ("notification_channel", "secret_id"),
     ("monitor", "secret_id"),
     ("zabbix_server", "token_secret_id"),
@@ -591,6 +595,7 @@ const OWNERS: &[(&str, &str, &str)] = &[
     ("zabbix_link", "host_id", "host"),
     ("host_tag", "host_id", "host"),
     ("log_favorite", "host_id", "host"),
+    ("vnc_mosaic_item", "mosaic_id", "vnc_mosaic"),
 ];
 
 /// `id, kind, nonce, ciphertext, created_at, updated_at` of a secret row.

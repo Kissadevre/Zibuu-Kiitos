@@ -2824,6 +2824,7 @@ dependencies = [
  "kiitos-ssh",
  "kiitos-term-local",
  "kiitos-vault",
+ "kiitos-vnc",
  "kiitos-zabbix",
  "russh-sftp",
  "serde",
@@ -2976,6 +2977,16 @@ dependencies = [
  "secrecy",
  "serde",
  "thiserror 2.0.21",
+ "zeroize",
+]
+
+[[package]]
+name = "kiitos-vnc"
+version = "1.1.0-beta.5"
+dependencies = [
+ "des",
+ "thiserror 2.0.21",
+ "tokio",
  "zeroize",
 ]
 

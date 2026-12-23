@@ -21,6 +21,7 @@ toda la lógica y una WebView que muestra la interfaz en Vue 3.
 │ ├─ kiitos-monitor    motor de checks, historial, alertas             │
 │ ├─ kiitos-zabbix     cliente JSON-RPC de Zabbix                      │
 │ ├─ kiitos-rcon       cliente RCON (consola de Minecraft)             │
+│ ├─ kiitos-vnc        negociación y autenticación VNC (escritorios)   │
 │ ├─ kiitos-automation flujos, ejecución multi-host, cron              │
 │ └─ kiitos-portable   importar/exportar (JSON, ssh_config, CSV)       │
 │ SQLite (sqlx) en el directorio de datos del usuario                  │
@@ -44,6 +45,7 @@ Zibuu-Kiitos/
 │   ├── kiitos-monitor/
 │   ├── kiitos-zabbix/
 │   ├── kiitos-rcon/
+│   ├── kiitos-vnc/
 │   ├── kiitos-automation/
 │   └── kiitos-portable/
 ├── app/

@@ -31,3 +31,8 @@ corresponda y se borran de aquí.
 - Respaldar offline la llave de firma del updater
   (`~/.config/kiitos-release/updater.key`); ya está como secret
   `TAURI_SIGNING_PRIVATE_KEY` en GitHub.
+
+## Escritorios (VNC)
+
+- **Otros tipos de autenticación:** VeNCrypt (TLS), Apple Remote Desktop y
+  Tight quedan para más adelante ([ADR 0011](adr/0011-vnc.md)).

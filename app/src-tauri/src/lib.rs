@@ -61,6 +61,19 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_autostart::Builder::new().build())
+        // A (re)load of the interface drops every channel it held: close the
+        // VNC sessions and log streams that fed it, so none stays orphaned.
+        .on_page_load(|webview, payload| {
+            if payload.event() == tauri::webview::PageLoadEvent::Started
+                && let Some(state) = webview.try_state::<Arc<AppState>>()
+            {
+                let state = state.inner().clone();
+                tauri::async_runtime::spawn(async move {
+                    commands::vnc::close_all(&state).await;
+                    commands::server::stop_all_streams(&state).await;
+                });
+            }
+        })
         .setup(|app| {
             let db_path = paths::database();
             if let Some(dir) = db_path.parent() {
@@ -138,6 +151,18 @@ pub fn run() {
             commands::minecraft::mc_history,
             commands::minecraft::mc_history_clear,
             commands::minecraft::mc_completions,
+            commands::vnc::vnc_list,
+            commands::vnc::vnc_save,
+            commands::vnc::vnc_delete,
+            commands::vnc::vnc_mosaic_list,
+            commands::vnc::vnc_mosaic_save,
+            commands::vnc::vnc_mosaic_delete,
+            commands::vnc::vnc_open,
+            commands::vnc::vnc_send,
+            commands::vnc::vnc_ack,
+            commands::vnc::vnc_close,
+            commands::vnc::vnc_close_all,
+            commands::vnc::vnc_save_screenshot,
             commands::system::system_units,
             commands::system::system_unit_status,
             commands::system::system_unit_action,

@@ -480,7 +480,8 @@ impl Db {
                     "{SUB}, gone(id) AS (SELECT id FROM host WHERE group_id IN (SELECT id FROM sub))
                      SELECT password_secret_id FROM host WHERE id IN gone AND password_secret_id IS NOT NULL
                      UNION SELECT sudo_secret_id FROM host WHERE id IN gone AND sudo_secret_id IS NOT NULL
-                     UNION SELECT password_secret_id FROM minecraft_server WHERE host_id IN gone AND password_secret_id IS NOT NULL"
+                     UNION SELECT password_secret_id FROM minecraft_server WHERE host_id IN gone AND password_secret_id IS NOT NULL
+                     UNION SELECT password_secret_id FROM vnc_desktop WHERE host_id IN gone AND password_secret_id IS NOT NULL"
                 )))
                 .bind(id)
                 .fetch_all(&mut *tx)
@@ -867,7 +868,8 @@ impl Db {
         let secrets: Vec<(String,)> = sqlx::query_as(
             "SELECT password_secret_id FROM host WHERE id = ?1 AND password_secret_id IS NOT NULL
              UNION SELECT sudo_secret_id FROM host WHERE id = ?1 AND sudo_secret_id IS NOT NULL
-             UNION SELECT password_secret_id FROM minecraft_server WHERE host_id = ?1 AND password_secret_id IS NOT NULL",
+             UNION SELECT password_secret_id FROM minecraft_server WHERE host_id = ?1 AND password_secret_id IS NOT NULL
+             UNION SELECT password_secret_id FROM vnc_desktop WHERE host_id = ?1 AND password_secret_id IS NOT NULL",
         )
         .bind(id)
         .fetch_all(&mut *tx)

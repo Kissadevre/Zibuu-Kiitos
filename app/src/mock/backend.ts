@@ -1,3 +1,4 @@
+import { createVncMock } from "./vnc";
 import { createMinecraftMock } from "./minecraft";
 import { createSystemMock } from "./system";
 import { createDockerMock } from "./docker";
@@ -287,6 +288,7 @@ export async function installMock() {
       vault.unlocked = false;
       editorMock.reset();
       dockerMock.reset();
+      vncMock.reset();
       void emit("vault://locked");
     }
   }, 1000);
@@ -326,6 +328,7 @@ export async function installMock() {
   const editorMock = createEditorMock(hosts);
   const dockerMock = createDockerMock(editorMock.checkSudo, editorMock.addAudit);
   const minecraftMock = createMinecraftMock(editorMock.addAudit);
+  const vncMock = createVncMock();
   const systemMock = createSystemMock(editorMock.checkSudo, editorMock.addAudit);
   const operations=createOperationsMock({hosts,groups,unlocked:()=>vault.unlocked,prompt});
   mockIPC(
@@ -343,6 +346,7 @@ export async function installMock() {
           "app_set_unsaved",
           "app_quit",
           "log_stream_stop_all",
+          "vnc_close", "vnc_close_all",
           "settings_get",
           "prompt_answer",
           "backup_pick", "backup_unlock", "backup_restore", "backup_cancel",
@@ -351,6 +355,7 @@ export async function installMock() {
         fail("locked");
       if (backup.handles(cmd)) return backup.call(cmd, a);
       if(cmd === "key_forget_file"){pickedTokens.delete(arg<string>("token"));return}
+      if(vncMock.handles(cmd)) return vncMock.call(cmd,a);
       if(minecraftMock.handles(cmd)) return minecraftMock.call(cmd,a);
       if(systemMock.handles(cmd)) return systemMock.call(cmd,a);
       if(dockerMock.handles(cmd,a)) return dockerMock.call(cmd,a);
@@ -380,6 +385,7 @@ export async function installMock() {
         case "vault_lock":
           editorMock.reset();
           dockerMock.reset();
+          vncMock.reset();
           vault.unlocked = false;
           for (const resolve of pending.values())
             resolve({ kind: "secret", value: null, remember: false });

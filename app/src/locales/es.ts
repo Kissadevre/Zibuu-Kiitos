@@ -1,9 +1,11 @@
+import { vncEs } from "./vnc-es";
 import { minecraftEs, minecraftErrorsEs } from "./minecraft-es";
 import { systemEs, systemErrorsEs } from "./system-es";
 import { dockerEs, dockerErrorsEs } from "./docker-es";
 import { editorEs, serverErrorsEs } from "./editor-es";
 import { operationsEs } from "./operations-es";
 export const es = {
+  vnc: vncEs,
   minecraft: minecraftEs,
   system: systemEs,
   docker: dockerEs,
@@ -61,6 +63,7 @@ export const es = {
   },
   modules: {
     minecraft: "Minecraft",
+    desktops: "Escritorios",
     system: "Sistema",
     docker: "Docker",
     hosts: "Hosts",
@@ -462,6 +465,7 @@ export const es = {
     },
   },
   errors: {
+    ...vncEs.errors,
     ...minecraftErrorsEs,
     ...serverErrorsEs,
     ...dockerErrorsEs,

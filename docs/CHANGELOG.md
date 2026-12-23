@@ -2,6 +2,13 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## Sin versión (2026-12-23)
+
+- Escritorios remotos por VNC, con túnel SSH o conexión directa y
+  contraseña en la bóveda: control con teclado y ratón, teclas especiales,
+  portapapeles y capturas. Mosaicos guardados para ver varios escritorios
+  en vivo a la vez ([escritorios](modulos/escritorios.md)).
+
 ## 26W52H-1.1.0-beta.5 (2026-12-22)
 
 - Consola de Minecraft por RCON: servidores con túnel SSH o conexión directa,

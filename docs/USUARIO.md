@@ -110,6 +110,15 @@ comandos, autocompleta también los de tus plugins, enseña jugadores y TPS, y
 sigue `latest.log` en vivo. La contraseña RCON se guarda en la bóveda.
 Detalles en [minecraft](modulos/minecraft.md).
 
+## Escritorios
+
+El módulo Escritorios muestra y controla escritorios remotos por VNC. Lo
+recomendado es el túnel SSH: el puerto VNC no se abre a la red y el tráfico
+va cifrado. En la vista de un escritorio tienes teclas especiales como
+Ctrl+Alt+Supr, portapapeles compartido y capturas. Los mosaicos muestran
+varios escritorios en vivo a la vez; un clic abre uno en grande para
+controlarlo. Detalles en [escritorios](modulos/escritorios.md).
+
 ## Monitoreo
 
 Checks de ping, TCP, HTTP(S), DNS, certificados TLS, comandos SSH, UDP, SNMP

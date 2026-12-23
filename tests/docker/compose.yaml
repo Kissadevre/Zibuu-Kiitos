@@ -8,6 +8,11 @@ services:
       - "127.0.0.1::22"
   target:
     build: ./ssh
+  vnc:
+    build: ./vnc
+    ports:
+      - "127.0.0.1::5901"
+      - "127.0.0.1::5902"
   mariadb:
     image: mariadb:11.4
     environment:

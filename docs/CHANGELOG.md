@@ -2,6 +2,33 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## 26W52J-1.1.0 (2026-12-23)
+
+Reúne las betas 1.0.1-beta.1 y 1.1.0-beta.1 a beta.6:
+
+- Respaldo cifrado de la bóveda (`.kiitosbak`): crear, restaurar
+  reemplazando o combinando ([respaldo](modulos/respaldo.md)).
+- Editor de archivos remotos: detección de cambios externos, copia `.bak`,
+  sudo y validación ([editor](modulos/editor.md)).
+- Acciones en servidores: sudo con contraseña en la bóveda, registro de
+  acciones y logs en vivo ([acciones](modulos/acciones-servidor.md)).
+- Panel de Docker: proyectos de Compose, CPU y RAM, iniciar, detener,
+  reiniciar, `pull` + `up -d`, logs y shell ([docker](modulos/docker.md)).
+- Módulo Sistema: servicios de systemd y logs de journal, archivos y Docker
+  ([sistema](modulos/sistema.md)).
+- Consola de Minecraft por RCON: túnel SSH o directa, historial,
+  autocompletado, jugadores y TPS, y `latest.log` ([minecraft](modulos/minecraft.md)).
+- Escritorios remotos por VNC y mosaicos con varios escritorios en vivo
+  ([escritorios](modulos/escritorios.md)).
+- Arreglos:
+  - La terminal vacía y las gráficas que no cargaban en la app instalada.
+  - Mensajes claros de Zabbix cuando el servidor web bloquea la API.
+  - El llavero del sistema ya no puede congelar la app.
+  - Permisos 0700/0600 en la carpeta de datos.
+  - Borrar un grupo con sus hosts ya no deja contraseñas en la bóveda.
+
+Límites conocidos en [PENDIENTES](PENDIENTES.md).
+
 ## 26W52I-1.1.0-beta.6 (2026-12-23)
 
 - Escritorios remotos por VNC, con túnel SSH o conexión directa y

@@ -2,8 +2,14 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
-## Sin versión (2026-12-23)
+## 26W52K-1.2.0-beta.1 (2026-12-23)
 
+- Interfaz (rediseño 1.2.0, entrega 1): los botones recuperan su tamaño (36 px,
+  texto de 13 px), la X de los diálogos deja de parecer la acción principal, el
+  pie de los diálogos recupera su espacio y los avisos salen abajo a la
+  izquierda, sin tapar «Guardar». Ver [UI](UI.md).
+- Arreglo: los botones que están trabajando muestran un indicador y ya no
+  aceptan una segunda pulsación.
 - CI: los avisos «sin mantenimiento» de zvariant, zvariant_derive,
   zbus_names y chrono quedan aceptados hasta el 2027-01-22 en
   `osv-scanner.toml` (decisión del responsable; sin vulnerabilidad ni

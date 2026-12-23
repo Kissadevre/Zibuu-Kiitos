@@ -29,7 +29,7 @@ tauri-plugin-opener = "2.7.3"
 tauri-plugin-updater = "2.14.1"
 tauri-plugin-process = "2.4.0"
 tauri-plugin-autostart = "2.7.0"
-tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "sync", "time", "fs"] }
+tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "net"] }
 tracing = "0.1.45"
 tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 tracing-appender = "0.2.6"
@@ -45,6 +45,7 @@ kiitos-term-local = { path = "../../crates/kiitos-term-local" }
 kiitos-portable = { path = "../../crates/kiitos-portable" }
 ts-rs = "12.0.1"
 keyring = "4.2.0"
+kiitos-rcon = { path = "../../crates/kiitos-rcon" }
 kiitos-sftp = { path = "../../crates/kiitos-sftp" }
 kiitos-monitor = { path = "../../crates/kiitos-monitor" }
 kiitos-zabbix = { path = "../../crates/kiitos-zabbix" }

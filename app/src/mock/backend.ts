@@ -1,3 +1,4 @@
+import { createMinecraftMock } from "./minecraft";
 import { createSystemMock } from "./system";
 import { createDockerMock } from "./docker";
 import { createEditorMock } from "./editor";
@@ -324,6 +325,7 @@ export async function installMock() {
   }
   const editorMock = createEditorMock(hosts);
   const dockerMock = createDockerMock(editorMock.checkSudo, editorMock.addAudit);
+  const minecraftMock = createMinecraftMock(editorMock.addAudit);
   const systemMock = createSystemMock(editorMock.checkSudo, editorMock.addAudit);
   const operations=createOperationsMock({hosts,groups,unlocked:()=>vault.unlocked,prompt});
   mockIPC(
@@ -349,6 +351,7 @@ export async function installMock() {
         fail("locked");
       if (backup.handles(cmd)) return backup.call(cmd, a);
       if(cmd === "key_forget_file"){pickedTokens.delete(arg<string>("token"));return}
+      if(minecraftMock.handles(cmd)) return minecraftMock.call(cmd,a);
       if(systemMock.handles(cmd)) return systemMock.call(cmd,a);
       if(dockerMock.handles(cmd,a)) return dockerMock.call(cmd,a);
       if(editorMock.handles(cmd)) return editorMock.call(cmd,a);

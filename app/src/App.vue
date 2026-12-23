@@ -5,6 +5,7 @@ import { useRouter, useRoute } from "vue-router";
 import {
   Server,
   Container,
+  Gamepad2,
   SlidersHorizontal,
   FileCode,
   KeyRound,
@@ -37,6 +38,9 @@ import { useDocker } from "./stores/docker";
 const dockerState = useDocker();
 import { useSystem } from "./stores/system";
 const systemState = useSystem();
+import { useMinecraft } from "./stores/minecraft";
+const minecraftState = useMinecraft();
+const MinecraftView = defineAsyncComponent(() => import("./views/MinecraftView.vue"));
 const SystemView = defineAsyncComponent(() => import("./views/SystemView.vue"));
 const RemoteEditorView = defineAsyncComponent(() => import("./views/EditorView.vue"));
 const LogViewerStory = defineAsyncComponent(() => import("./views/LogViewerStory.vue"));
@@ -81,6 +85,7 @@ const rail = [
   { key: "sftp", icon: Folder },
   { key: "docker", icon: Container },
   { key: "system", icon: SlidersHorizontal },
+  { key: "minecraft", icon: Gamepad2 },
   { key: "monitoring", icon: Activity },
   { key: "zabbix", icon: null },
   { key: "automations", icon: Workflow },
@@ -208,6 +213,7 @@ watch(
       sudo.reset();
       dockerState.resetAccess();
       systemState.reset();
+      minecraftState.reset();
       editor.value = undefined;
       confirm.value = undefined;
       palette.value = false;
@@ -232,6 +238,7 @@ watch(
         "sftp",
         "docker",
         "system",
+        "minecraft",
         "monitoring",
         "zabbix",
         "automations",
@@ -257,7 +264,7 @@ onMounted(async () => {
   if (
     open.value &&
     typeof initial === "string" &&
-    ["keys", "settings", "tunnels", "portable", "identities", "known", "sftp", "docker", "system", "monitoring", "zabbix", "automations"].includes(
+    ["keys", "settings", "tunnels", "portable", "identities", "known", "sftp", "docker", "system", "minecraft", "monitoring", "zabbix", "automations"].includes(
       initial,
     )
   )
@@ -426,7 +433,7 @@ onBeforeUnmount(() => {
           <p>{{ t("app.protected") }}</p>
         </div>
 </template
-      ><template v-else-if="s.module === 'system'"><div class="sidebar-section-title">{{ t('system.host') }}</div><button v-for="host in s.hosts" :key="host.id" class="sidebar-item" :class="{ selected: systemState.hostId === host.id }" @click="systemState.hostId = host.id; go('system')"><Server :size="16" />{{ host.name }}</button><div class="sidebar-note"><SlidersHorizontal :size="25" /><p>{{ t('system.subtitle') }}</p></div></template><template v-else-if="s.module === 'docker'"><div class="sidebar-section-title">{{ t('docker.host') }}</div><button v-for="host in s.hosts" :key="host.id" class="sidebar-item" :class="{ selected: dockerState.hostId === host.id }" :disabled="dockerState.updating && dockerState.hostId !== host.id" :title="dockerState.updating && dockerState.hostId !== host.id ? t('docker.hostSwitchBlocked') : undefined" @click="dockerState.selectHost(host.id); go('docker')"><Server :size="16" />{{ host.name }}</button><div class="sidebar-note"><Container :size="25" /><p>{{ t('docker.subtitle') }}</p></div></template><template v-else-if="s.module === 'settings'"
+      ><template v-else-if="s.module === 'minecraft'"><button class="sidebar-item" :class="{ selected: !minecraftState.selectedId }" @click="minecraftState.selectedId = ''; go('minecraft')"><Gamepad2 :size="17" />{{ t('minecraft.servers') }}<span class="count">{{ minecraftState.servers.length }}</span></button><button v-for="server in minecraftState.servers" :key="server.id" class="sidebar-item" :class="{ selected: minecraftState.selectedId === server.id }" @click="minecraftState.selectedId = server.id; go('minecraft')"><Terminal :size="16" /><span>{{ server.name }}</span></button><div class="sidebar-note"><ShieldCheck :size="25" /><p>{{ t('minecraft.sshHint') }}</p></div></template><template v-else-if="s.module === 'system'"><div class="sidebar-section-title">{{ t('system.host') }}</div><button v-for="host in s.hosts" :key="host.id" class="sidebar-item" :class="{ selected: systemState.hostId === host.id }" @click="systemState.hostId = host.id; go('system')"><Server :size="16" />{{ host.name }}</button><div class="sidebar-note"><SlidersHorizontal :size="25" /><p>{{ t('system.subtitle') }}</p></div></template><template v-else-if="s.module === 'docker'"><div class="sidebar-section-title">{{ t('docker.host') }}</div><button v-for="host in s.hosts" :key="host.id" class="sidebar-item" :class="{ selected: dockerState.hostId === host.id }" :disabled="dockerState.updating && dockerState.hostId !== host.id" :title="dockerState.updating && dockerState.hostId !== host.id ? t('docker.hostSwitchBlocked') : undefined" @click="dockerState.selectHost(host.id); go('docker')"><Server :size="16" />{{ host.name }}</button><div class="sidebar-note"><Container :size="25" /><p>{{ t('docker.subtitle') }}</p></div></template><template v-else-if="s.module === 'settings'"
         >
 <button
           v-for="item in [
@@ -522,7 +529,7 @@ onBeforeUnmount(() => {
             <Terminal v-if="tab.kind === 'terminal'" :size="16" /><FileCode v-else-if="tab.kind === 'editor'" :size="16" /><KeyRound
               v-else-if="tab.kind === 'keys'"
               :size="16"
-            /><Container v-else-if="tab.kind === 'docker'" :size="16" /><Settings v-else-if="tab.kind === 'settings'" :size="16" /><Server
+            /><Gamepad2 v-else-if="tab.kind === 'minecraft'" :size="16" /><Container v-else-if="tab.kind === 'docker'" :size="16" /><Settings v-else-if="tab.kind === 'settings'" :size="16" /><Server
               v-else
               :size="16"
             /><span>{{ tab.title }}<span v-if="tab.dirty" class="dirty-dot" :aria-label="t('editor.unsaved')"> ●</span></span>
@@ -590,7 +597,7 @@ onBeforeUnmount(() => {
             v-else-if="s.activeTab?.kind === 'known'"
             kind="known"
             @remove="remove('known', $event)"
-          /><SystemView v-else-if="s.activeTab?.kind === 'system' && open" /><DockerView v-else-if="s.activeTab?.kind === 'docker' && open" /><SftpView v-else-if="s.activeTab?.kind === 'sftp' && open" /><MonitoringView v-else-if="s.activeTab?.kind === 'monitoring' && open" /><ZabbixView v-else-if="s.activeTab?.kind === 'zabbix' && open" /><AutomationsView v-else-if="s.activeTab?.kind === 'automations' && open" /><HostDetail
+          /><MinecraftView v-else-if="s.activeTab?.kind === 'minecraft' && open" /><SystemView v-else-if="s.activeTab?.kind === 'system' && open" /><DockerView v-else-if="s.activeTab?.kind === 'docker' && open" /><SftpView v-else-if="s.activeTab?.kind === 'sftp' && open" /><MonitoringView v-else-if="s.activeTab?.kind === 'monitoring' && open" /><ZabbixView v-else-if="s.activeTab?.kind === 'zabbix' && open" /><AutomationsView v-else-if="s.activeTab?.kind === 'automations' && open" /><HostDetail
             v-else-if="s.activeTab?.kind === 'detail' && activeHost"
             :host="activeHost"
             @edit="edit('host', $event)"

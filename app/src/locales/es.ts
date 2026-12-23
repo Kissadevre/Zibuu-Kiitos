@@ -1,8 +1,10 @@
+import { minecraftEs, minecraftErrorsEs } from "./minecraft-es";
 import { systemEs, systemErrorsEs } from "./system-es";
 import { dockerEs, dockerErrorsEs } from "./docker-es";
 import { editorEs, serverErrorsEs } from "./editor-es";
 import { operationsEs } from "./operations-es";
 export const es = {
+  minecraft: minecraftEs,
   system: systemEs,
   docker: dockerEs,
   ...operationsEs,
@@ -58,6 +60,7 @@ export const es = {
     unavailable: "No disponible",
   },
   modules: {
+    minecraft: "Minecraft",
     system: "Sistema",
     docker: "Docker",
     hosts: "Hosts",
@@ -459,6 +462,7 @@ export const es = {
     },
   },
   errors: {
+    ...minecraftErrorsEs,
     ...serverErrorsEs,
     ...dockerErrorsEs,
     ...systemErrorsEs,

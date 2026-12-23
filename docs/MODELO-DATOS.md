@@ -127,3 +127,10 @@ Migración `0003_log_favorites.sql`:
 | Tabla | Campos |
 |---|---|
 | `log_favorite` | `id`, `host_id`, `label`, `path` (absoluta), `sudo`, `created_at`; única por `(host_id, path)` |
+
+Migración `0004_minecraft.sql`:
+
+| Tabla | Campos |
+|---|---|
+| `minecraft_server` | `id`, `name`, `host_id` (borrado en cascada con el host), `mode` (`ssh`, `direct`), `rcon_host`, `rcon_port`, `password_secret_id`, `server_dir`, `log_path`, `log_sudo`, `completions` (JSON) |
+| `minecraft_history` | `id`, `server_id`, `command`, `ts` (500 por servidor; fuera del respaldo) |

@@ -2,6 +2,14 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## Sin versión (2026-12-23)
+
+- Consola de Minecraft por RCON: servidores con túnel SSH o conexión directa,
+  contraseña en la bóveda, historial, autocompletado con los comandos del
+  servidor, jugadores y TPS, y `latest.log` en vivo ([minecraft](modulos/minecraft.md)).
+- Borrar un grupo con sus hosts ya no deja en la bóveda las contraseñas de
+  esos hosts (SSH, sudo y RCON).
+
 ## 26W52G-1.1.0-beta.4 (2026-12-22)
 
 - Módulo Sistema: servicios de systemd (estado, iniciar, detener, reiniciar,

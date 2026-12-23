@@ -68,3 +68,18 @@
   --system-failed-bg: #f5b6c2;
   --system-failed-ink: #702d3d;
 }
+/* Minecraft's sixteen colours, adapted for readable text on each app surface. */
+:root {
+  --mc-0: #08143b; --mc-1: #243d9c; --mc-2: #23643d; --mc-3: #176585;
+  --mc-4: #a52335; --mc-5: #803888; --mc-6: #885000; --mc-7: #505b74;
+  --mc-8: #5b6584; --mc-9: #3859b8; --mc-a: #236b40; --mc-b: #176585;
+  --mc-c: #b02638; --mc-d: #94376c; --mc-e: #755900; --mc-f: #08143b;
+  --mc-good: #236b40;
+}
+:root.dark {
+  --mc-0: #a4aecb; --mc-1: #9aaeff; --mc-2: #70ce97; --mc-3: #6fc9d5;
+  --mc-4: #f58898; --mc-5: #cd9ce7; --mc-6: #ffc16e; --mc-7: #bcc5dd;
+  --mc-8: #a4aecb; --mc-9: #a5b8ff; --mc-a: #86e5ac; --mc-b: #74d8ff;
+  --mc-c: #ff99a9; --mc-d: #ffb5c8; --mc-e: #ffe6a7; --mc-f: #f7f9ff;
+  --mc-good: #86e5ac;
+}

@@ -2144,3 +2144,62 @@ progress::-moz-progress-bar { background:var(--primary); }
 @media (max-width: 1000px) { .system-view { padding: 20px; } .system-host-control, .system-host-control .field { width: 100%; } .system-source-fields .field { flex: 1 1 100%; } .system-filters > .field { flex: 1 1 160px; } .system-log-panel .log-toolbar { flex-wrap: wrap; } .system-log-panel .log-toolbar label { flex: 1 1 100%; } }
 .system-unit-list table { min-width: 720px; }
 .system-unit-name { white-space: nowrap; }
+.minecraft-view h1, .minecraft-server header, .minecraft-console-heading h2, .minecraft-status h3 { display:flex; align-items:center; gap:8px; }
+.minecraft-servers { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr)); gap:16px; }
+.minecraft-server { padding:20px; min-width:0; }
+.minecraft-server h2 { font-size:17px; overflow-wrap:anywhere; }
+.minecraft-server dl { display:grid; gap:12px; margin:20px 0; }
+.minecraft-server dt { color:var(--muted); font-size:12px; }
+.minecraft-server dd { margin:4px 0 0; display:flex; align-items:center; gap:6px; overflow-wrap:anywhere; }
+.minecraft-server footer { display:flex; gap:8px; flex-wrap:wrap; }
+.minecraft-form { display:grid; gap:16px; }
+.minecraft-form .callout { margin:0; }
+.minecraft-address { display:grid; grid-template-columns:minmax(0,1fr) 130px; gap:12px; }
+.minecraft-console-heading, .minecraft-console-tools { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.minecraft-console-heading .mono { overflow-wrap:anywhere; }
+.minecraft-console-heading h2 { margin:0 0 6px; }
+.minecraft-audit { font-size:13px; margin:16px 0; }
+.minecraft-workspace { display:grid; grid-template-columns:minmax(0,1fr) 270px; gap:16px; align-items:start; }
+.minecraft-rcon { border:1px solid var(--border); border-radius:var(--radius-card); min-width:0; overflow:hidden; background:var(--body); }
+.minecraft-console-tools { padding:12px; background:var(--surface); border-bottom:1px solid var(--border); }
+.minecraft-console-tools strong { margin-right:auto; }
+.minecraft-console-tools .p-button { font-size:12px; padding:6px 10px; }
+.minecraft-output { height:300px; padding:16px; overflow:auto; font:13px/1.65 var(--font-mono); overflow-wrap:anywhere; white-space:pre-wrap; }
+.minecraft-entry { margin-bottom:16px; }
+.minecraft-command { color:var(--link); margin-bottom:4px; }
+.minecraft-input { padding:12px; border-top:1px solid var(--border); display:flex; gap:8px; }
+.minecraft-input input { width:100%; font-family:var(--font-mono); }
+.minecraft-input-help { padding:0 12px 12px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; font-size:11px; color:var(--muted); }
+.minecraft-suggestions { display:flex; flex-wrap:wrap; gap:6px; padding:0 12px 12px; }
+.minecraft-suggestions button { padding:4px 8px; border:1px solid var(--border); border-radius:var(--radius-control); color:var(--link); background:var(--surface); font:12px var(--font-mono); }
+.minecraft-status { padding:16px; min-width:0; }
+.minecraft-status header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
+.minecraft-status h3 { margin:0 0 8px; font-size:14px; flex-wrap:wrap; }
+.minecraft-status p { font-size:12px; margin:8px 0 16px; }
+.minecraft-status header .p-button { font-size:12px; padding:6px 10px; }
+.minecraft-players { display:flex; flex-wrap:wrap; gap:6px; padding:0; list-style:none; margin:0 0 20px; }
+.minecraft-players li { padding:4px 8px; background:var(--surface-hover); border-radius:var(--radius-control); font-size:12px; }
+.minecraft-tps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:16px; }
+.minecraft-tps > div { display:flex; flex-direction:column; gap:4px; text-align:center; padding:8px 2px; border:1px solid var(--border); border-radius:var(--radius-control); }
+.minecraft-tps span, .minecraft-tps small { font-size:11px; }
+.minecraft-tps strong { font-size:18px; }
+.mc-tps-healthy { color:var(--mc-good); }.mc-tps-degraded { color:var(--warning); }.mc-tps-low { color:var(--danger); }
+.minecraft-mspt { overflow-wrap:anywhere; }
+.minecraft-log { grid-column:1 / -1; min-width:0; }
+.minecraft-log h3 { margin:0 0 6px; }.minecraft-log > p { font-size:12px; margin:0 0 12px; }
+.minecraft-log .log-viewer { height:320px; }
+.mc-color-0 { color:var(--mc-0); }.mc-color-1 { color:var(--mc-1); }.mc-color-2 { color:var(--mc-2); }.mc-color-3 { color:var(--mc-3); }.mc-color-4 { color:var(--mc-4); }.mc-color-5 { color:var(--mc-5); }.mc-color-6 { color:var(--mc-6); }.mc-color-7 { color:var(--mc-7); }.mc-color-8 { color:var(--mc-8); }.mc-color-9 { color:var(--mc-9); }.mc-color-a { color:var(--mc-a); }.mc-color-b { color:var(--mc-b); }.mc-color-c { color:var(--mc-c); }.mc-color-d { color:var(--mc-d); }.mc-color-e { color:var(--mc-e); }.mc-color-f { color:var(--mc-f); }
+.mc-bold { font-weight:700; }.mc-italic { font-style:italic; }.mc-underline { text-decoration:underline; }.mc-strike { text-decoration:line-through; }.mc-underline.mc-strike { text-decoration:underline line-through; }
+@media(max-width:1200px) { .minecraft-workspace { grid-template-columns:minmax(0,1fr); }.minecraft-status { display:grid; grid-template-columns:1fr 1fr; gap:12px 20px; }.minecraft-status header, .minecraft-status > p:first-of-type { grid-column:1 / -1; }.minecraft-tps { grid-column:1 / -1; }.minecraft-status > h3 { margin:0; }.minecraft-log .log-toolbar { flex-wrap:wrap; }.minecraft-log .log-toolbar label { flex:1 1 100%; } }
+@media(max-width:800px) { .minecraft-view { padding:16px; }.minecraft-view > .view-header { flex-wrap:wrap; }.minecraft-console-heading { align-items:flex-start; }.minecraft-status { display:block; }.minecraft-status h3 { margin-bottom:8px; }.minecraft-console-tools { gap:8px; }.minecraft-console-tools strong { width:100%; }.minecraft-input-help { display:block; }.minecraft-input-help > span { display:block; margin-top:4px; } }
+/* Keep the live file alongside RCON on a desktop; stack panels on narrower windows. */
+@media(min-width:1301px) {
+  .minecraft-workspace { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 230px; }
+  .minecraft-rcon { grid-column:1; grid-row:1; }
+  .minecraft-log { grid-column:2; grid-row:1; }
+  .minecraft-status { grid-column:3; grid-row:1; }
+  .minecraft-log .log-viewer { height:430px; }
+  .minecraft-log .log-toolbar { flex-wrap:wrap; }
+  .minecraft-log .log-toolbar label { order:1; flex:1 1 100%; }
+  .minecraft-log .editor-status { flex-wrap:wrap; gap:4px 8px; }
+}

@@ -16,6 +16,9 @@ import type { AgentKey } from "../bindings/AgentKey";
 import type { AppInfo } from "../bindings/AppInfo";
 import type { AppSettings } from "../bindings/AppSettings";
 import type { RestoreMode } from "../bindings/RestoreMode";
+import type { MinecraftServerView } from "../bindings/MinecraftServerView";
+import type { MinecraftServerInput } from "../bindings/MinecraftServerInput";
+import type { MinecraftStatus } from "../bindings/MinecraftStatus";
 import type { SystemUnit } from "../bindings/SystemUnit";
 import type { UnitAction } from "../bindings/UnitAction";
 import type { LogFavorite } from "../bindings/LogFavorite";
@@ -115,7 +118,8 @@ export const errorCodes = [
   "ssh_key", "ssh_io", "ssh_closed", "local_terminal", "io", "import", "too_large",
   "deploy_failed", "key", "sftp", "invalid_cron", "no_targets", "channel_failed", "update",
   "zabbix_http", "zabbix_status", "zabbix_api", "zabbix_decode", "zabbix_version", "zabbix_token", "busy", "backup_invalid", "backup_newer", "unsaved_changes", "changed", "host_changed", "docker_missing", "docker_denied",
-  "docker_command", "docker_shell_needs_access", "systemd_missing", "system_command", "confirm_required", "sudo_password_required", "sudo_wrong_password",
+  "docker_command", "docker_shell_needs_access", "systemd_missing", "system_command", "confirm_required", "rcon_io",
+  "rcon_auth", "rcon_timeout", "rcon_protocol", "rcon_too_long", "rcon_password_required", "sudo_password_required", "sudo_wrong_password",
   "sudo_denied", "sudo_command", "permission_denied", "large_file", "binary_file",
 ] as const;
 export type ErrorCode = (typeof errorCodes)[number];
@@ -411,6 +415,28 @@ export const system = {
   logFavorites: (hostId: string) => call<LogFavorite[]>("log_favorites", { hostId }),
   saveLogFavorite: (hostId: string, input: LogFavoriteInput) => call<LogFavorite>("log_favorite_save", { hostId, input }),
   deleteLogFavorite: (id: string) => call<void>("log_favorite_delete", { id }),
+};
+
+/**
+ * Minecraft console over RCON (PLAN-1.1 §5). `mode: "ssh"` tunnels to
+ * `rcon_host:rcon_port` through the host (RCON never exposed); `"direct"`
+ * connects to that address. The password lives in the vault. Follow
+ * `log_file` with `logs.start(hostId, { kind: "file", path: log_file, sudo: log_sudo }, …)`.
+ */
+export const minecraft = {
+  list: () => call<MinecraftServerView[]>("mc_list"),
+  /** `input.password`: new RCON password, `null` keeps the current one. */
+  save: (id: string | null, input: MinecraftServerInput) => call<MinecraftServerView>("mc_save", { id, input }),
+  remove: (id: string) => call<void>("mc_delete", { id }),
+  /** Answer text with Minecraft colour codes (§x). Recorded in the action log (command name only) and history (unless it looks secret). */
+  command: (serverId: string, command: string) => call<string>("mc_command", { serverId, command }),
+  /** Players and TPS/MSPT (poll ~10 s only while the console is open; not recorded). */
+  status: (serverId: string) => call<MinecraftStatus>("mc_status", { serverId }),
+  /** Oldest first. */
+  history: (serverId: string) => call<string[]>("mc_history", { serverId }),
+  clearHistory: (serverId: string) => call<void>("mc_history_clear", { serverId }),
+  /** Command names from the server's `help` (plugins included); `refresh` reads them again. */
+  completions: (serverId: string, refresh: boolean) => call<string[]>("mc_completions", { serverId, refresh }),
 };
 
 export const sftp = {

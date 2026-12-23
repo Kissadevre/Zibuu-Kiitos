@@ -101,6 +101,15 @@ los que depende el acceso al servidor (SSH, VPN, red, Docker) piden escribir
 su nombre para confirmar. La pestaña Logs sigue en vivo el journal, archivos
 (con favoritos por host) o contenedores. Detalles en [sistema](modulos/sistema.md).
 
+## Minecraft
+
+El módulo Minecraft abre una consola RCON para tus servidores Paper. Lo
+recomendado es el túnel SSH, que llega al RCON por el host sin abrir el
+puerto a la red. La consola muestra los colores de Minecraft, recuerda tus
+comandos, autocompleta también los de tus plugins, enseña jugadores y TPS, y
+sigue `latest.log` en vivo. La contraseña RCON se guarda en la bóveda.
+Detalles en [minecraft](modulos/minecraft.md).
+
 ## Monitoreo
 
 Checks de ping, TCP, HTTP(S), DNS, certificados TLS, comandos SSH, UDP, SNMP

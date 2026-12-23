@@ -2819,6 +2819,7 @@ dependencies = [
  "kiitos-core",
  "kiitos-monitor",
  "kiitos-portable",
+ "kiitos-rcon",
  "kiitos-sftp",
  "kiitos-ssh",
  "kiitos-term-local",
@@ -2915,6 +2916,15 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "ts-rs",
+]
+
+[[package]]
+name = "kiitos-rcon"
+version = "1.1.0-beta.4"
+dependencies = [
+ "thiserror 2.0.21",
+ "tokio",
+ "zeroize",
 ]
 
 [[package]]

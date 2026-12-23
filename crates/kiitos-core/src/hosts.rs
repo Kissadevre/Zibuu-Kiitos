@@ -473,13 +473,30 @@ impl Db {
                     .await?;
             }
             GroupDeleteMode::DeleteHosts => {
-                sqlx::query(
-                    "WITH RECURSIVE sub(id) AS (SELECT ? UNION ALL SELECT g.id FROM host_group g JOIN sub ON g.parent_id = sub.id)
-                     DELETE FROM host WHERE group_id IN (SELECT id FROM sub)",
-                )
+                const SUB: &str = "WITH RECURSIVE sub(id) AS (SELECT ? UNION ALL SELECT g.id FROM host_group g JOIN sub ON g.parent_id = sub.id)";
+                // The hosts' own secrets and those of their Minecraft servers
+                // (deleted with them) must not stay behind in the vault.
+                let secrets: Vec<(String,)> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+                    "{SUB}, gone(id) AS (SELECT id FROM host WHERE group_id IN (SELECT id FROM sub))
+                     SELECT password_secret_id FROM host WHERE id IN gone AND password_secret_id IS NOT NULL
+                     UNION SELECT sudo_secret_id FROM host WHERE id IN gone AND sudo_secret_id IS NOT NULL
+                     UNION SELECT password_secret_id FROM minecraft_server WHERE host_id IN gone AND password_secret_id IS NOT NULL"
+                )))
+                .bind(id)
+                .fetch_all(&mut *tx)
+                .await?;
+                sqlx::query(sqlx::AssertSqlSafe(format!(
+                    "{SUB} DELETE FROM host WHERE group_id IN (SELECT id FROM sub)"
+                )))
                 .bind(id)
                 .execute(&mut *tx)
                 .await?;
+                for (sid,) in secrets {
+                    sqlx::query("DELETE FROM secret WHERE id = ?")
+                        .bind(sid)
+                        .execute(&mut *tx)
+                        .await?;
+                }
             }
         }
         sqlx::query("DELETE FROM host_group WHERE id = ?")
@@ -842,15 +859,30 @@ impl Db {
     }
 
     pub async fn delete_host(&self, id: &str) -> Result<()> {
-        let row = self.host_row(id).await?;
-        let sudo = self.host_sudo_secret(id).await?;
+        self.host_row(id).await?;
+        // One transaction: the secrets read are exactly the ones of the rows
+        // deleted (its own and those of its Minecraft servers, which go with
+        // it), even if a save changes one meanwhile.
+        let mut tx = self.pool().begin().await?;
+        let secrets: Vec<(String,)> = sqlx::query_as(
+            "SELECT password_secret_id FROM host WHERE id = ?1 AND password_secret_id IS NOT NULL
+             UNION SELECT sudo_secret_id FROM host WHERE id = ?1 AND sudo_secret_id IS NOT NULL
+             UNION SELECT password_secret_id FROM minecraft_server WHERE host_id = ?1 AND password_secret_id IS NOT NULL",
+        )
+        .bind(id)
+        .fetch_all(&mut *tx)
+        .await?;
         sqlx::query("DELETE FROM host WHERE id = ?")
             .bind(id)
-            .execute(self.pool())
+            .execute(&mut *tx)
             .await?;
-        for s in row.password_secret_id.into_iter().chain(sudo) {
-            self.delete_secret(&s).await?;
+        for (sid,) in secrets {
+            sqlx::query("DELETE FROM secret WHERE id = ?")
+                .bind(sid)
+                .execute(&mut *tx)
+                .await?;
         }
+        tx.commit().await?;
         Ok(())
     }
 

@@ -57,6 +57,7 @@ pub const BACKUP_TABLES: &[&str] = &[
     "automation",
     "automation_step",
     "log_favorite",
+    "minecraft_server",
 ];
 
 /// Tables left out: vault metadata (rewrapped on restore) and history.
@@ -70,6 +71,7 @@ pub const EXCLUDED_TABLES: &[&str] = &[
     "automation_run_host",
     "automation_run",
     "audit_log",
+    "minecraft_history",
 ];
 
 /// Columns that reference `secret(id)`.
@@ -79,6 +81,7 @@ const SECRET_REFS: &[(&str, &str)] = &[
     ("identity", "password_secret_id"),
     ("host", "password_secret_id"),
     ("host", "sudo_secret_id"),
+    ("minecraft_server", "password_secret_id"),
     ("notification_channel", "secret_id"),
     ("monitor", "secret_id"),
     ("zabbix_server", "token_secret_id"),

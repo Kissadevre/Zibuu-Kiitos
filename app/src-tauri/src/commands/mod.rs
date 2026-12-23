@@ -4,6 +4,7 @@ pub mod docker;
 pub mod editor;
 pub mod hosts;
 pub mod keys;
+pub mod minecraft;
 pub mod monitors;
 pub mod portable;
 pub mod server;

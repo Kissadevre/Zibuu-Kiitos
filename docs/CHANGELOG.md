@@ -2,6 +2,19 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## 26W52M-1.2.0-beta.3 (2026-12-23)
+
+- Interfaz (rediseño 1.2.0, entrega 3): las barras laterales muestran siempre
+  contenido útil, sin selectores repetidos dentro de la vista, y cada pestaña
+  lleva el icono de su módulo. Ver [UI](UI.md).
+- Ajustes usa todo el ancho: las secciones pasan a la barra lateral y el
+  contenido se reparte en dos bloques.
+- Automatizaciones: los flujos se eligen en la barra lateral, y cambiar de flujo
+  con cambios sin guardar pide confirmación.
+- El atajo de búsqueda se muestra como `Ctrl K` en Linux y Windows.
+- Arreglo: el botón de nueva terminal ya no queda fuera de la ventana con muchas
+  pestañas abiertas.
+
 ## 26W52L-1.2.0-beta.2 (2026-12-23)
 
 - Interfaz (rediseño 1.2.0, entrega 2): una sola escala de letra y de espacios,

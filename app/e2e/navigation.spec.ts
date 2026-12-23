@@ -150,7 +150,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
                 await dialog.getByRole('button', { name: 'Descartar cambios', exact: true }).click();
                 await expect(name).toBeEmpty();
                 await name.fill('Flujo nuevo');
-                await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+                await page.getByRole('button', { name: 'Crear', exact: true }).click();
                 await expect(sidebar(page).getByRole('button', { name: 'Flujo nuevo', exact: true })).toBeVisible();
                 await page.getByRole('button', { name: 'Borrar', exact: true }).click();
                 await page.getByRole('dialog').getByRole('button', { name: 'Borrar', exact: true }).click();

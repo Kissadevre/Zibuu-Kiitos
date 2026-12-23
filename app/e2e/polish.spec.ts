@@ -15,7 +15,7 @@ for (const panel of ['Panel izquierdo', 'Panel derecho']) {
         await pane.getByRole('button', { name: 'Nueva carpeta', exact: true }).click();
         const dialog = page.getByRole('dialog');
         await dialog.getByLabel('Nombre', { exact: true }).fill(folder);
-        await dialog.getByRole('button', { name: 'Guardar', exact: true }).click();
+        await dialog.getByRole('button', { name: 'Crear', exact: true }).click();
         await expect(dialog).toHaveCount(0);
         await pane.getByRole('checkbox', { name: `Seleccionar ${folder}`, exact: true }).check();
         await pane.getByRole('button', { name: 'Renombrar', exact: true }).click();

@@ -3,13 +3,14 @@ import { emit } from '@tauri-apps/api/event';
 import type { VncDesktopView, VncDesktopInput, VncMosaic, VncMosaicInput } from '../bindings';
 import { uiId } from '../utils/ui';
 import { FakeRfbServer } from './rfb';
-export function createVncMock() {
+export function createVncMock(empty = false) {
   const desktop = (id: string, name: string, mode = 'ssh', has_password = false): VncDesktopView => ({ id, name, mode, host_id: mode === 'ssh' ? 'web-01' : null, has_password, vnc_host: '127.0.0.1', vnc_port: 5900, quality: 6, compression: 2, created_at: Date.now(), updated_at: Date.now() });
   const fixtures = [desktop('studio', 'Estudio · Diseño', 'ssh', true), desktop('office', 'Oficina · VPN', 'direct'), desktop('auth', 'Pruebas · Contraseña incorrecta', 'direct', true), desktop('unsupported', 'Pruebas · Autenticación incompatible', 'direct'), desktop('drops', 'Pruebas · Sesión breve', 'direct'), ...Array.from({ length: 7 }, (_, i) => desktop(`screen-${i + 1}`, `Puesto ${String(i + 1).padStart(2, '0')}`, 'ssh'))];
   const mosaic = (id: string, name: string, desktops: string[]): VncMosaic => ({ id, name, desktops, columns: 0, quality: 2, compression: 9, created_at: Date.now(), updated_at: Date.now() });
   let saved: { desktops: VncDesktopView[]; mosaics: VncMosaic[]; passwords: Record<string, string> };
   try { saved = JSON.parse(sessionStorage.getItem('kiitos-mock-vnc') || 'null'); } catch { saved = null as unknown as typeof saved; }
   saved ||= { desktops: fixtures, mosaics: [mosaic('office', 'Oficina', ['studio', 'office']), mosaic('nine', 'Sala de operaciones', ['studio', 'office', ...Array.from({ length: 7 }, (_, i) => `screen-${i + 1}`)])], passwords: { studio: ['Demo', '26'].join('-') } };
+  if (empty) saved = { desktops: [], mosaics: [], passwords: {} };
   const sessions = new Map<string, { desktopId: string; server: FakeRfbServer; timer?: ReturnType<typeof setTimeout> }>();
   const history: { sessionId: string; desktopId: string; openedAt: number; input: FakeRfbServer['input']; closed: boolean }[] = [];
   const screenshots: { name: string; bytes: number[] }[] = [];

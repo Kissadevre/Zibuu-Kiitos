@@ -11,15 +11,15 @@ async function connected(page: Page, id = 'studio') { await expect(page.getByTes
 async function back(page: Page) { await page.getByRole('tab', { name: 'Escritorios', exact: true }).click(); }
 async function mosaics(page: Page) { await page.locator('.context-sidebar').getByRole('button', { name: /^Mosaicos/ }).click(); }
 const dialog = (page: Page) => page.getByRole('dialog');
-const save = async (page: Page) => { await dialog(page).getByRole('button', { name: 'Guardar', exact: true }).click(); await expect(dialog(page)).toHaveCount(0); };
+const save = async (page: Page, label = 'Guardar') => { await dialog(page).getByRole('button', { name: label, exact: true }).click(); await expect(dialog(page)).toHaveCount(0); };
 
 test('desktop CRUD validates SSH, defaults, password preservation/removal and confirmed deletion', async ({ page }) => {
   await start(page); await page.getByRole('button', { name: 'Añadir escritorio', exact: true }).click();
   await dialog(page).getByRole('textbox', { name: 'Nombre', exact: true }).fill('Diseño nuevo');
-  await expect(dialog(page).getByRole('button', { name: 'Guardar', exact: true })).toBeDisabled();
+  await expect(dialog(page).getByRole('button', { name: 'Crear', exact: true })).toBeDisabled();
   await expect(dialog(page).getByLabel('Dirección VNC', { exact: true })).toHaveValue('127.0.0.1'); await expect(dialog(page).getByLabel('Puerto VNC', { exact: true })).toHaveValue('5900');
   await expect(dialog(page).getByRole('slider', { name: /Calidad/ })).toHaveValue('6'); await expect(dialog(page).getByRole('slider', { name: /Compresión/ })).toHaveValue('2');
-  await dialog(page).getByLabel('Host SSH', { exact: true }).selectOption('web-01'); await dialog(page).getByLabel('Contraseña VNC', { exact: true }).fill(['Demo', '26'].join('-')); await expect(dialog(page).getByLabel('Contraseña VNC', { exact: true })).toHaveAttribute('maxlength', '8'); await save(page);
+  await dialog(page).getByLabel('Host SSH', { exact: true }).selectOption('web-01'); await dialog(page).getByLabel('Contraseña VNC', { exact: true }).fill(['Demo', '26'].join('-')); await expect(dialog(page).getByLabel('Contraseña VNC', { exact: true })).toHaveAttribute('maxlength', '8'); await save(page, 'Crear');
   await page.getByRole('button', { name: 'Editar Diseño nuevo', exact: true }).click(); await expect(dialog(page)).toContainText('Contraseña guardada'); await expect(dialog(page).getByLabel('Contraseña VNC', { exact: true })).toHaveValue(''); await dialog(page).getByLabel('Nombre', { exact: true }).fill('Diseño editado'); await save(page);
   await page.getByRole('button', { name: 'Editar Diseño editado', exact: true }).click(); await expect(dialog(page)).toContainText('Contraseña guardada'); await dialog(page).getByLabel('Quitar contraseña', { exact: true }).check(); await dialog(page).getByLabel('Modo de conexión').selectOption('direct'); await expect(dialog(page)).toContainText('solo dentro de una VPN'); await save(page);
   await page.getByRole('button', { name: 'Editar Diseño editado', exact: true }).click(); await expect(dialog(page).getByText('Contraseña guardada', { exact: true })).toHaveCount(0); await dialog(page).getByRole('button', { name: 'Cancelar', exact: true }).click();
@@ -30,10 +30,10 @@ test('desktop CRUD validates SSH, defaults, password preservation/removal and co
 
 test('mosaic CRUD preserves selected order, columns and tile settings', async ({ page }) => {
   await start(page); await mosaics(page); await page.getByRole('button', { name: 'Crear mosaico', exact: true }).click(); await dialog(page).getByLabel('Nombre', { exact: true }).fill('Equipo');
-  await expect(dialog(page).getByRole('button', { name: 'Guardar', exact: true })).toBeDisabled();
+  await expect(dialog(page).getByRole('button', { name: 'Crear', exact: true })).toBeDisabled();
   await dialog(page).getByRole('combobox', { name: 'Añadir al mosaico', exact: true }).selectOption('studio'); await dialog(page).getByRole('combobox', { name: 'Añadir al mosaico', exact: true }).selectOption('office');
   await dialog(page).getByRole('button', { name: 'Subir Oficina · VPN', exact: true }).click(); await expect(dialog(page).locator('.vnc-order li').first()).toContainText('Oficina · VPN');
-  await dialog(page).getByLabel('Columnas', { exact: true }).selectOption('2'); await expect(dialog(page).getByRole('slider', { name: /Calidad/ })).toHaveValue('2'); await expect(dialog(page).getByRole('slider', { name: /Compresión/ })).toHaveValue('9'); await save(page);
+  await dialog(page).getByLabel('Columnas', { exact: true }).selectOption('2'); await expect(dialog(page).getByRole('slider', { name: /Calidad/ })).toHaveValue('2'); await expect(dialog(page).getByRole('slider', { name: /Compresión/ })).toHaveValue('9'); await save(page, 'Crear');
   await page.getByRole('button', { name: 'Editar Equipo', exact: true }).click(); await expect(dialog(page).locator('.vnc-order li').first()).toContainText('Oficina · VPN'); await expect(dialog(page).getByLabel('Columnas', { exact: true })).toHaveValue('2'); await dialog(page).getByLabel('Nombre', { exact: true }).fill('Equipo editado'); await save(page); await page.reload(); await mosaics(page);
   const card = page.locator('.vnc-card').filter({ has: page.getByRole('heading', { name: 'Equipo editado', exact: true }) }); await card.getByRole('button', { name: 'Borrar Equipo editado', exact: true }).click(); await dialog(page).getByRole('button', { name: 'Cancelar', exact: true }).click(); await expect(card).toBeVisible(); await card.getByRole('button', { name: 'Borrar Equipo editado', exact: true }).click(); await dialog(page).getByRole('button', { name: 'Borrar', exact: true }).click(); await expect(card).toHaveCount(0);
 });
@@ -117,7 +117,7 @@ test('mosaic picker enforces sixteen desktops and keeps ordering controls usable
   const picker = dialog(page).getByRole('combobox', { name: 'Añadir al mosaico', exact: true });
   for (let i = 0; i < 16; i++) { const id = await picker.locator('option').nth(1).getAttribute('value'); await picker.selectOption(id!); }
   await expect(picker).toBeDisabled(); await expect(dialog(page).locator('.vnc-order li')).toHaveCount(16);
-  await dialog(page).getByRole('button', { name: 'Quitar Estudio · Diseño', exact: true }).click(); await expect(picker).toBeEnabled(); await expect(dialog(page).locator('.vnc-order li')).toHaveCount(15); await save(page);
+  await dialog(page).getByRole('button', { name: 'Quitar Estudio · Diseño', exact: true }).click(); await expect(picker).toBeEnabled(); await expect(dialog(page).locator('.vnc-order li')).toHaveCount(15); await save(page, 'Crear');
 });
 
 test('connection cap reports an actionable error at thirty-two live sessions', async ({ page }) => {

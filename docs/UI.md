@@ -119,6 +119,17 @@ título de la vista y cifras destacadas.
 - **Avisos (toasts):** abajo a la izquierda, junto a la columna de módulos,
   para no tapar las acciones del pie de los diálogos.
 
+- **Diálogos de crear y editar:** el foco empieza en el primer campo. El botón
+  dice la acción: "Crear", "Generar" o "Importar" al crear, "Guardar" al editar.
+  "Déjala vacía para conservarla" solo aparece si ya hay un secreto guardado.
+
+## Pantallas vacías
+
+Todas usan `EmptyState` (`app/src/components/EmptyState.vue`): tarjeta a todo el
+ancho con el icono del módulo, un título y la acción para empezar. Mientras la
+vista está vacía, el encabezado no repite esa acción ni muestra controles sin
+uso. Un filtro sin resultados no es una vista vacía: lleva un texto neutro.
+
 ## Iconos
 
 Lucide (`lucide-vue-next`), trazo de 1.5–2 px, 16 px en listas y 20 px en la
@@ -156,13 +167,15 @@ lista de hosts.
   (`app/src/utils/navigation.ts`); si no caben, se desplazan y el botón de
   nueva terminal sigue visible.
 - **Barra de estado** siempre visible: estado de la bóveda, resumen del
-  monitoreo (`23/24 arriba`), problemas de Zabbix, túneles activos,
+  monitoreo (`23/24 arriba · 1 caído`, con la caída en rojo), problemas de Zabbix, túneles activos,
   transferencias en curso y versión.
 - **Broadcast activo**: borde `accent` en los paneles afectados y aviso fijo en
   la pestaña.
 
 ## Textos
 
+- Los contadores respetan el singular: "1 sesión", "2 sesiones" (plurales de
+  vue-i18n).
 - Español neutro, en segunda persona ("Conecta", "Tu bóveda"), breve.
 - Los errores dicen qué pasó y qué hacer ("No se pudo conectar: tiempo de
   espera agotado. Revisa la dirección o el firewall.").

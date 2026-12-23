@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from "../components/EmptyState.vue";
 import { copyText } from "../utils/ui";
 import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import { useI18n } from "vue-i18n";
@@ -193,7 +194,7 @@ onBeforeUnmount(clear);
         <h1>{{ t("keys.title") }}</h1>
         <p>{{ t("keys.subtitle") }}</p>
       </div>
-      <div class="actions">
+      <div v-if="s.keys.length" class="actions">
         <UiButton :label="t('portable.import')" @click="open('import')"
           >
 <Download :size="17" />{{ t("portable.import") }}
@@ -205,8 +206,8 @@ onBeforeUnmount(clear);
         >
       </div>
     </header>
-    <div class="keys-layout">
-      <div class="card key-table">
+    <div class="keys-layout" :class="{ 'is-empty': !s.keys.length }">
+      <div class="key-table">
         <div v-if="s.keys.length" class="table-frame">
           <table>
             <thead>
@@ -240,10 +241,10 @@ onBeforeUnmount(clear);
             </tbody>
           </table>
         </div>
-        <div v-else class="empty-state">
-          <KeyRound :size="40" />
-          <h2>{{ t("keys.empty") }}</h2>
-        </div>
+        <EmptyState v-else module="keys" :title="t('keys.empty')">
+          <UiButton primary :label="t('keys.generate')" @click="open('generate')" />
+          <UiButton :label="t('portable.import')" @click="open('import')" />
+        </EmptyState>
       </div>
       <aside v-if="selected" class="card key-detail">
         <h2><KeyRound :size="24" />{{ selected.name }}</h2>
@@ -336,7 +337,7 @@ onBeforeUnmount(clear);
           </tbody>
         </table>
       </div>
-      <p v-else>{{ t("app.empty") }}</p>
+      <p v-else class="empty-inline">{{ t("app.empty") }}</p>
     </section>
     <Modal
       v-if="mode"
@@ -476,7 +477,7 @@ onBeforeUnmount(clear);
                   ? 'keys.deploy'
                   : mode === 'private'
                     ? 'portable.export'
-                    : 'app.save',
+                    : mode === 'generate' ? 'app.generate' : mode === 'import' ? 'portable.import' : 'app.save',
             )
           " />
 </template

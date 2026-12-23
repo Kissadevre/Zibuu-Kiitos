@@ -144,6 +144,7 @@ const confirm = ref<{
   }>(),
   deleteMode = ref<api.GroupDeleteMode>("move_to_parent"),
   deleting = ref(false);
+const downMonitors = computed(() => o.monitors.filter(m => m.status === 'down').length);
 const open = computed(
   () => s.ready && s.vault.unlocked && !!s.settings?.onboarding_done,
 );
@@ -640,7 +641,7 @@ onBeforeUnmount(() => {
           t("tunnels.activeCount", { count: s.tunnels.length })
         }}
 </button
-      ><button @click="go('monitoring')"><Activity :size="15" :class="o.up===o.monitors.length?'success-text':'warning-text'" />{{ t('monitoring.summary',{up:o.up,total:o.monitors.length}) }}</button><button @click="go('zabbix')"><TriangleAlert :size="15" :class="{'warning-text':o.problemCount>0}" />{{ t('zabbix.problemCount',{count:o.problemCount}) }}</button><button @click="go('sftp')"><ArrowLeftRight :size="15" />{{ t('sftp.activeCount',{count:o.activeTransfers}) }}</button><span class="status-version"
+      ><button @click="go('monitoring')"><Activity :size="15" :class="downMonitors > 0 ? 'danger-text' : o.up===o.monitors.length?'success-text':'warning-text'" />{{ t('monitoring.summary',{up:o.up,total:o.monitors.length}) }}<span v-if="downMonitors > 0" class="danger-text"> · {{ t('monitoring.downCount', { count: downMonitors }) }}</span></button><button @click="go('zabbix')"><TriangleAlert :size="15" :class="{'warning-text':o.problemCount>0}" />{{ t('zabbix.problemCount',{count:o.problemCount}) }}</button><button @click="go('sftp')"><ArrowLeftRight :size="15" />{{ t('sftp.activeCount',{count:o.activeTransfers}) }}</button><span class="status-version"
         ><Info :size="15" />{{ s.info?.version }}</span
       >
     </footer>

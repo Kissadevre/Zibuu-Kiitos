@@ -1,6 +1,6 @@
 export const systemEs = {
   title: 'Sistema', subtitle: 'Administra servicios y consulta logs del servidor por SSH.', host: 'Host de Sistema', chooseHost: 'Selecciona un host', services: 'Servicios', serviceTable: 'Lista de servicios, desplaza para ver todas las columnas', logs: 'Logs', refresh: 'Actualizar servicios',
-  total: '{count} servicios', running: '{count} en ejecución', failed: '{count} con fallos', search: 'Filtrar por nombre o descripción', state: 'Estado del servicio', startup: 'Inicio automático', all: 'Todos',
+  total: '{count} servicio | {count} servicios', running: '{count} en ejecución', failed: '{count} con fallos', search: 'Filtrar por nombre o descripción', state: 'Estado del servicio', startup: 'Inicio automático', all: 'Todos',
   states: { active: 'Activo', running: 'En ejecución', failed: 'Con fallos', inactive: 'Inactivo', activating: 'Iniciando', deactivating: 'Deteniendo', reloading: 'Recargando', unknown: 'Desconocido' },
   subStates: { running: 'En ejecución', dead: 'Detenido', failed: 'Con fallos', exited: 'Finalizado', listening: 'Escuchando', waiting: 'En espera', 'start-pre': 'Preparando inicio', 'start-post': 'Completando inicio', 'stop-sigterm': 'Deteniendo', autoRestart: 'Reinicio automático' },
   fileStates: { enabled: 'Habilitado', 'enabled-runtime': 'Habilitado temporalmente', disabled: 'Deshabilitado', static: 'Estático', masked: 'Enmascarado', 'masked-runtime': 'Enmascarado temporalmente', indirect: 'Indirecto', alias: 'Alias', generated: 'Generado', transient: 'Temporal', unknown: 'Desconocido' },

@@ -42,13 +42,13 @@ for (const colorScheme of ['dark', 'light'] as const) {
                         return new Promise((_, reject) => { state.reject = () => reject(new Error('Fallo ficticio')); });
                     };
                 });
-                const save = dialog.getByRole('button', { name: 'Guardar', exact: true });
+                const save = dialog.getByRole('button', { name: 'Crear', exact: true });
                 await save.focus();
                 await page.keyboard.press('Enter');
                 await expect(save).toBeDisabled();
                 await expect(save).toHaveAttribute('aria-busy', 'true');
                 await expect(save.locator('.ui-button-spinner')).toBeVisible();
-                await expect(save).toHaveText('Guardar');
+                await expect(save).toHaveText('Crear');
                 await defaultButton(save);
                 const box = (await save.boundingBox())!;
                 await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
@@ -143,7 +143,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
                     const close = dialog.getByRole('button', { name: 'Cerrar', exact: true });
                     await close.click({ trial: true });
                     if (module === 'minecraft' || module === 'desktops') {
-                        const save = dialog.getByRole('button', { name: 'Guardar', exact: true });
+                        const save = dialog.getByRole('button', { name: 'Crear', exact: true });
                         await expect(save).toBeDisabled();
                         await expect(save).toHaveCSS('opacity', '0.5');
                         await dialog.getByRole('textbox').first().fill('Validación UI');

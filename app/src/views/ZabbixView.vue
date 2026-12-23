@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from "../components/EmptyState.vue";
 import { useNavigation } from "../stores/navigation";
 const navigation = useNavigation();
 import { ref, reactive, computed, watch, onMounted } from 'vue';
@@ -91,12 +92,14 @@ onMounted(async () => { await load(); await loadHosts(); });
           <Server :size="16" />
           {{ t('zabbix.servers') }}
         </UiButton>
-        <UiButton primary :label="t('zabbix.newServer')" @click="edit()">
+        <UiButton v-if="servers.length" primary :label="t('zabbix.newServer')" @click="edit()">
           <Plus :size="17" />
           {{ t('zabbix.newServer') }}
         </UiButton>
       </div>
     </header>
+    <EmptyState v-if="!servers.length" module="zabbix" :title="t('zabbix.empty')"><UiButton primary :label="t('zabbix.newServer')" @click="edit()" /></EmptyState>
+    <template v-else>
     <div class="section-heading zabbix-toolbar">
       <div class="segmented" role="tablist" :aria-label="t('modules.zabbix')">
         <button v-for="value in ['problems','hosts']" :key="value" role="tab" :aria-selected="tab===value" :class="{selected:tab===value}" @click="tab=value">
@@ -138,9 +141,6 @@ onMounted(async () => { await load(); await loadHosts(); });
       </span>
     </div>
     <template v-if="tab==='problems'">
-      <div class="severity-legend">
-        <SeverityBadge v-for="n in 6" :key="n" :severity="n-1" />
-      </div>
       <section class="card zabbix-problems table-frame">
         <table>
           <thead>
@@ -250,6 +250,7 @@ onMounted(async () => { await load(); await loadHosts(); });
       <p v-else class="empty-inline">{{ t('zabbix.numericOnly') }}</p>
       <small class="muted">{{ t('zabbix.seriesHint') }}</small>
     </section>
+    </template>
     <Modal v-if="editing" :title="t(editId?'zabbix.editServer':'zabbix.newServer')" @close="!busy && (editing=false,draft.token=null)">
       <form id="zabbix-form" class="stack" @submit.prevent="save">
         <label class="field">
@@ -283,7 +284,7 @@ onMounted(async () => { await load(); await loadHosts(); });
       </form>
       <template #footer>
         <UiButton :label="t('app.cancel')" :disabled="busy" @click="editing=false;draft.token=null" />
-        <UiButton primary :label="t('app.save')" :loading="busy" type="submit" form="zabbix-form" />
+        <UiButton primary :label="t(editId ? 'app.save' : 'app.create')" :loading="busy" type="submit" form="zabbix-form" />
       </template>
     </Modal>
     <Modal v-if="manage" :title="t('zabbix.servers')" wide @close="manage=false">

@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import EmptyState from "../components/EmptyState.vue";
 import { ref,computed } from "vue";
 import { useI18n } from "vue-i18n";
 import {
-  Cable,
   Plus,
   Play,
   Square,
@@ -41,13 +41,13 @@ function status(id: string) {
         <h1>{{ t("tunnels.title") }}</h1>
         <p>{{ t("tunnels.subtitle") }}</p>
       </div>
-      <UiButton primary :label="t('tunnels.new')" @click="emit('create')"
+      <UiButton v-if="s.forwards.length" primary :label="t('tunnels.new')" @click="emit('create')"
         >
 <Plus :size="18" />{{ t("tunnels.new") }}
 </UiButton
       >
     </header>
-    <label class="field tunnel-filter"><span>{{ t('tunnels.host') }}</span><span class="select-control"><select v-model="hostFilter" :aria-label="t('tunnels.host')"><option value="">{{ t('app.all') }}</option><option v-for="host in s.hosts" :key="host.id" :value="host.id">{{ host.name }}</option></select></span></label>
+    <label v-if="s.forwards.length" class="field tunnel-filter"><span>{{ t('tunnels.host') }}</span><span class="select-control"><select v-model="hostFilter" :aria-label="t('tunnels.host')"><option value="">{{ t('app.all') }}</option><option v-for="host in s.hosts" :key="host.id" :value="host.id">{{ host.name }}</option></select></span></label>
     <div v-if="displayed.length" class="tunnel-cards">
       <article
         v-for="forward in displayed"
@@ -125,9 +125,9 @@ function status(id: string) {
         </div>
       </article>
     </div>
-    <div v-else class="empty-state">
-      <Cable :size="42" />
-      <h2>{{ t("tunnels.empty") }}</h2>
-    </div>
+    <EmptyState v-else-if="!s.forwards.length" module="tunnels" :title="t('tunnels.empty')">
+      <UiButton primary :label="t('tunnels.new')" @click="emit('create')" />
+    </EmptyState>
+    <p v-else class="empty-inline">{{ t('app.noResults') }}</p>
   </section>
 </template>

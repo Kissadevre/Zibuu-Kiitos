@@ -401,7 +401,7 @@ onBeforeUnmount(() => {
     <template #footer
       >
 <UiButton v-if="item && kind==='group'" danger :label="t('app.delete')" @click="emit('remove')" /><UiButton :label="t('app.cancel')" @click="emit('close')" /><UiButton
-        :label="t('app.save')"
+        :label="t(props.item ? 'app.save' : 'app.create')"
         primary
         type="submit"
         form="entity-form"

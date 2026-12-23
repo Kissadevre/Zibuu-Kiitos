@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from "../components/EmptyState.vue";
 import { useI18n } from "vue-i18n";
 import { Plus, Pencil, Trash2 } from "lucide-vue-next";
 import { useWorkspace } from "../stores/workspace";
@@ -22,7 +23,7 @@ const props = defineProps<{ kind: "identities" | "known" }>(),
         </h1>
       </div>
       <UiButton
-        v-if="kind === 'identities'"
+        v-if="kind === 'identities' && s.identities.length"
         primary
         :label="t('app.create')"
         @click="emit('create')"
@@ -31,8 +32,12 @@ const props = defineProps<{ kind: "identities" | "known" }>(),
 </UiButton
       >
     </header>
-    <div class="card table-frame">
-      <table v-if="kind === 'identities'">
+    <EmptyState v-if="kind === 'identities' ? !s.identities.length : !s.known.length" :module="kind" :title="t(`modules.${kind}`)" :hint="t(kind === 'identities' ? 'hosts.emptyIdentities' : 'hosts.emptyKnown')">
+      <UiButton v-if="kind === 'identities'" primary :label="t('app.create')" @click="emit('create')" />
+      <UiButton v-else :label="t('modules.portable')" @click="s.go('portable')" />
+    </EmptyState>
+    <div v-else class="table-frame">
+      <table v-if="kind === 'identities' && s.identities.length">
         <thead>
           <tr>
             <th>{{ t("app.name") }}</th>
@@ -65,7 +70,7 @@ const props = defineProps<{ kind: "identities" | "known" }>(),
           </tr>
         </tbody>
       </table>
-      <table v-else>
+      <table v-else-if="kind === 'known' && s.known.length">
         <thead>
           <tr>
             <th>{{ t("hosts.host") }}</th>
@@ -92,12 +97,6 @@ const props = defineProps<{ kind: "identities" | "known" }>(),
           </tr>
         </tbody>
       </table>
-      <p
-        v-if="kind === 'identities' ? !s.identities.length : !s.known.length"
-        class="empty-state"
-      >
-        {{ t("app.empty") }}
-      </p>
     </div>
   </section>
 </template>

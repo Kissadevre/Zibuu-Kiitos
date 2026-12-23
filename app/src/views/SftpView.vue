@@ -52,6 +52,10 @@ watch(() => queue.value.filter(t => t.state === 'done').length, () => { void lef
         <p>{{ t('sftp.subtitle') }}</p>
       </div>
       <div class="actions">
+      <label class="check">
+        <input type="checkbox" :checked="s.settings?.sftp_show_hidden" @change="hidden(($event.target as HTMLInputElement).checked)" />
+        {{ t('sftp.hidden') }}
+      </label>
         <UiButton primary :label="t('sftp.upload')" :disabled="!left?.selected.length || busy" @click="copy(left,right)">
           <Upload :size="17" />
           {{ t('sftp.upload') }}
@@ -62,11 +66,7 @@ watch(() => queue.value.filter(t => t.state === 'done').length, () => { void lef
         </UiButton>
       </div>
     </header>
-    <div class="sftp-options">
-      <label class="check">
-        <input type="checkbox" :checked="s.settings?.sftp_show_hidden" @change="hidden(($event.target as HTMLInputElement).checked)" />
-        {{ t('sftp.hidden') }}
-      </label>
+    <div v-if="left?.endpoint!=='local' && right?.endpoint!=='local'" class="sftp-options">
       <span v-if="left?.endpoint!=='local'&&right?.endpoint!=='local'" class="muted flex-line">
         <ArrowLeftRight :size="16" />
         {{ t('sftp.remoteRelay') }}

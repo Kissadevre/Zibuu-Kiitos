@@ -29,6 +29,6 @@ async function save() {
       <label class="field"><span>{{ t('vnc.columns') }}</span><span class="select-control"><select v-model.number="form.columns" :aria-label="t('vnc.columns')"><option :value="0">{{ t('vnc.auto') }}</option><option v-for="n in 8" :key="n" :value="n">{{ n }}</option></select></span></label>
       <fieldset class="vnc-settings"><legend>{{ t('vnc.tileSettings') }}</legend><label class="field"><span>{{ t('vnc.quality') }} <output>{{ form.quality }}</output></span><input v-model.number="form.quality" :aria-label="t('vnc.quality')" type="range" min="0" max="9" /><small>{{ t('vnc.qualityHint') }}</small></label><label class="field"><span>{{ t('vnc.compression') }} <output>{{ form.compression }}</output></span><input v-model.number="form.compression" :aria-label="t('vnc.compression')" type="range" min="0" max="9" /><small>{{ t('vnc.compressionHint') }}</small></label></fieldset>
     </form>
-    <template #footer><UiButton :label="t('app.cancel')" :disabled="busy" @click="emit('close')" /><UiButton primary type="submit" form="vnc-mosaic-form" :label="t('app.save')" :disabled="!valid || busy" :loading="busy" /></template>
+    <template #footer><UiButton :label="t('app.cancel')" :disabled="busy" @click="emit('close')" /><UiButton primary type="submit" form="vnc-mosaic-form" :label="t(mosaic ? 'app.save' : 'app.create')" :disabled="!valid || busy" :loading="busy" /></template>
   </Modal>
 </template>

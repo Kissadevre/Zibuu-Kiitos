@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import EmptyState from "../components/EmptyState.vue";
 import { ref, computed, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Plus, CircleCheck, CircleX, TriangleAlert, Info, Bell, Wrench } from 'lucide-vue-next';
+import { Plus, Info, Bell, Wrench } from 'lucide-vue-next';
 import { useSystem } from '../stores/system';
 import { monitors } from '../api';
 import type { Monitor, MonitorDetail } from '../bindings';
@@ -20,6 +21,7 @@ function viewLogs(hostId: string) { systemState.openLogs(hostId); s.go('system')
 const o = useOperations(), s = useWorkspace(), { t } = useI18n(), selected = ref(''), days = ref(1), detail = ref<MonitorDetail>(), editing = ref(false), editMonitor = ref<Monitor>(), channelManager = ref(false), maintenance = ref(false), minutes = ref(60), deleting = ref(false), busy = ref(false);
 let ticket = 0;
 const rows = computed(() => o.monitors.filter(m => !o.monitorGroup || m.monitor.group_name === o.monitorGroup)), current = computed(() => o.monitors.find(m => m.monitor.id === selected.value));
+const stateCounts = computed(() => [...new Set(o.monitors.map(m => m.status))].map(status => ({ status, count: o.monitors.filter(m => m.status === status).length })));
 const coverage = computed(() => o.monitors.length ? o.monitors.reduce((n, m) => n + m.uptime_24h.coverage, 0) / o.monitors.length : null);
 const chart = computed(() => {
     if (!detail.value)
@@ -100,27 +102,15 @@ onMounted(reload);
           <Bell :size="16" />
           {{ t('monitoring.channels') }}
         </UiButton>
-        <UiButton primary :label="t('monitoring.new')" @click="editMonitor=undefined;editing=true">
+        <UiButton v-if="o.monitors.length" primary :label="t('monitoring.new')" @click="editMonitor=undefined;editing=true">
           <Plus :size="17" />
           {{ t('monitoring.new') }}
         </UiButton>
       </div>
     </header>
-    <div class="card monitor-overview">
-      <div>
-        <CircleCheck class="success-text" :size="28" />
-        <strong>{{ o.up }}</strong>
-        <span>{{ t('states.up') }}</span>
-      </div>
-      <div>
-        <CircleX class="danger-text" :size="28" />
-        <strong>{{ o.monitors.filter(m=>m.status==='down').length }}</strong>
-        <span>{{ t('states.down') }}</span>
-      </div>
-      <div>
-        <TriangleAlert class="warning-text" :size="27" />
-        <strong>{{ o.monitors.filter(m=>m.status==='degraded').length }}</strong>
-        <span>{{ t('states.degraded') }}</span>
+    <div v-if="o.monitors.length" class="card monitor-overview">
+      <div v-for="state in stateCounts" :key="state.status" class="monitor-state-count">
+        <strong>{{ state.count }}</strong><CheckState :status="state.status" />
       </div>
       <div>
         <Info :size="26" />
@@ -128,7 +118,10 @@ onMounted(reload);
         <strong>{{ percent(coverage) }}</strong>
       </div>
     </div>
-    <div class="monitor-layout">
+    <EmptyState v-if="!o.monitors.length" module="monitoring" :title="t('monitoring.empty')">
+      <UiButton primary :label="t('monitoring.new')" @click="editMonitor=undefined;editing=true" />
+    </EmptyState>
+    <div v-else class="monitor-layout">
       <section class="card monitor-list">
         <div class="table-frame">
           <table>
@@ -153,9 +146,9 @@ onMounted(reload);
                   <small class="muted mono">{{ row.monitor.target }}</small>
                 </td>
                 <td>{{ t(`monitoring.kind_${row.monitor.kind}`) }}</td>
-                <td class="mono">
+                <td class="mono monitor-latency">
                   {{ row.last?.latency_ms??'—' }}
-                  <small v-if="row.last?.latency_ms!=null"> ms</small>
+                  <span v-if="row.last?.latency_ms!=null"> ms</span>
                 </td>
                 <td>
                   <UptimeBar :rows="row.recent" :interval="row.monitor.interval_secs" />
@@ -165,7 +158,7 @@ onMounted(reload);
             </tbody>
           </table>
         </div>
-        <p v-if="!rows.length" class="empty-inline">{{ t('monitoring.empty') }}</p>
+        <p v-if="!rows.length" class="empty-inline">{{ t('app.noResults') }}</p>
         <footer class="monitor-legend">
           <CheckState status="up" />
           <CheckState status="down" />
@@ -187,14 +180,14 @@ onMounted(reload);
         <section class="card">
           <div class="section-heading">
             <h3>{{ t('monitoring.latency') }}</h3>
+            <strong class="metric-number">
+              {{ current.last?.latency_ms??'—' }}
+              <small>ms</small>
+            </strong>
             <span class="select-control"><select v-model="days" :aria-label="t('monitoring.range')">
               <option v-for="d in [1,7,30,90,365]" :key="d" :value="d">{{ t('monitoring.days',{count:d}) }}</option>
             </select></span>
           </div>
-          <strong class="metric-number">
-            {{ current.last?.latency_ms??'—' }}
-            <small>ms</small>
-          </strong>
           <MetricChart :points="chart.points" :gaps="chart.gaps" :range="chart.range" :label="t('monitoring.latencyChart')" unit="ms" />
         </section>
         <section class="card">
@@ -231,7 +224,7 @@ onMounted(reload);
         </section>
       </aside>
     </div>
-    <p class="callout monitor-note">
+    <p v-if="o.monitors.length" class="callout monitor-note">
       <Info :size="19" />
       {{ t('monitoring.openNote') }}
     </p>

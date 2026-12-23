@@ -147,9 +147,9 @@ onMounted(() => s.run(load));
       <header class="section-heading mt">
         <h2>{{ draft.name||t('automations.new') }}</h2>
         <div class="actions">
-          <UiButton :label="t('app.save')" :loading="busy" type="submit" :disabled="!!cron.error || !draft.steps.length">
+          <UiButton :label="t(selected ? 'app.save' : 'app.create')" :loading="busy" type="submit" :disabled="!!cron.error || !draft.steps.length">
             <Save :size="16" />
-            {{ t('app.save') }}
+            {{ t(selected ? 'app.save' : 'app.create') }}
           </UiButton>
           <UiButton :label="t('automations.simulate')" :disabled="!draft.steps.length || !!cron.error || busy" @click="simulate()">
             <Play :size="16" />

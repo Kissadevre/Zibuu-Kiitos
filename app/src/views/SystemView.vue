@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import EmptyState from "../components/EmptyState.vue";
 import { useNavigation } from "../stores/navigation";
 const navigation = useNavigation();
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { SlidersHorizontal, RefreshCw, CircleCheck, CircleX, CirclePause, ShieldAlert } from 'lucide-vue-next';
+import { RefreshCw, CircleCheck, CircleX, CirclePause, ShieldAlert } from 'lucide-vue-next';
 import { system, isBackendError } from '../api';
 import type { SystemUnit, UnitAction } from '../bindings';
 import { useWorkspace } from '../stores/workspace';
@@ -68,13 +69,14 @@ onBeforeUnmount(() => { disposed = true; generation++; statusGeneration++; });
   <section class="system-view page-scroll">
     <header class="view-header system-heading">
       <div><h1>{{ t('system.title') }}</h1><p>{{ t('system.subtitle') }}</p></div>
-      <div class="system-host-control"><label v-if="navigation.collapsed" class="field"><span>{{ t('system.host') }}</span><span class="select-control"><select v-model="state.hostId" :disabled="busy"><option value="">{{ t('system.chooseHost') }}</option><option v-for="host in workspace.hosts" :key="host.id" :value="host.id">{{ host.name }}</option></select></span></label><UiButton :label="t('system.refresh')" :disabled="loading || busy || !state.hostId" @click="refresh"><RefreshCw :size="16" />{{ t('system.refresh') }}</UiButton></div>
+      <div v-if="workspace.hosts.length" class="system-host-control"><label v-if="navigation.collapsed" class="field"><span>{{ t('system.host') }}</span><span class="select-control"><select v-model="state.hostId" :disabled="busy"><option value="">{{ t('system.chooseHost') }}</option><option v-for="host in workspace.hosts" :key="host.id" :value="host.id">{{ host.name }}</option></select></span></label><UiButton :label="t('system.refresh')" :disabled="loading || busy || !state.hostId" @click="refresh"><RefreshCw :size="16" />{{ t('system.refresh') }}</UiButton></div>
     </header>
-    <div class="system-tabs" role="tablist" :aria-label="t('system.title')"><button id="system-services-tab" role="tab" :aria-selected="state.tab === 'services'" aria-controls="system-services" :tabindex="state.tab === 'services' ? 0 : -1" @click="state.tab = 'services'" @keydown.right="switchTab('logs')" @keydown.left="switchTab('logs')">{{ t('system.services') }}</button><button id="system-logs-tab" role="tab" :aria-selected="state.tab === 'logs'" aria-controls="system-logs" :tabindex="state.tab === 'logs' ? 0 : -1" @click="state.tab = 'logs'" @keydown.right="switchTab('services')" @keydown.left="switchTab('services')">{{ t('system.logs') }}</button></div>
-    <p v-if="!state.hostId" class="empty-inline">{{ t('system.chooseHost') }}</p>
-    <div v-show="state.tab === 'services'" id="system-services" role="tabpanel" aria-labelledby="system-services-tab">
+    <div v-if="workspace.hosts.length" class="system-tabs" role="tablist" :aria-label="t('system.title')"><button id="system-services-tab" role="tab" :aria-selected="state.tab === 'services'" aria-controls="system-services" :tabindex="state.tab === 'services' ? 0 : -1" @click="state.tab = 'services'" @keydown.right="switchTab('logs')" @keydown.left="switchTab('logs')">{{ t('system.services') }}</button><button id="system-logs-tab" role="tab" :aria-selected="state.tab === 'logs'" aria-controls="system-logs" :tabindex="state.tab === 'logs' ? 0 : -1" @click="state.tab = 'logs'" @keydown.right="switchTab('services')" @keydown.left="switchTab('services')">{{ t('system.logs') }}</button></div>
+    <EmptyState v-if="!workspace.hosts.length" module="system" :title="t('app.noHosts')"><UiButton primary :label="t('app.openHosts')" @click="workspace.go('hosts')" /></EmptyState>
+    <p v-else-if="!state.hostId" class="empty-inline">{{ t('system.chooseHost') }}</p>
+    <div v-if="workspace.hosts.length" v-show="state.tab === 'services'" id="system-services" role="tabpanel" aria-labelledby="system-services-tab">
       <p v-if="loading" class="empty-inline" role="status">{{ t('app.loading') }}</p>
-      <div v-else-if="error === 'systemd_missing'" class="system-empty"><SlidersHorizontal :size="40" /><h2>{{ t('system.noSystemd') }}</h2><p>{{ t('system.noSystemdHelp') }}</p><UiButton :label="t('system.logs')" @click="state.tab = 'logs'" /></div>
+      <EmptyState v-else-if="error === 'systemd_missing'" module="system" :title="t('system.noSystemd')" :hint="t('system.noSystemdHelp')"><UiButton :label="t('system.logs')" @click="state.tab = 'logs'" /></EmptyState>
       <div v-else-if="error" class="callout warning" role="alert"><p>{{ t(`errors.${error}`) }}</p><pre v-if="errorDetail" class="system-status">{{ errorDetail }}</pre><UiButton :label="t('app.retry')" @click="refresh" /></div>
       <template v-else-if="state.hostId">
         <div class="system-summary"><span>{{ t('system.total', { count: counts.total }) }}</span><span><CircleCheck class="success-text" :size="16" />{{ t('system.running', { count: counts.running }) }}</span><button class="plain" :class="{ 'danger-text': counts.failed > 0 }" @click="filter = filter === 'failed' ? 'all' : 'failed'" :aria-pressed="filter === 'failed'"><CircleX :size="16" />{{ t('system.failed', { count: counts.failed }) }}</button></div>
@@ -86,7 +88,7 @@ onBeforeUnmount(() => { disposed = true; generation++; statusGeneration++; });
         </div>
       </template>
     </div>
-    <div v-show="state.tab === 'logs'" id="system-logs" role="tabpanel" aria-labelledby="system-logs-tab"><SystemLogs v-if="state.hostId" :key="state.hostId" :hostId="state.hostId" /></div>
+    <div v-if="workspace.hosts.length" v-show="state.tab === 'logs'" id="system-logs" role="tabpanel" aria-labelledby="system-logs-tab"><SystemLogs v-if="state.hostId" :key="state.hostId" :hostId="state.hostId" /></div>
     <Modal v-if="confirmation" :title="t('system.actionTitle', { action: t(`system.${confirmation.action}`), name: confirmation.unit.name })" :blocking="busy" @close="confirmation = undefined">
       <form id="system-action-form" @submit.prevent="execute"><p>{{ t('system.confirmAction', { action: t(`system.${confirmation.action}`).toLocaleLowerCase(), name: confirmation.unit.name, host: confirmation.hostName }) }}</p><template v-if="needsName"><p class="callout warning" role="alert"><ShieldAlert :size="20" />{{ t('system.criticalWarning') }}</p><label class="field"><span>{{ t('system.typeName', { name: confirmation.unit.name }) }}</span><input v-model="typed" autocomplete="off" spellcheck="false" :disabled="busy" /></label></template></form>
       <template #footer><UiButton :label="t('app.cancel')" :disabled="busy" @click="confirmation = undefined" /><UiButton primary :label="t('app.confirm')" form="system-action-form" type="submit" :disabled="!canConfirm" :loading="busy" /></template>

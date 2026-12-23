@@ -243,6 +243,8 @@ async function prompt(event: string, data: object) {
 }
 export async function installMock() {
   const scenario = new URL(window.location.href).searchParams.get("scenario");
+  const empty = scenario === "empty";
+  if (empty) for (const rows of [hosts, groups, keys, identities, forwards, known, tunnels]) rows.length = 0;
   const vault = {
     exists:
       scenario === "locked" ||
@@ -253,7 +255,7 @@ export async function installMock() {
   };
   settings.onboarding_done = vault.exists;
   if (
-    scenario === "workspace" ||
+    empty || scenario === "workspace" ||
     scenario === "changed" ||
     scenario === "credential" || scenario === "early-exit"
   ) {
@@ -327,10 +329,10 @@ export async function installMock() {
   }
   const editorMock = createEditorMock(hosts);
   const dockerMock = createDockerMock(editorMock.checkSudo, editorMock.addAudit);
-  const minecraftMock = createMinecraftMock(editorMock.addAudit);
-  const vncMock = createVncMock();
+  const minecraftMock = createMinecraftMock(editorMock.addAudit, empty);
+  const vncMock = createVncMock(empty);
   const systemMock = createSystemMock(editorMock.checkSudo, editorMock.addAudit);
-  const operations=createOperationsMock({hosts,groups,unlocked:()=>vault.unlocked,prompt});
+  const operations=createOperationsMock({empty,hosts,groups,unlocked:()=>vault.unlocked,prompt});
   mockIPC(
     async (cmd, payload) => {
       const a = (payload as Record<string, unknown>) || {},

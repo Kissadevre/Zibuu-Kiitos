@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from "../components/EmptyState.vue";
 import { defineAsyncComponent } from "vue";
 import { useI18n } from "vue-i18n";
 import { Plus, Download, Server, Star, Search } from "lucide-vue-next";
@@ -15,14 +16,14 @@ function drag(e: DragEvent, id: string) {
 }
 </script>
 <template>
-  <div class="hosts-layout">
+  <div class="hosts-layout" :class="{ 'is-empty': !s.hosts.length }">
     <section class="hosts-list">
       <header class="view-header">
         <div>
           <h1>{{ t("hosts.title") }}</h1>
           <p>{{ t("hosts.total", { count: s.filteredHosts.length }) }}</p>
         </div>
-        <div class="actions">
+        <div v-if="s.hosts.length" class="actions">
           <UiButton :label="t('portable.import')" @click="s.go('portable')"
             >
 <Download :size="17" />{{ t("portable.import") }}
@@ -34,7 +35,7 @@ function drag(e: DragEvent, id: string) {
           >
         </div>
       </header>
-      <label class="search-field list-search"
+      <label v-if="s.hosts.length" class="search-field list-search"
         ><Search :size="17" /><input
           v-model="s.search"
           :placeholder="t('hosts.search')"
@@ -89,14 +90,12 @@ function drag(e: DragEvent, id: string) {
           </tbody>
         </table>
       </div>
-      <div v-else class="empty-state">
-        <Server :size="42" />
-        <h2>
-          {{ s.hosts.length ? t("app.noResults") : t("hosts.emptyTitle") }}
-        </h2>
-        <p>{{ t("hosts.emptyDescription") }}</p>
-      </div>
-      <p class="list-hint">{{ t("hosts.dragHint") }}</p>
+      <EmptyState v-else-if="!s.hosts.length" module="hosts" :title="t('hosts.emptyTitle')" :hint="t('hosts.emptyDescription')">
+        <UiButton primary :label="t('hosts.new')" @click="emit('create')" />
+        <UiButton :label="t('portable.import')" @click="s.go('portable')" />
+      </EmptyState>
+      <p v-else class="empty-inline">{{ t('app.noResults') }}</p>
+      <p v-if="s.hosts.length" class="list-hint">{{ t("hosts.dragHint") }}</p>
     </section>
     <HostDetail
       v-if="s.selectedHost"
@@ -104,7 +103,7 @@ function drag(e: DragEvent, id: string) {
       @edit="emit('edit', $event)"
       @remove="emit('remove', $event)"
     />
-    <aside v-else class="host-detail empty-state">
+    <aside v-else-if="s.hosts.length" class="host-detail empty-state">
       <Server :size="36" />
       <h2>{{ t("hosts.noSelection") }}</h2>
       <p>{{ t("hosts.noSelectionHint") }}</p>

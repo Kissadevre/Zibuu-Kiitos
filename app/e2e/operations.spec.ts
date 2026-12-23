@@ -15,7 +15,7 @@ test('SFTP: multi-select, sorting, hidden files, folder operations, chmod, bookm
     await left.getByRole('button', { name: 'Nueva carpeta', exact: true }).click();
     let dialog = page.getByRole('dialog');
     await dialog.getByLabel('Nombre', { exact: true }).fill('entregas');
-    await dialog.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Crear', exact: true }).click();
     await expect(left.getByRole('button', { name: 'entregas', exact: true })).toBeVisible();
     await left.getByRole('checkbox', { name: 'Seleccionar entregas', exact: true }).check();
     await left.getByRole('button', { name: 'Renombrar', exact: true }).click();
@@ -33,7 +33,7 @@ test('SFTP: multi-select, sorting, hidden files, folder operations, chmod, bookm
     await expect(left.getByRole('button', { name: 'paquetes', exact: true })).toHaveCount(0);
     await left.getByRole('button', { name: 'Añadir favorito', exact: true }).click();
     await dialog.getByLabel('Nombre', { exact: true }).fill('Trabajo');
-    await dialog.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Añadir', exact: true }).click();
     await expect(left.getByRole('button', { name: 'Trabajo', exact: true })).toBeVisible();
     await left.getByRole('checkbox', { name: 'Seleccionar config.json', exact: true }).check();
     await left.getByRole('checkbox', { name: 'Seleccionar app.tar.gz', exact: true }).check();
@@ -115,7 +115,7 @@ test('monitor form: every check kind, Probar, write-only secret and channel mana
     await dialog.getByLabel('Comunidad SNMP v2c (secreta)', { exact: true }).fill('ficticia-escritura');
     await dialog.getByRole('button', { name: 'Probar', exact: true }).click();
     await shot(page, 'monitor-form-test');
-    await dialog.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Crear', exact: true }).click();
     await expect(page.locator('.monitor-list tbody tr')).toHaveCount(8);
     await page.getByRole('button', { name: /Disponibilidad de pruebas/ }).click();
     await page.locator('.monitor-detail').getByRole('button', { name: 'Editar', exact: true }).click();
@@ -127,7 +127,7 @@ test('monitor form: every check kind, Probar, write-only secret and channel mana
     await dialog.getByLabel('Nombre', { exact: true }).fill('Webhook de pruebas');
     await dialog.getByLabel('Tipo', { exact: true }).selectOption('webhook');
     await dialog.getByLabel('URL del webhook (secreta)', { exact: true }).fill('https://alerts.example.com/kiitos');
-    await dialog.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Crear', exact: true }).click();
     const row = dialog.locator('.entity-row').filter({ hasText: 'Webhook de pruebas' });
     await row.getByRole('button', { name: 'Probar', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Notificación de prueba enviada' })).toBeVisible();
@@ -171,7 +171,7 @@ test('Zabbix server validation, saved token is blank when editing and manual hos
     await dialog.getByLabel('Nombre', { exact: true }).fill('Zabbix Pruebas');
     await dialog.getByLabel('URL de Zabbix', { exact: true }).fill('https://zabbix-test.example.com');
     await dialog.getByLabel('Token de API', { exact: true }).fill('token-ficticio');
-    await dialog.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Crear', exact: true }).click();
     await page.getByRole('button', { name: 'Servidores', exact: true }).click();
     await dialog.locator('.entity-row').filter({ hasText: 'Zabbix Pruebas' }).getByRole('button', { name: 'Editar', exact: true }).click();
     await expect(dialog.getByLabel('Token de API', { exact: true })).toBeEmpty();
@@ -237,7 +237,7 @@ test('snippets manager and insertion use variables and the focused broadcast pan
     await dialog.getByRole('button', { name: 'Añadir variable', exact: true }).click();
     await dialog.getByLabel('Nombre de variable', { exact: true }).fill('mensaje');
     await dialog.getByLabel('Valor por defecto', { exact: true }).fill('hola');
-    await dialog.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Crear', exact: true }).click();
     await expect(dialog).toContainText('Mensaje de operación');
     await dialog.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
     await page.getByRole('button', { name: 'Terminal local', exact: true }).click();

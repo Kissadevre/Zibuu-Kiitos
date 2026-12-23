@@ -1,13 +1,14 @@
 import type { MinecraftServerInput, MinecraftServerView } from '../bindings';
 import { uiId } from '../utils/ui';
 import { sensitiveCommand } from '../utils/minecraft';
-export function createMinecraftMock(audit: (host: string, target: string, ok: boolean, action: string, detail?: string, module?: string) => void) {
+export function createMinecraftMock(audit: (host: string, target: string, ok: boolean, action: string, detail?: string, module?: string) => void, empty = false) {
   type Saved = { servers: MinecraftServerView[]; passwords: Record<string, string>; histories: Record<string, string[]> };
   const make = (id: string, name: string, mode: string, has_password: boolean): MinecraftServerView => ({ id, name, mode, has_password, host_id: mode === 'ssh' ? 'web-01' : null, rcon_host: '127.0.0.1', rcon_port: 25575, server_dir: mode === 'ssh' ? '/srv/paper' : '', log_path: '', log_file: mode === 'ssh' ? '/srv/paper/logs/latest.log' : null, log_sudo: false, created_at: Date.now(), updated_at: Date.now() });
   const fixturePassword = ['Ficticia', 'Rcon', '2026'].join('-');
   let saved: Saved;
   try { saved = JSON.parse(sessionStorage.getItem('kiitos-mock-minecraft') || 'null'); } catch { saved = null as unknown as Saved; }
   saved ||= { servers: [make('paper', 'Paper · Supervivencia', 'ssh', true), make('no-password', 'Creativo · Sin contraseña', 'direct', false), make('wrong-password', 'Pruebas · Contraseña incorrecta', 'direct', true)], passwords: { paper: fixturePassword, 'wrong-password': ['Ficticia', 'Incorrecta'].join('-') }, histories: { paper: ['list', 'tps'] } };
+  if (empty) saved = { servers: [], passwords: {}, histories: {} };
   const completions: Record<string, string[]> = {}, ticks: Record<string, number> = {};
   const persist = () => sessionStorage.setItem('kiitos-mock-minecraft', JSON.stringify(saved));
   const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from "../components/EmptyState.vue";
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Gamepad2, Terminal, Pencil, Trash2, ShieldCheck, Plus } from 'lucide-vue-next';
@@ -38,11 +39,11 @@ onMounted(load);
 </script>
 <template>
   <div class="page-scroll minecraft-view">
-    <header class="view-header"><div><h1> {{ t('minecraft.title') }}</h1><p>{{ t('minecraft.subtitle') }}</p></div><UiButton v-if="!selected" primary @click="edit()"><Plus :size="16" />{{ t('minecraft.add') }}</UiButton><UiButton v-else :label="t('minecraft.back')" @click="state.selectedId = ''" /></header>
+    <header class="view-header"><div><h1> {{ t('minecraft.title') }}</h1><p>{{ t('minecraft.subtitle') }}</p></div><UiButton v-if="!selected && state.servers.length" primary @click="edit()"><Plus :size="16" />{{ t('minecraft.add') }}</UiButton><UiButton v-else-if="selected" :label="t('minecraft.back')" @click="state.selectedId = ''" /></header>
     <MinecraftConsole v-if="selected" :key="`${selected.id}-${selected.updated_at}`" :server="selected" @edit="edit(selected)" @close="state.selectedId = ''" />
     <template v-else>
       <p v-if="loading" role="status">{{ t('app.loading') }}</p><UiButton v-if="error" :label="t('app.retry')" @click="load" />
-      <p v-if="!loading && !error && !state.servers.length" class="empty-inline">{{ t('minecraft.empty') }}</p>
+      <EmptyState v-if="!loading && !error && !state.servers.length" module="minecraft" :title="t('minecraft.empty')"><UiButton primary :label="t('minecraft.add')" @click="edit()" /></EmptyState>
       <div class="minecraft-servers">
         <article v-for="server in state.servers" :key="server.id" class="card minecraft-server" :data-testid="`mc-${server.id}`">
           <header><Gamepad2 :size="22" /><h2>{{ server.name }}</h2></header>
@@ -63,7 +64,7 @@ onMounted(load);
         <label class="field"><span>{{ t('minecraft.logPath') }}</span><input v-model="form.log_path" :aria-label="t('minecraft.logPath')" :placeholder="`${form.server_dir || '<carpeta>'}/logs/latest.log`" pattern="/.*" /><small>{{ t('minecraft.logDefault') }}</small></label>
         <label class="check-label"><input v-model="form.log_sudo" type="checkbox" />{{ t('minecraft.logSudo') }}</label>
       </form>
-      <template #footer><UiButton :label="t('app.cancel')" :disabled="busy" @click="editing = false" /><UiButton primary type="submit" form="mc-form" :label="t('app.save')" :disabled="!valid || busy" :loading="busy" /></template>
+      <template #footer><UiButton :label="t('app.cancel')" :disabled="busy" @click="editing = false" /><UiButton primary type="submit" form="mc-form" :label="t(editId ? 'app.save' : 'app.create')" :disabled="!valid || busy" :loading="busy" /></template>
     </Modal>
     <Modal v-if="deleting" :title="t('app.deleteNamed', { name: deleting.name })" :blocking="busy" @close="deleting = undefined"><p>{{ t('minecraft.deleteWarning') }}</p><template #footer><UiButton :label="t('app.cancel')" :disabled="busy" @click="deleting = undefined" /><UiButton danger :label="t('app.delete')" :loading="busy" @click="remove" /></template></Modal>
   </div>

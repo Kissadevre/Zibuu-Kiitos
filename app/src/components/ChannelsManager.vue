@@ -1,18 +1,19 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted, onBeforeUnmount } from 'vue';
+import { nextTick, ref, reactive, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { channels } from '../api';
 import type { NotificationChannel, ChannelInput, ChannelConfig } from '../bindings';
 import { useWorkspace } from '../stores/workspace';
 import Modal from './Modal.vue';
 import UiButton from './UiButton.vue';
+const formElement = ref<HTMLElement>();
 const emit = defineEmits<{
     close: [
     ];
 }>(), s = useWorkspace(), { t } = useI18n(), items = ref<NotificationChannel[]>([]), editing = ref(false), id = ref<string | null>(null), hasSecret = ref(false), busy = ref(false), deleting = ref<NotificationChannel>();
 const draft = reactive<ChannelInput>({ name: '', kind: 'native', config: {}, secret: null, enabled: true }), config = reactive<ChannelConfig>({ chat_id: '', template: null });
 async function load() { items.value = await channels.list(); }
-function edit(item?: NotificationChannel) { id.value = item?.id ?? null; hasSecret.value = !!item?.has_secret; Object.assign(draft, { name: item?.name || '', kind: item?.kind || 'native', secret: null, enabled: item?.enabled ?? true }); Object.assign(config, { chat_id: '', template: null }, item?.config || {}); editing.value = true; }
+function edit(item?: NotificationChannel) { id.value = item?.id ?? null; hasSecret.value = !!item?.has_secret; Object.assign(draft, { name: item?.name || '', kind: item?.kind || 'native', secret: null, enabled: item?.enabled ?? true }); Object.assign(config, { chat_id: '', template: null }, item?.config || {}); editing.value = true; void nextTick(() => formElement.value?.querySelector<HTMLInputElement>('input')?.focus()); }
 async function save() { busy.value = true; try {
     await channels.save(id.value, { ...draft, secret: draft.secret || null, config: { ...config } });
     draft.secret = null;
@@ -46,7 +47,7 @@ onBeforeUnmount(() => { draft.secret = null; });
       </div>
       <UiButton :label="t('channels.new')" @click="edit()" />
     </div>
-    <form v-else id="channel-form" class="stack" @submit.prevent="save">
+    <form v-else ref="formElement" id="channel-form" class="stack" @submit.prevent="save">
       <label class="field">
         <span>{{ t('app.name') }}</span>
         <input v-model="draft.name" required />
@@ -84,7 +85,7 @@ onBeforeUnmount(() => { draft.secret = null; });
     </div>
     <template #footer>
       <UiButton :label="t(editing?'app.cancel':'app.close')" @click="editing?(editing=false,draft.secret=null):emit('close')" />
-      <UiButton v-if="editing" primary :label="t('app.save')" form="channel-form" type="submit" :loading="busy" />
+      <UiButton v-if="editing" primary :label="t(id ? 'app.save' : 'app.create')" form="channel-form" type="submit" :loading="busy" />
     </template>
   </Modal>
 </template>

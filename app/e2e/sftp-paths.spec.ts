@@ -51,7 +51,7 @@ for (const style of ['windows', 'unc']) {
     await left.getByRole('button', { name: 'Nueva carpeta', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Nombre', { exact: true }).fill('Nueva carpeta');
-    await dialog.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Crear', exact: true }).click();
     await left.getByRole('checkbox', { name: 'Seleccionar Nueva carpeta', exact: true }).check();
     await left.getByRole('button', { name: 'Renombrar', exact: true }).click();
     await dialog.getByLabel('Nombre', { exact: true }).fill('Entregas');

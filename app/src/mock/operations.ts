@@ -6,6 +6,7 @@ import type { Host, Group, PromptAnswer, Entry, Bookmark, TransferEvent, Transfe
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 const error = (code: string, detail = ''): never => { throw { code, detail }; };
 export function createOperationsMock(context: {
+    empty?: boolean;
     hosts: Host[];
     groups: Group[];
     unlocked: () => boolean;
@@ -31,6 +32,7 @@ export function createOperationsMock(context: {
     const servers: ZabbixServer[] = [{ id: 'zabbix-a', name: 'Zabbix A', url: 'https://zabbix-a.example.com', verify_tls: true, poll_interval_secs: 30, min_severity_notify: 3, api_version: '7.0.22', has_token: true }, { id: 'zabbix-b', name: 'Zabbix B', url: 'https://zabbix-b.example.com', verify_tls: true, poll_interval_secs: 30, min_severity_notify: 4, api_version: '7.4.1', has_token: true }];
     const problems: ServerProblems[] = servers.map((server, serverIndex) => ({ server_id: server.id, server_name: server.name, ok: true, error: null, fetched_at: now, problems: Array.from({ length: 3 }, (_, i) => { const severity = serverIndex === 0 ? [4, 2, 0][i] : [5, 3, 1][i]; return { eventid: `${serverIndex}${i}`, objectid: `trigger-${serverIndex}${i}`, name: ['CPU elevada', 'Carga elevada', 'Agente reiniciado', 'Servicio sin respuesta', 'Poco espacio en disco', 'Nueva versión del agente'][serverIndex * 3 + i], severity, clock: Math.floor(now / 1000) - (i + 1) * 720, acknowledged: false, suppressed: false, opdata: i === 0 ? 'Último valor: 78 %' : '', hosts: [{ hostid: i === 0 ? '101' : '102', host: i === 0 ? 'web-01' : 'web-02', name: i === 0 ? 'web-01' : 'web-02' }] }; }) }));
     const zHosts: ZHost[] = [{ hostid: '101', host: 'web-01', name: 'web-01', status: 0, groups: ['Producción', 'Web'], addresses: ['10.0.1.10', 'web-01.example.com'] }, { hostid: '102', host: 'web-02', name: 'web-02', status: 0, groups: ['Producción', 'Web'], addresses: ['10.0.1.11', 'web-02.example.com'] }];
+    if (context.empty) for (const rows of [monitors, servers, problems, zHosts]) rows.length = 0;
     const links: ZabbixLink[] = [{ host_id: 'web-01', zabbix_server_id: 'zabbix-a', zabbix_hostid: '101', match_kind: 'auto' }];
     const automations: Automation[] = [{ id: 'deploy-web', name: 'Desplegar web', description: 'Comprueba los servicios y prepara el despliegue web.', targets: { host_ids: ['web-01', 'web-02'], group_ids: [], tags: [] }, variables: [{ name: 'servicio', default: 'nginx', prompt: true }], steps: [{ kind: 'run', config: { command: 'systemctl is-active {{servicio}}' } }, { kind: 'upload', config: { local_path: '/home/operador/proyecto/app.tar.gz', remote_path: '/tmp/app.tar.gz' } }, { kind: 'condition', config: { on: 'exit_code', equals: '0', contains: '', else: 'stop' } }], schedule: '0 2 * * *', missed_run_policy: 'skip', concurrency: 2, stop_on_error: true, notify: 'errors', enabled: true, last_scheduled_at: now - 86400000 }, { id: 'check-services', name: 'Revisar servicios', description: 'Verifica el estado de los servicios de pruebas.', targets: { host_ids: [], group_ids: ['test'], tags: [] }, variables: [], steps: [{ kind: 'run', config: { command: 'uptime' } }], schedule: null, missed_run_policy: 'skip', concurrency: 1, stop_on_error: false, notify: 'always', enabled: true, last_scheduled_at: null }];
     const snippets: Snippet[] = [{ id: 'service-status', name: 'Estado de servicio', script: 'systemctl status {{servicio}}', shell: 'bash', variables: [{ name: 'servicio', default: 'nginx', prompt: true }], tags: ['servicios'] }, { id: 'disk-usage', name: 'Uso de disco', script: 'df -h', shell: 'bash', variables: [], tags: ['diagnóstico'] }];
@@ -83,11 +85,22 @@ export function createOperationsMock(context: {
     else
         void transferEvent(job); }, 500)); }
     let tick = 0;
-    setInterval(() => { if (!context.unlocked())
-        return; tick++; const m = monitors[0], result = { monitor_id: m.monitor.id, ts_ms: Date.now(), status: tick % 8 === 0 ? 'pending' : 'up', latency_ms: tick % 8 === 0 ? null : 42 + (tick % 5), message: tick % 8 === 0 ? 'Esperando reintento' : 'HTTP 200' }; m.status = result.status; m.last = { ...result }; m.recent = [...m.recent.slice(-39), m.last]; void emit('monitor://result', result); for (const p of problems) {
-        p.fetched_at = Date.now();
-        void emit('zabbix://problems', copy(p));
-    } }, 12000);
+    setInterval(() => {
+        if (!context.unlocked()) return;
+        tick++;
+        const m = monitors[0];
+        if (m) {
+            const result = { monitor_id: m.monitor.id, ts_ms: Date.now(), status: tick % 8 === 0 ? 'pending' : 'up', latency_ms: tick % 8 === 0 ? null : 42 + (tick % 5), message: tick % 8 === 0 ? 'Esperando reintento' : 'HTTP 200' };
+            m.status = result.status;
+            m.last = { ...result };
+            m.recent = [...m.recent.slice(-39), m.last];
+            void emit('monitor://result', result);
+        }
+        for (const p of problems) {
+            p.fetched_at = Date.now();
+            void emit('zabbix://problems', copy(p));
+        }
+    }, 12000);
     const commands = new Set(['sftp_home', 'sftp_list', 'sftp_stat', 'sftp_mkdir', 'sftp_rename', 'sftp_remove', 'sftp_chmod', 'sftp_transfer', 'sftp_pause', 'sftp_pause_all', 'sftp_cancel', 'sftp_active', 'sftp_close', 'sftp_history', 'bookmarks_list', 'bookmark_add', 'bookmark_delete', 'monitors_list', 'monitor_detail', 'monitor_save', 'monitor_delete', 'monitor_set_enabled', 'monitor_maintenance', 'monitor_check_now', 'monitor_test', 'monitor_events', 'channels_list', 'channel_save', 'channel_delete', 'channel_test', 'zabbix_servers_list', 'zabbix_server_save', 'zabbix_server_delete', 'zabbix_problems', 'zabbix_host_problems', 'zabbix_acknowledge', 'zabbix_hosts', 'zabbix_items', 'zabbix_series', 'zabbix_links_list', 'zabbix_link_set', 'zabbix_auto_link', 'automations_list', 'automation_save', 'automation_delete', 'cron_preview', 'automation_preview', 'automation_run', 'automation_cancel', 'automation_runs', 'automation_run_hosts', 'snippets_list', 'snippet_save', 'snippet_delete', 'snippet_render', 'update_check', 'update_install', 'key_forget_file']);
     async function call(cmd: string, args: Record<string, unknown>) {
         const a = <T>(key: string) => args[key] as T, id = a<string>('id');

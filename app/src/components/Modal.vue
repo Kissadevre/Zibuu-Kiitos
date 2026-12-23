@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import Dialog from "primevue/dialog";
 import {useI18n} from "vue-i18n";
+import { nextTick, ref } from 'vue';
+const content = ref<HTMLElement>();
+async function focusFirstField() {
+  await nextTick();
+  const field = content.value?.querySelector<HTMLElement>('input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), [contenteditable="true"]');
+  if (field) { field.setAttribute('autofocus', ''); field.focus(); }
+}
 const {t}=useI18n();
 defineProps<{ title: string; wide?: boolean; blocking?: boolean }>();
 const emit = defineEmits<{ close: [] }>();
@@ -16,9 +23,10 @@ const emit = defineEmits<{ close: [] }>();
     :closable="!blocking"
     :closeOnEscape="!blocking"
     :dismissableMask="false"
+    @show="focusFirstField"
     @update:visible="emit('close')"
     >
-<slot /><template v-if="$slots.footer" #footer
+<div ref="content" class="dialog-fields"><slot /></div><template v-if="$slots.footer" #footer
       >
 <slot name="footer" />
 </template

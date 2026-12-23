@@ -134,7 +134,7 @@ onBeforeUnmount(() => { headers.value = ''; config.community = ''; config.passwo
     <template #footer>
       <UiButton :label="t('app.cancel')" :disabled="busy" @click="emit('close')" />
       <UiButton :label="t('monitoring.test')" :loading="testing" :disabled="busy" @click="test" />
-      <UiButton primary :label="t('app.save')" type="submit" form="monitor-form" :loading="busy" />
+      <UiButton primary :label="t(monitor ? 'app.save' : 'app.create')" type="submit" form="monitor-form" :loading="busy" />
     </template>
   </Modal>
 </template>

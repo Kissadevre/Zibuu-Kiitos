@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { nextTick, ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { snippets } from '../api';
 import type { Snippet, SnippetInput } from '../bindings';
@@ -7,13 +7,14 @@ import { useWorkspace } from '../stores/workspace';
 import Modal from './Modal.vue';
 import UiButton from './UiButton.vue';
 import VariablesEditor from './VariablesEditor.vue';
+const formElement = ref<HTMLElement>();
 const emit = defineEmits<{
     close: [
     ];
 }>(), s = useWorkspace(), { t } = useI18n(), items = ref<Snippet[]>([]), editing = ref(false), id = ref<string | null>(null), tags = ref(''), deleting = ref<Snippet>(), busy = ref(false);
 const draft = ref<SnippetInput>({ name: '', script: '', shell: 'bash', variables: [], tags: [] });
 async function load() { items.value = await snippets.list(); }
-function edit(item?: Snippet) { id.value = item?.id ?? null; draft.value = item ? JSON.parse(JSON.stringify(item)) : { name: '', script: '', shell: 'bash', variables: [], tags: [] }; tags.value = item?.tags.join(', ') || ''; editing.value = true; }
+function edit(item?: Snippet) { id.value = item?.id ?? null; draft.value = item ? JSON.parse(JSON.stringify(item)) : { name: '', script: '', shell: 'bash', variables: [], tags: [] }; tags.value = item?.tags.join(', ') || ''; editing.value = true; void nextTick(() => formElement.value?.querySelector<HTMLInputElement>('input')?.focus()); }
 async function save() { busy.value = true; try {
     await snippets.save(id.value, { ...draft.value, tags: tags.value.split(',').map(v => v.trim()).filter(Boolean) });
     editing.value = false;
@@ -45,7 +46,7 @@ onMounted(() => s.run(load));
       </div>
       <UiButton :label="t('snippets.new')" @click="edit()" />
     </template>
-    <form v-else id="snippet-form" class="stack" @submit.prevent="save">
+    <form v-else ref="formElement" id="snippet-form" class="stack" @submit.prevent="save">
       <label class="field">
         <span>{{ t('app.name') }}</span>
         <input v-model="draft.name" required autofocus />
@@ -78,7 +79,7 @@ onMounted(() => s.run(load));
     </div>
     <template #footer>
       <UiButton :label="t(editing?'app.cancel':'app.close')" @click="editing?(editing=false):emit('close')" />
-      <UiButton v-if="editing" primary :label="t('app.save')" type="submit" form="snippet-form" :loading="busy" />
+      <UiButton v-if="editing" primary :label="t(id ? 'app.save' : 'app.create')" type="submit" form="snippet-form" :loading="busy" />
     </template>
   </Modal>
 </template>

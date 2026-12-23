@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from "../components/EmptyState.vue";
 import { useNavigation } from "../stores/navigation";
 const navigation = useNavigation();
 import { computed, nextTick, ref, watch } from 'vue';
@@ -54,6 +55,7 @@ async function execute() {
   finally { busy.value = false; }
 }
 const actions: DockerAction[] = ['start', 'stop', 'restart'];
+const containerActions = (container: DockerContainer): DockerAction[] => ['exited', 'created'].includes(container.state) ? ['start'] : ['running', 'restarting'].includes(container.state) ? ['stop', 'restart'] : [];
 const stats = (container: DockerContainer) => containerStats(container, samples.value);
 function stateLabel(value: string) { return t(te(`docker.states.${value}`) ? `docker.states.${value}` : 'docker.states.unknown'); }
 watch(() => state.hostId, () => { logContainer.value = ''; confirmation.value = undefined; });
@@ -62,23 +64,25 @@ watch(() => state.hostId, () => { logContainer.value = ''; confirmation.value = 
   <section class="docker-view">
     <header class="view-header docker-heading">
 <div><h1>{{ t('docker.title') }}</h1><p>{{ t('docker.subtitle') }}</p></div>
-      <div class="docker-host-control">
+      <div v-if="workspace.hosts.length" class="docker-host-control">
 <label v-if="navigation.collapsed" class="field"><span>{{ t('docker.host') }}</span><span class="select-control"><select :value="state.hostId" @change="state.selectHost(($event.target as HTMLSelectElement).value)" :disabled="busy || state.updating"><option value="">{{ t('docker.chooseHost') }}</option><option v-for="item in workspace.hosts" :key="item.id" :value="item.id">{{ item.name }}</option></select></span></label>
         <UiButton :label="t('docker.refresh')" :disabled="loading || busy || !state.hostId" @click="refresh"><RefreshCw :size="16" />{{ t('docker.refresh') }}</UiButton>
 </div>
     </header>
     <p v-if="state.updating" class="docker-poll-note" role="status">{{ t('docker.hostSwitchBlocked') }}</p>
-    <p v-if="!state.hostId" class="empty-inline">{{ t('docker.chooseHost') }}</p>
+    <EmptyState v-if="!workspace.hosts.length" module="docker" :title="t('app.noHosts')"><UiButton primary :label="t('app.openHosts')" @click="workspace.go('hosts')" /></EmptyState>
+    <p v-else-if="!state.hostId" class="empty-inline">{{ t('docker.chooseHost') }}</p>
     <p v-else-if="loading" role="status" class="empty-inline">{{ t('app.loading') }}</p>
     <div v-else-if="error" class="callout warning" role="alert"><p>{{ t(`errors.${error}`) }}</p><UiButton :label="t('app.retry')" @click="refresh" /></div>
-    <div v-else-if="overview && !overview.available" class="docker-empty"><Container :size="40" /><h2>{{ t('docker.noDocker') }}</h2><p>{{ t('docker.noDockerHelp') }}</p></div>
+    <EmptyState v-else-if="overview && !overview.available" module="docker" :title="t('docker.noDocker')" :hint="t('docker.noDockerHelp')" />
     <div v-else-if="overview?.needs_sudo" class="docker-empty"><ShieldCheck :size="40" /><h2>{{ t('docker.denied') }}</h2><p>{{ t('docker.deniedHelp') }}</p><UiButton primary :label="t('docker.useSudo')" @click="state.sudoHosts[state.hostId] = true" /></div>
+    <EmptyState v-else-if="overview && !overview.containers.length" module="docker" :title="t('docker.empty')" :hint="t('docker.emptyHelp')" />
     <template v-else-if="overview">
       <div class="docker-summary"><span><Container :size="16" />{{ t('docker.count', { count: overview.containers.length }) }}</span><span class="success-text"><Circle :size="12" fill="currentColor" />{{ t('docker.running', { count: running }) }}</span><span><Layers :size="16" />{{ t('docker.projects', { count: projects }) }}</span><span v-if="elevated" class="chip"><ShieldCheck :size="14" />{{ t('docker.sudoActive') }}</span></div>
       <div class="docker-filters"><label class="search-field grow"><Search :size="17" /><input v-model="query" :aria-label="t('docker.search')" :placeholder="t('docker.search')" /></label><label class="check"><input v-model="runningOnly" type="checkbox" />{{ t('docker.runningOnly') }}</label></div>
       <p class="docker-poll-note">{{ t('docker.polling') }}</p>
       <p v-if="statsError" role="alert" class="callout warning">{{ t('docker.statsUnavailable') }} {{ t(`errors.${statsError}`) }}</p>
-      <div v-if="!groups.length" class="docker-empty"><Container :size="36" /><h2>{{ t(overview.containers.length ? 'docker.noMatches' : 'docker.empty') }}</h2><p v-if="!overview.containers.length">{{ t('docker.emptyHelp') }}</p></div>
+      <p v-if="!groups.length" class="empty-inline">{{ t('docker.noMatches') }}</p>
       <section v-for="group in groups" :key="group.project || ''" class="docker-group" :aria-label="group.project || t('docker.standalone')">
         <header class="docker-group-header">
 <h2><Layers v-if="group.project" :size="19" /><Container v-else :size="19" />{{ group.project || t('docker.standalone') }}<span class="count">{{ group.containers.length }}</span></h2>
@@ -93,7 +97,7 @@ watch(() => state.hostId, () => { logContainer.value = ''; confirmation.value = 
 <div><div class="docker-metric-label"><span>{{ t('docker.cpu') }}</span><strong>{{ formatPercent(stats(container)?.cpu_percent) }}</strong></div><div class="docker-bar" aria-hidden="true"><span :style="{ width: `${barPercent(stats(container)?.cpu_percent)}%` }" /></div></div>
             <div><div class="docker-metric-label"><span>{{ t('docker.memory') }}</span><strong>{{ formatPercent(stats(container)?.mem_percent) }}</strong></div><div class="docker-bar memory" aria-hidden="true"><span :style="{ width: `${barPercent(stats(container)?.mem_percent)}%` }" /></div><small>{{ stats(container)?.mem_usage || '—' }}</small></div>
 </div>
-          <div class="docker-actions docker-container-actions"><UiButton v-for="action in actions" :key="action" :label="t(`docker.${action}`)" :disabled="busy || state.updating || (action === 'start' ? !['exited', 'created'].includes(container.state) : !['running', 'restarting'].includes(container.state))" @click="ask('container', container.name, action)" /><UiButton :label="t('docker.logs')" @click="logContainer = container.name" /><UiButton :label="t('docker.shell')" :disabled="container.state !== 'running'" @click="workspace.openDocker(state.hostId, container.name, elevated)" /></div>
+          <div class="docker-actions docker-container-actions"><UiButton v-for="action in containerActions(container)" :key="action" :label="t(`docker.${action}`)" :disabled="busy || state.updating" @click="ask('container', container.name, action)" /><UiButton :label="t('docker.logs')" @click="logContainer = container.name" /><UiButton v-if="container.state === 'running'" :label="t('docker.shell')" @click="workspace.openDocker(state.hostId, container.name, elevated)" /></div>
         </article>
       </section>
     </template>

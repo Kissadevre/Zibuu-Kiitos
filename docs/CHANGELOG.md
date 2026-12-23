@@ -2,6 +2,22 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## 26W52N-1.2.0-beta.4 (2026-12-23)
+
+- Interfaz (rediseño 1.2.0, entrega 4). Ver [UI](UI.md):
+  - Hosts: «Terminal» es la acción principal del detalle y las demás caben en una
+    fila.
+  - Monitoreo: el resumen incluye todos los estados y la tabla y el detalle se
+    ven completos. La barra de estado avisa en rojo si algo está caído.
+  - Docker: cada contenedor ocupa una fila y solo ofrece las acciones válidas
+    para su estado.
+  - Escritorios, SFTP, Llaves, Identidades y Hosts conocidos: menos espacio
+    perdido y sin datos repetidos.
+  - Pantallas vacías con un mismo diseño y la acción para empezar.
+  - Textos: singular y plural correctos, y botones que dicen qué hacen («Crear»,
+    «Generar», «Guardar»).
+  - Al abrir un diálogo, el foco empieza en el primer campo.
+
 ## 26W52M-1.2.0-beta.3 (2026-12-23)
 
 - Interfaz (rediseño 1.2.0, entrega 3): las barras laterales muestran siempre

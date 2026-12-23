@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import { storeToRefs } from "pinia";
+import { useNavigation } from "../stores/navigation";
+import { settingsSections } from "../utils/navigation";
+const navigation = useNavigation();
+const { settingsSection: section } = storeToRefs(navigation);
 import ActionLog from "../components/ActionLog.vue";
 import { useEditorSettings } from "../stores/editorSettings";
 const editorSettings = useEditorSettings();
@@ -7,11 +12,6 @@ import { ref, reactive, onBeforeUnmount, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   ShieldCheck,
-  Archive,
-  Palette,
-  Terminal,
-  Settings,
-  Info,
   Copy,
   LockKeyhole,
 } from "lucide-vue-next";
@@ -29,7 +29,6 @@ const updateBusy=ref(false);
 async function checkUpdates(){updateBusy.value=true;await o.checkUpdate();updateBusy.value=false}
 const s = useWorkspace(),
   { t } = useI18n(),
-  section = ref("security"),
   draft = reactive<AppSettings>(JSON.parse(JSON.stringify(s.settings!))),
   busy = ref(false),
   change = ref(false),
@@ -141,15 +140,6 @@ const general: Field[] = [
   },
   { key: "check_updates", label: "settings.checkUpdates", kind: "checkbox" },
 ];
-const sections = [
-  { key: "security", icon: ShieldCheck },
-  { key: "backup", icon: Archive },
-  { key: "audit", icon: Archive },
-  { key: "appearance", icon: Palette },
-  { key: "terminal", icon: Terminal },
-  { key: "general", icon: Settings },
-  { key: "about", icon: Info },
-];
 watch(
   () => [draft.theme, draft.density],
   () => applyAppearance(draft.theme, draft.density),
@@ -227,100 +217,60 @@ onBeforeUnmount(() => {
         :loading="busy"
       />
     </header>
+    <nav v-if="navigation.collapsed" class="settings-nav" :aria-label="t('settings.title')">
+      <label class="field">
+        <span>{{ t('settings.section') }}</span>
+        <span class="select-control"><select v-model="section">
+          <option v-for="item in settingsSections" :key="item" :value="item">{{ t(`settings.${item}`) }}</option>
+        </select></span>
+      </label>
+      <UiButton :label="t('portable.title')" @click="s.go('portable')"><Copy :size="16" />{{ t('portable.title') }}</UiButton>
+    </nav>
     <div class="settings-layout">
-      <nav class="settings-nav" :aria-label="t('settings.title')">
-        <button
-          v-for="item in sections"
-          :key="item.key"
-          :class="{ selected: section === item.key }"
-          @click="section = item.key"
-        >
-          <component :is="item.icon" :size="18" />{{
-            t(`settings.${item.key}`)
-          }}
-</button
-        ><button @click="s.go('portable')">
-          <Copy :size="18" />{{ t("portable.title") }}
-        </button>
-      </nav>
       <ActionLog v-if="section === 'audit'" />
-      <section v-else-if="section === 'backup'" class="card settings-card stack">
-        <h2>{{ t("backup.title") }}</h2>
-        <p class="muted">{{ t("backup.description") }}</p>
-        <div class="callout warning"><ShieldCheck :size="20" /><span>{{ t("backup.warning") }}</span></div>
-        <div class="backup-actions"><UiButton primary :label="t('backup.create')" :disabled="b.busy" @click="b.create" /><UiButton :label="t('backup.restore')" :loading="b.busy" @click="b.pick" /></div>
-        <p class="muted">{{ t("backup.excluded") }}</p>
-      </section>
-      <form
-        v-else
-        id="settings-form"
-        class="card settings-card"
-        @submit.prevent="save"
-      >
-        <h2>{{ t(`settings.${section}`) }}</h2>
-        <template v-if="section === 'security'"
-          >
-<FieldGrid
-            :fields="security"
-            :model="draft as unknown as Record<string, unknown>"
-          />
-          <div class="detail-section">
-            <h3>{{ t("settings.changePassword") }}</h3>
-            <p class="muted">{{ t("settings.changeWarning") }}</p>
-            <UiButton
-              :label="t('settings.changePassword')"
-              @click="change = true"
-              >
-<LockKeyhole :size="16" />{{
-                t("settings.changePassword")
-              }}
-</UiButton
-            >
-          </div>
-</template
-        ><FieldGrid
-          v-if="section === 'appearance'"
-          :fields="appearance"
-          :model="draft as unknown as Record<string, unknown>"
-        /><FieldGrid
-          v-if="section === 'terminal'"
-          :fields="terminalFields"
-          :model="draft.terminal as unknown as Record<string, unknown>"
-        /><template v-if="section === 'general'"
-          >
-<FieldGrid
-            :fields="general"
-            :model="draft as unknown as Record<string, unknown>" /><UiButton
-            class="mt"
-            :label="t('settings.updater')"
-            :loading="updateBusy"
-            @click="checkUpdates" />
-<label class="check-label editor-backup-setting"><input type="checkbox" :checked="editorSettings.backup" @change="editorSettings.setBackup(($event.target as HTMLInputElement).checked)" />{{ t('editor.backupSetting') }}</label>
-</template
-        ><template v-if="section === 'about'"
-          >
-<div class="about-brand">
-            <span class="brand-mark">K</span>
-            <h2>Kiitos</h2>
-          </div>
-          <p>{{ t("settings.zibuu") }}</p>
-          <dl class="about-info">
-            <dt>{{ t("app.version") }}</dt>
-            <dd class="mono">{{ s.info?.version }}</dd>
-            <dt>{{ t("settings.os") }}</dt>
-            <dd>{{ s.info?.os }} {{ s.info?.arch }}</dd>
-            <dt>{{ t("settings.dataDir") }}</dt>
-            <dd class="mono break">{{ s.info?.data_dir }}</dd>
-            <dt>{{ t("settings.logDir") }}</dt>
-            <dd class="mono break">{{ s.info?.log_dir }}</dd>
+      <div v-else-if="section === 'backup'" class="settings-groups">
+        <section class="card settings-card">
+          <h2>{{ t('backup.title') }}</h2>
+          <p class="muted">{{ t('backup.description') }}</p>
+          <div class="backup-actions"><UiButton primary :label="t('backup.create')" :disabled="b.busy" @click="b.create" /><UiButton :label="t('backup.restore')" :loading="b.busy" @click="b.pick" /></div>
+        </section>
+        <section class="card settings-card">
+          <h2>{{ t('settings.goodToKnow') }}</h2>
+          <div class="callout warning"><ShieldCheck :size="20" /><span>{{ t('backup.warning') }}</span></div>
+          <p class="muted">{{ t('backup.excluded') }}</p>
+        </section>
+      </div>
+      <form v-else id="settings-form" class="settings-groups" :class="`settings-${section}`" @submit.prevent="save">
+        <template v-if="section === 'security'">
+          <section class="card settings-card"><h2>{{ t('settings.autoLockGroup') }}</h2><FieldGrid :fields="security" :model="draft as unknown as Record<string, unknown>" /></section>
+          <section class="card settings-card">
+            <h2>{{ t('settings.masterPassword') }}</h2>
+            <p class="muted">{{ t('settings.changeWarning') }}</p>
+            <UiButton :label="t('settings.changePassword')" @click="change = true"><LockKeyhole :size="16" />{{ t('settings.changePassword') }}</UiButton>
+          </section>
+        </template>
+        <template v-if="section === 'appearance'">
+          <section v-for="field in appearance" :key="field.key" class="card settings-card"><h2>{{ t(field.label) }}</h2><FieldGrid :fields="[field]" :model="draft as unknown as Record<string, unknown>" /></section>
+        </template>
+        <template v-if="section === 'terminal'">
+          <section class="card settings-card"><h2>{{ t('settings.terminalLook') }}</h2><FieldGrid :fields="terminalFields.filter(field => field.kind !== 'checkbox')" :model="draft.terminal as unknown as Record<string, unknown>" /></section>
+          <section class="card settings-card"><h2>{{ t('settings.behavior') }}</h2><FieldGrid :fields="terminalFields.filter(field => field.kind === 'checkbox')" :model="draft.terminal as unknown as Record<string, unknown>" /></section>
+        </template>
+        <template v-if="section === 'general'">
+          <section class="card settings-card"><h2>{{ t('settings.behavior') }}</h2><FieldGrid :fields="general.slice(0, 3)" :model="draft as unknown as Record<string, unknown>" /><label class="check editor-backup-setting"><input type="checkbox" :checked="editorSettings.backup" @change="editorSettings.setBackup(($event.target as HTMLInputElement).checked)" />{{ t('editor.backupSetting') }}</label></section>
+          <section class="card settings-card"><h2>{{ t('settings.updates') }}</h2><FieldGrid :fields="general.slice(3)" :model="draft as unknown as Record<string, unknown>" /><UiButton class="mt" :label="t('settings.updater')" :loading="updateBusy" @click="checkUpdates" /></section>
+        </template>
+        <template v-if="section === 'about'">
+          <section class="card settings-card"><div class="about-brand"><span class="brand-mark">K</span><h2>Kiitos</h2></div><p>{{ t('settings.zibuu') }}</p><UiButton :label="t('settings.diagnostics')" @click="diagnostics"><Copy :size="16" />{{ t('settings.diagnostics') }}</UiButton></section>
+          <section class="card settings-card">
+<h2>{{ t('settings.installation') }}</h2><dl class="about-info">
+            <dt>{{ t('app.version') }}</dt><dd class="mono">{{ s.info?.version }}</dd>
+            <dt>{{ t('settings.os') }}</dt><dd>{{ s.info?.os }} {{ s.info?.arch }}</dd>
+            <dt>{{ t('settings.dataDir') }}</dt><dd class="mono break">{{ s.info?.data_dir }}</dd>
+            <dt>{{ t('settings.logDir') }}</dt><dd class="mono break">{{ s.info?.log_dir }}</dd>
           </dl>
-          <UiButton :label="t('settings.diagnostics')" @click="diagnostics"
-            >
-<Copy :size="16" />{{ t("settings.diagnostics") }}
-</UiButton
-          >
-</template
-        >
+</section>
+        </template>
       </form>
     </div>
     <Modal v-if="change" :title="t('settings.changePassword')" @close="close"

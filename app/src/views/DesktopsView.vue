@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useNavigation } from "../stores/navigation";
+const navigation = useNavigation();
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Monitor, LayoutGrid, Plus, Pencil, Trash2, ShieldCheck, ShieldAlert } from 'lucide-vue-next';
@@ -24,7 +26,7 @@ onMounted(load);
 <template>
   <div class="page-scroll vnc-manager">
     <header class="view-header"><div><h1>{{ t(state.section === 'desktops' ? 'vnc.title' : 'vnc.mosaics') }}</h1><p>{{ t('vnc.subtitle') }}</p></div><UiButton primary @click="edit()"><Plus :size="16" />{{ t(state.section === 'desktops' ? 'vnc.add' : 'vnc.addMosaic') }}</UiButton></header>
-    <nav class="vnc-sections" :aria-label="t('vnc.title')"><button :class="{ selected: state.section === 'desktops' }" @click="state.section = 'desktops'"><Monitor :size="16" />{{ t('vnc.desktops') }}<span>{{ state.desktops.length }}</span></button><button :class="{ selected: state.section === 'mosaics' }" @click="state.section = 'mosaics'"><LayoutGrid :size="16" />{{ t('vnc.mosaics') }}<span>{{ state.mosaics.length }}</span></button></nav>
+    <nav v-if="navigation.collapsed" class="vnc-sections" :aria-label="t('vnc.title')"><button :class="{ selected: state.section === 'desktops' }" @click="state.section = 'desktops'"><Monitor :size="16" />{{ t('vnc.desktops') }}<span>{{ state.desktops.length }}</span></button><button :class="{ selected: state.section === 'mosaics' }" @click="state.section = 'mosaics'"><LayoutGrid :size="16" />{{ t('vnc.mosaics') }}<span>{{ state.mosaics.length }}</span></button></nav>
     <p v-if="loading" role="status">{{ t('app.loading') }}</p><UiButton v-if="failed" :label="t('app.retry')" @click="load" />
     <template v-else-if="!loading">
       <div v-if="state.section === 'desktops'" class="vnc-cards"><p v-if="!state.desktops.length" class="empty-inline">{{ t('vnc.empty') }}</p><article v-for="d in state.desktops" :key="d.id" class="card vnc-card" :data-testid="`desktop-${d.id}`"><div class="vnc-card-icon"><Monitor :size="24" /></div><h2>{{ d.name }}</h2><p class="vnc-connection"><ShieldCheck v-if="d.mode === 'ssh'" :size="15" /><ShieldAlert v-else :size="15" />{{ t(`vnc.${d.mode}`) }}</p><p class="mono vnc-address">{{ d.vnc_host }}:{{ d.vnc_port }}</p><small>{{ workspace.hosts.find(h => h.id === d.host_id)?.name || t('vnc.direct') }}</small><footer><UiButton @click="workspace.openVnc(d.id, d.name)">{{ t('vnc.open') }}</UiButton><UiButton iconOnly :aria-label="`${t('app.edit')} ${d.name}`" @click="edit(d)"><Pencil :size="15" /></UiButton><UiButton iconOnly danger :aria-label="`${t('app.delete')} ${d.name}`" @click="removing = { id: d.id, name: d.name, mosaic: false }"><Trash2 :size="15" /></UiButton></footer></article></div>

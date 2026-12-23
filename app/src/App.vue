@@ -4,17 +4,13 @@ import { useI18n } from "vue-i18n";
 import { useRouter, useRoute } from "vue-router";
 import {
   Server,
-  Container,
+  Folder,
+  Workflow,
   Gamepad2,
   Monitor,
   LayoutGrid,
-  SlidersHorizontal,
-  FileCode,
   KeyRound,
-  Folder,
   Activity,
-  Workflow,
-  Settings,
   Search,
   Plus,
   Star,
@@ -31,6 +27,9 @@ import {
   TriangleAlert,
   ArrowLeftRight,
 } from "lucide-vue-next";
+import { storeToRefs } from "pinia";
+import { useNavigation } from "./stores/navigation";
+import { moduleIcons, railModules, accessModules, settingsSections, searchShortcut } from "./utils/navigation";
 import { useOperations } from "./stores/operations";
 import ConflictDialog from "./components/ConflictDialog.vue";
 import SudoDialog from "./components/SudoDialog.vue";
@@ -85,18 +84,32 @@ const s = useWorkspace(),
   { t } = useI18n(),
   router = useRouter(),
   route = useRoute();
-const rail = [
-  { key: "hosts", icon: Server },
-  { key: "keys", icon: KeyRound },
-  { key: "sftp", icon: Folder },
-  { key: "docker", icon: Container },
-  { key: "system", icon: SlidersHorizontal },
-  { key: "minecraft", icon: Gamepad2 },
-  { key: "desktops", icon: Monitor },
-  { key: "monitoring", icon: Activity },
-  { key: "zabbix", icon: null },
-  { key: "automations", icon: Workflow },
-] as const;
+const navigation = useNavigation();
+const { collapsed } = storeToRefs(navigation);
+const automationView = ref<InstanceType<typeof AutomationsView>>();
+const shortcut = searchShortcut(navigator.userAgent);
+const accessActive = computed(() => accessModules.some(module => module === s.module));
+const tabStrip = ref<HTMLElement>();
+async function revealActiveTab() {
+  await nextTick();
+  tabStrip.value?.querySelector('.workspace-tab.selected')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function scrollTabs(event: globalThis.WheelEvent) {
+  const strip = tabStrip.value;
+  if (!strip || event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY) || strip.scrollWidth <= strip.clientWidth) return;
+  event.preventDefault();
+  strip.scrollLeft += event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? strip.clientWidth : 1);
+}
+function tabKey(event: KeyboardEvent, id: string) {
+  const index = s.tabs.findIndex(tab => tab.id === id);
+  const target = event.key === 'Home' ? 0 : event.key === 'End' ? s.tabs.length - 1 : event.key === 'ArrowRight' ? (index + 1) % s.tabs.length : event.key === 'ArrowLeft' ? (index - 1 + s.tabs.length) % s.tabs.length : -1;
+  if (target < 0) return;
+  event.preventDefault();
+  const tab = s.tabs[target];
+  if (!tab) return;
+  s.activate(tab.id);
+  void nextTick(() => tabStrip.value?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus());
+}
 const quitting = ref(false);
 let quitOpener: HTMLElement | null = null;
 watch(() => s.quitRequested, requested => {
@@ -113,11 +126,12 @@ async function quit() {
   catch (e) { s.error(e); }
   finally { quitting.value = false; }
 }
-const collapsed = ref(false),
-  sidebarWidth = ref(244),
+const sidebarWidth = ref(244),
   palette = ref(false),
   onboardingImport = ref(false),
   dragTab = ref("");
+watch(() => [s.activeId, collapsed.value, sidebarWidth.value, s.tabs.map(tab => tab.id).join(',')], revealActiveTab, { flush: 'post' });
+
 const editor = ref<{
   kind: "host" | "group" | "identity" | "forward";
   item?: Host | Group | Identity | PortForward;
@@ -265,6 +279,7 @@ watch(
 );
 onMounted(async () => {
   window.addEventListener("keydown", key);
+  window.addEventListener("resize", revealActiveTab);
   systemTheme.addEventListener("change",updateSystemTheme);
   window.addEventListener("mousemove", activity);
   await s.initialize();
@@ -288,6 +303,7 @@ onMounted(async () => {
 });
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", key);
+  window.removeEventListener("resize", revealActiveTab);
   systemTheme.removeEventListener("change",updateSystemTheme);
   window.removeEventListener("mousemove", activity);
   clearInterval(poll);
@@ -302,6 +318,7 @@ onBeforeUnmount(() => {
   <div
     v-show="open"
     class="app-shell"
+    :class="{ 'no-sidebar': collapsed }"
     :inert="!open"
     :aria-hidden="!open"
     :style="{ '--sidebar-width': collapsed ? '0px' : `${sidebarWidth}px` }"
@@ -309,19 +326,15 @@ onBeforeUnmount(() => {
     <nav class="module-rail" :aria-label="t('app.brand')">
       <div class="rail-brand" aria-hidden="true">K</div>
       <button
-        v-for="item in rail"
-        :key="item.key"
-        :class="{ active: s.module === item.key }"
-        :aria-label="t(`modules.${item.key}`)"
-        :aria-current="s.module === item.key ? 'page' : undefined"
-        :title="t(`modules.${item.key}`)"
-        @click="go(item.key)"
+        v-for="item in railModules"
+        :key="item"
+        :class="{ active: s.module === item }"
+        :aria-label="t(`modules.${item}`)"
+        :aria-current="s.module === item ? 'page' : undefined"
+        :title="t(`modules.${item}`)"
+        @click="go(item)"
       >
-        <component :is="item.icon" v-if="item.icon" :size="22" /><span
-          v-else
-          class="zabbix-icon"
-          >Z</span
-        ><span>{{ t(item.key === 'automations' ? 'rail.automations' : `modules.${item.key}`) }}</span>
+        <component :is="moduleIcons[item]" :size="22" /><span>{{ t(item === 'automations' ? 'rail.automations' : `modules.${item}`) }}</span>
 </button
       ><button
         class="rail-settings"
@@ -329,10 +342,10 @@ onBeforeUnmount(() => {
         :aria-label="t('modules.settings')"
         @click="go('settings')"
       >
-        <Settings :size="22" /><span>{{ t("modules.settings") }}</span>
+        <component :is="moduleIcons.settings" :size="22" /><span>{{ t("modules.settings") }}</span>
       </button>
     </nav>
-    <aside v-show="!collapsed" class="context-sidebar">
+    <aside v-show="!collapsed" class="context-sidebar" :aria-label="t(`modules.${s.module}`)">
       <header>
         <h2>
           {{ t(terminalActive ? "terminal.title" : `modules.${s.module}`) }}
@@ -440,64 +453,46 @@ onBeforeUnmount(() => {
           }}<span class="count">{{ s.keys.length }}</span>
         </button>
         <div class="sidebar-note">
-          <ShieldCheck :size="25" />
           <p>{{ t("app.protected") }}</p>
         </div>
 </template
-      ><template v-else-if="s.module === 'minecraft'"><button class="sidebar-item" :class="{ selected: !minecraftState.selectedId }" @click="minecraftState.selectedId = ''; go('minecraft')"><Gamepad2 :size="17" />{{ t('minecraft.servers') }}<span class="count">{{ minecraftState.servers.length }}</span></button><button v-for="server in minecraftState.servers" :key="server.id" class="sidebar-item" :class="{ selected: minecraftState.selectedId === server.id }" @click="minecraftState.selectedId = server.id; go('minecraft')"><Terminal :size="16" /><span>{{ server.name }}</span></button><div class="sidebar-note"><ShieldCheck :size="25" /><p>{{ t('minecraft.sshHint') }}</p></div></template><template v-else-if="s.module === 'system'"><div class="sidebar-section-title">{{ t('system.host') }}</div><button v-for="host in s.hosts" :key="host.id" class="sidebar-item" :class="{ selected: systemState.hostId === host.id }" @click="systemState.hostId = host.id; go('system')"><Server :size="16" />{{ host.name }}</button><div class="sidebar-note"><SlidersHorizontal :size="25" /><p>{{ t('system.subtitle') }}</p></div></template><template v-else-if="s.module === 'docker'"><div class="sidebar-section-title">{{ t('docker.host') }}</div><button v-for="host in s.hosts" :key="host.id" class="sidebar-item" :class="{ selected: dockerState.hostId === host.id }" :disabled="dockerState.updating && dockerState.hostId !== host.id" :title="dockerState.updating && dockerState.hostId !== host.id ? t('docker.hostSwitchBlocked') : undefined" @click="dockerState.selectHost(host.id); go('docker')"><Server :size="16" />{{ host.name }}</button><div class="sidebar-note"><Container :size="25" /><p>{{ t('docker.subtitle') }}</p></div></template><template v-else-if="s.module === 'settings'"
-        >
-<button
-          v-for="item in [
-            'settings',
-            'portable',
-            'identities',
-            'known',
-          ] as Module[]"
-          :key="item"
-          class="sidebar-item"
-          @click="go(item)"
-        >
-          <Settings :size="16" />{{ t(`modules.${item}`) }}
-        </button>
-</template
-      ><template v-else-if="s.module === 'desktops'">
+      ><template v-else-if="s.module === 'minecraft'"><button class="sidebar-item" :class="{ selected: !minecraftState.selectedId }" @click="minecraftState.selectedId = ''; go('minecraft')"><Gamepad2 :size="17" />{{ t('minecraft.servers') }}<span class="count">{{ minecraftState.servers.length }}</span></button><button v-for="server in minecraftState.servers" :key="server.id" class="sidebar-item" :class="{ selected: minecraftState.selectedId === server.id }" @click="minecraftState.selectedId = server.id; go('minecraft')"><Terminal :size="16" /><span>{{ server.name }}</span></button><div class="sidebar-note"><p>{{ t('minecraft.sshHint') }}</p></div></template><template v-else-if="s.module === 'system'"><div class="sidebar-section-title">{{ t('system.host') }}</div><button v-for="host in s.hosts" :key="host.id" class="sidebar-item" :class="{ selected: systemState.hostId === host.id }" @click="systemState.hostId = host.id; go('system')"><Server :size="16" />{{ host.name }}</button></template><template v-else-if="s.module === 'docker'"><div class="sidebar-section-title">{{ t('docker.host') }}</div><button v-for="host in s.hosts" :key="host.id" class="sidebar-item" :class="{ selected: dockerState.hostId === host.id }" :disabled="dockerState.updating && dockerState.hostId !== host.id" :title="dockerState.updating && dockerState.hostId !== host.id ? t('docker.hostSwitchBlocked') : undefined" @click="dockerState.selectHost(host.id); go('docker')"><Server :size="16" />{{ host.name }}</button></template><template v-else-if="s.module === 'settings'">
+        <button v-for="item in settingsSections" :key="item" class="sidebar-item" :class="{ selected: navigation.settingsSection === item }" :aria-current="navigation.settingsSection === item ? 'page' : undefined" @click="navigation.settingsSection = item">{{ t(`settings.${item}`) }}</button>
+        <button class="sidebar-item" @click="go('portable')"><component :is="moduleIcons.portable" :size="16" /><span>{{ t('modules.portable') }}</span></button>
+      </template><template v-else-if="s.module === 'automations'">
+        <div class="sidebar-section-title">{{ t('rail.automations') }}</div>
+        <button v-for="item in automationView?.items" :key="item.id" class="sidebar-item" :class="{ selected: automationView?.selected === item.id }" :aria-current="automationView?.selected === item.id ? 'page' : undefined" :disabled="automationView?.busy" @click="automationView?.select(item.id)"><component :is="moduleIcons.automations" :size="16" /><span>{{ item.name }}</span></button>
+        <p v-if="!automationView?.items.length" class="sidebar-note">{{ t('app.empty') }}</p>
+      </template><template v-else-if="s.module === 'desktops'">
         <button class="sidebar-item" :class="{ selected: vncState.section === 'desktops' && s.activeTab?.kind === 'desktops' }" @click="vncState.section = 'desktops'; go('desktops')"><Monitor :size="17" />{{ t('vnc.desktops') }}<span class="count">{{ vncState.desktops.length }}</span></button>
         <button class="sidebar-item" :class="{ selected: vncState.section === 'mosaics' && s.activeTab?.kind === 'desktops' }" @click="vncState.section = 'mosaics'; go('desktops')"><LayoutGrid :size="17" />{{ t('vnc.mosaics') }}<span class="count">{{ vncState.mosaics.length }}</span></button>
-        <div class="sidebar-note"><ShieldCheck :size="24" /><p>{{ t('vnc.sshHint') }}</p></div>
+        <div class="sidebar-note"><p>{{ t('vnc.sshHint') }}</p></div>
       </template><template v-else-if="s.module === 'monitoring'">
         <button class="sidebar-item" :class="{selected:!o.monitorGroup}" @click="o.monitorGroup=''"> <Activity :size="17" />{{ t('app.all') }}<span class="count">{{ o.monitors.length }}</span></button>
         <button v-for="group in monitorGroups" :key="group" class="sidebar-item" :class="{selected:o.monitorGroup===group}" @click="o.monitorGroup=group"><Server :size="16" />{{ group }}<span class="count">{{ o.monitors.filter(m=>m.monitor.group_name===group).length }}</span></button>
-        <div class="sidebar-note"><Info :size="24" /><p>{{ t('monitoring.openNote') }}</p></div>
+        <div class="sidebar-note"><p>{{ t('monitoring.openNote') }}</p></div>
       </template><template v-else-if="s.module === 'zabbix'">
         <button class="sidebar-item" :class="{selected:!o.zabbixServer}" @click="o.zabbixServer=''"><Server :size="17" />{{ t('zabbix.allServers') }}</button>
         <button v-for="server in o.problems" :key="server.server_id" class="sidebar-item" :class="{selected:o.zabbixServer===server.server_id}" @click="o.zabbixServer=server.server_id"><TriangleAlert v-if="!server.ok" class="warning-text" :size="16" /><Server v-else :size="16" />{{ server.server_name }}<span class="count">{{ server.problems.length }}</span></button>
-        <div class="sidebar-note"><TriangleAlert :size="24" /><p>{{ t('zabbix.readOnlyHint') }}</p></div>
+        <div class="sidebar-note"><p>{{ t('zabbix.readOnlyHint') }}</p></div>
       </template><template v-else-if="s.module === 'sftp'">
-        <div class="sidebar-section-title">{{ t('sftp.endpoints') }}</div><button class="sidebar-item" @click="s.selectedHostId=''">{{ t('sftp.local') }}</button><button v-for="host in s.hosts" :key="host.id" class="sidebar-item" @click="s.selectedHostId=host.id"><Server :size="16" />{{ host.name }}</button><div class="sidebar-note"><ArrowLeftRight :size="24" /><p>{{ t('sftp.remoteRelay') }}</p></div>
-      </template><template v-else
-        >
-<div class="sidebar-note">
-          <component
-            :is="s.module === 'tunnels' ? Cable : ShieldCheck"
-            :size="28"
-          />
-          <p>{{ t(`modules.${s.module}`) }}</p>
-        </div>
-</template
-      >
+        <div class="sidebar-section-title">{{ t('sftp.endpoints') }}</div><button class="sidebar-item" @click="s.selectedHostId=''">{{ t('sftp.local') }}</button><button v-for="host in s.hosts" :key="host.id" class="sidebar-item" @click="s.selectedHostId=host.id"><Server :size="16" />{{ host.name }}</button><div class="sidebar-note"><p>{{ t('sftp.remoteRelay') }}</p></div>
+      </template><template v-else-if="accessActive">
+        <button v-for="item in accessModules" :key="item" class="sidebar-item" :class="{ selected: s.module === item }" :aria-current="s.module === item ? 'page' : undefined" @click="go(item)"><component :is="moduleIcons[item]" :size="16" /><span>{{ t(`modules.${item}`) }}</span><span v-if="item === 'tunnels'" class="count">{{ s.tunnels.length }}</span></button>
+      </template>
       <div class="sidebar-bottom">
         <button class="sidebar-item" @click="palette = true">
           <Search :size="16" /><span>{{ t("app.search") }}</span
-          ><kbd>⌘ K</kbd>
+          ><kbd>{{ shortcut }}</kbd>
 </button
-        ><button class="sidebar-item" @click="go('tunnels')">
+        ><button v-if="!accessActive" class="sidebar-item" @click="go('tunnels')">
           <Cable :size="16" />{{ t("tunnels.title")
           }}<span class="count">{{ s.tunnels.length }}</span>
 </button
-        ><button class="sidebar-item" @click="go('identities')">
+        ><button v-if="!accessActive" class="sidebar-item" @click="go('identities')">
           <UsersRound :size="16" />{{ t("modules.identities") }}
 </button
-        ><button class="sidebar-item" @click="go('known')">
+        ><button v-if="!accessActive" class="sidebar-item" @click="go('known')">
           <ShieldCheck :size="16" />{{ t("modules.known") }}
         </button>
       </div>
@@ -516,7 +511,7 @@ onBeforeUnmount(() => {
       />
     </aside>
     <section class="workspace">
-      <div class="workspace-tabs" role="tablist" :aria-label="t('app.brand')">
+      <div class="workspace-tab-bar">
         <button
           v-if="collapsed"
           class="plain expand-sidebar"
@@ -525,6 +520,7 @@ onBeforeUnmount(() => {
         >
           <PanelLeftOpen :size="19" />
         </button>
+        <div ref="tabStrip" class="workspace-tabs" role="tablist" :aria-label="t('app.brand')" @wheel="scrollTabs">
         <div
           v-for="tab in s.tabs"
           :key="tab.id"
@@ -539,15 +535,12 @@ onBeforeUnmount(() => {
             role="tab"
             :aria-selected="tab.id === s.activeId"
             :aria-controls="`workspace-${tab.id}`"
+            :tabindex="tab.id === s.activeId ? 0 : -1"
+            @keydown="tabKey($event, tab.id)"
+            @focus="($event.target as HTMLElement).scrollIntoView({ block: 'nearest', inline: 'nearest' })"
             @click="s.activate(tab.id)"
           >
-            <Terminal v-if="tab.kind === 'terminal'" :size="16" /><FileCode v-else-if="tab.kind === 'editor'" :size="16" /><KeyRound
-              v-else-if="tab.kind === 'keys'"
-              :size="16"
-            /><Gamepad2 v-else-if="tab.kind === 'minecraft'" :size="16" /><Container v-else-if="tab.kind === 'docker'" :size="16" /><Monitor v-else-if="tab.kind === 'desktops' || tab.kind === 'vnc-desktop'" :size="16" /><LayoutGrid v-else-if="tab.kind === 'vnc-mosaic'" :size="16" /><Settings v-else-if="tab.kind === 'settings'" :size="16" /><Server
-              v-else
-              :size="16"
-            /><span>{{ tab.title }}<span v-if="tab.dirty" class="dirty-dot" :aria-label="t('editor.unsaved')"> ●</span></span>
+            <component :is="moduleIcons[tab.kind]" :size="16" /><span>{{ tab.title }}<span v-if="tab.dirty" class="dirty-dot" :aria-label="t('editor.unsaved')"> ●</span></span>
 </button
           ><button
             class="plain close-tab"
@@ -556,6 +549,7 @@ onBeforeUnmount(() => {
           >
             <X :size="14" />
           </button>
+        </div>
         </div>
         <button
           class="plain new-tab"
@@ -612,7 +606,7 @@ onBeforeUnmount(() => {
             v-else-if="s.activeTab?.kind === 'known'"
             kind="known"
             @remove="remove('known', $event)"
-          /><DesktopsView v-else-if="s.activeTab?.kind === 'desktops' && open" /><VncSessionView v-else-if="(s.activeTab?.kind === 'vnc-desktop' || s.activeTab?.kind === 'vnc-mosaic') && open" :id="s.activeTab.vncId!" :key="s.activeId" :mosaic="s.activeTab.kind === 'vnc-mosaic'" /><MinecraftView v-else-if="s.activeTab?.kind === 'minecraft' && open" /><SystemView v-else-if="s.activeTab?.kind === 'system' && open" /><DockerView v-else-if="s.activeTab?.kind === 'docker' && open" /><SftpView v-else-if="s.activeTab?.kind === 'sftp' && open" /><MonitoringView v-else-if="s.activeTab?.kind === 'monitoring' && open" /><ZabbixView v-else-if="s.activeTab?.kind === 'zabbix' && open" /><AutomationsView v-else-if="s.activeTab?.kind === 'automations' && open" /><HostDetail
+          /><DesktopsView v-else-if="s.activeTab?.kind === 'desktops' && open" /><VncSessionView v-else-if="(s.activeTab?.kind === 'vnc-desktop' || s.activeTab?.kind === 'vnc-mosaic') && open" :id="s.activeTab.vncId!" :key="s.activeId" :mosaic="s.activeTab.kind === 'vnc-mosaic'" /><MinecraftView v-else-if="s.activeTab?.kind === 'minecraft' && open" /><SystemView v-else-if="s.activeTab?.kind === 'system' && open" /><DockerView v-else-if="s.activeTab?.kind === 'docker' && open" /><SftpView v-else-if="s.activeTab?.kind === 'sftp' && open" /><MonitoringView v-else-if="s.activeTab?.kind === 'monitoring' && open" /><ZabbixView v-else-if="s.activeTab?.kind === 'zabbix' && open" /><AutomationsView ref="automationView" v-else-if="s.activeTab?.kind === 'automations' && open" /><HostDetail
             v-else-if="s.activeTab?.kind === 'detail' && activeHost"
             :host="activeHost"
             @edit="edit('host', $event)"

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useNavigation } from "../stores/navigation";
+const navigation = useNavigation();
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Container, Layers, Server, Search, RefreshCw, ShieldCheck, Circle, CircleX, Pause, TriangleAlert, X } from 'lucide-vue-next';
@@ -61,7 +63,7 @@ watch(() => state.hostId, () => { logContainer.value = ''; confirmation.value = 
     <header class="view-header docker-heading">
 <div><h1>{{ t('docker.title') }}</h1><p>{{ t('docker.subtitle') }}</p></div>
       <div class="docker-host-control">
-<label class="field"><span>{{ t('docker.host') }}</span><span class="select-control"><select :value="state.hostId" @change="state.selectHost(($event.target as HTMLSelectElement).value)" :disabled="busy || state.updating"><option value="">{{ t('docker.chooseHost') }}</option><option v-for="item in workspace.hosts" :key="item.id" :value="item.id">{{ item.name }}</option></select></span></label>
+<label v-if="navigation.collapsed" class="field"><span>{{ t('docker.host') }}</span><span class="select-control"><select :value="state.hostId" @change="state.selectHost(($event.target as HTMLSelectElement).value)" :disabled="busy || state.updating"><option value="">{{ t('docker.chooseHost') }}</option><option v-for="item in workspace.hosts" :key="item.id" :value="item.id">{{ item.name }}</option></select></span></label>
         <UiButton :label="t('docker.refresh')" :disabled="loading || busy || !state.hostId" @click="refresh"><RefreshCw :size="16" />{{ t('docker.refresh') }}</UiButton>
 </div>
     </header>

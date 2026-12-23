@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 const fixture = '/?scenario=workspace#/system';
 const row = (page: Page, name: string) => page.getByTestId(`unit-${name}`);
 const detail = (page: Page, name: string) => page.getByRole('region', { name: `Estado de ${name}`, exact: true });
-async function start(page: Page) { await page.goto(fixture); await expect(row(page, 'backup.service')).toBeVisible(); }
+async function start(page: Page) { await page.goto(fixture); await expect(row(page, 'backup.service')).toBeVisible(); await page.getByRole('button', { name: 'Plegar barra lateral', exact: true }).click(); }
 async function select(page: Page, name: string) { await row(page, name).getByRole('button', { name, exact: true }).click(); await expect(detail(page, name).locator('.system-status')).toContainText(name); }
 async function action(page: Page, name: string, label: string, typed?: string) {
   await detail(page, name).getByRole('button', { name: label, exact: true }).click();

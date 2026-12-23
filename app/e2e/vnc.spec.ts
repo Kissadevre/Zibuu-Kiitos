@@ -9,7 +9,7 @@ const state = (page: Page) => invoke<State>(page, 'vnc_mock_state');
 async function open(page: Page, id = 'studio') { await page.getByTestId(`desktop-${id}`).getByRole('button', { name: 'Abrir escritorio', exact: true }).click(); }
 async function connected(page: Page, id = 'studio') { await expect(page.getByTestId(`vnc-screen-${id}`).getByRole('status')).toHaveText('Conectado'); await expect.poll(() => page.getByTestId(`vnc-screen-${id}`).locator('canvas').evaluate(c => (c as HTMLCanvasElement).width)).toBe(640); }
 async function back(page: Page) { await page.getByRole('tab', { name: 'Escritorios', exact: true }).click(); }
-async function mosaics(page: Page) { await page.locator('.vnc-sections').getByRole('button', { name: /^Mosaicos/ }).click(); }
+async function mosaics(page: Page) { await page.locator('.context-sidebar').getByRole('button', { name: /^Mosaicos/ }).click(); }
 const dialog = (page: Page) => page.getByRole('dialog');
 const save = async (page: Page) => { await dialog(page).getByRole('button', { name: 'Guardar', exact: true }).click(); await expect(dialog(page)).toHaveCount(0); };
 

@@ -140,11 +140,21 @@ lista de hosts.
 ```
 
 - **Barra de título nativa** del sistema; las pestañas van debajo.
-- **Columna de módulos** (iconos): Hosts, Llaves, SFTP, Monitoreo, Zabbix,
-  Automatizaciones; Ajustes abajo.
-- **Barra lateral** contextual al módulo, redimensionable y plegable.
+- **Columna de módulos** (iconos): Hosts, Llaves, SFTP, Docker, Sistema,
+  Minecraft, Escritorios, Monitoreo, Zabbix, Automatizaciones; Ajustes abajo.
+  Cabe completa en una ventana de 720 px de alto.
+- **Barra lateral** contextual al módulo, redimensionable y plegable. Siempre
+  lista algo útil: hosts, servidores, flujos o secciones de Ajustes. Túneles,
+  Identidades, Hosts conocidos e Importar y exportar comparten una.
+- **Sin selectores duplicados:** lo que se elige en la barra lateral solo
+  aparece dentro de la vista cuando la barra está plegada
+  (`app/src/stores/navigation.ts`).
+- **Ajustes** usa todo el ancho, con dos bloques por sección que se apilan en
+  ventanas de hasta 1190 px. El registro de acciones ocupa un solo bloque.
 - **Área de trabajo** con pestañas de cualquier tipo, reordenables y
-  divisibles.
+  divisibles. Cada pestaña lleva el icono de su módulo
+  (`app/src/utils/navigation.ts`); si no caben, se desplazan y el botón de
+  nueva terminal sigue visible.
 - **Barra de estado** siempre visible: estado de la bóveda, resumen del
   monitoreo (`23/24 arriba`), problemas de Zabbix, túneles activos,
   transferencias en curso y versión.

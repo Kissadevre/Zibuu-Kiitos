@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Play, Plus, Clock, Code, Save, Info, Activity as ActivityIcon } from 'lucide-vue-next';
+import { useNavigation } from '../stores/navigation';
 import { automations } from '../api';
 import type { Automation, AutomationInput, AutomationPreview, AutomationRun, RunHost } from '../bindings';
 import { useWorkspace } from '../stores/workspace';
@@ -13,14 +14,43 @@ import StepsEditor from '../components/StepsEditor.vue';
 import VariablesEditor from '../components/VariablesEditor.vue';
 import SnippetsManager from '../components/SnippetsManager.vue';
 import CheckState from '../components/CheckState.vue';
+const navigation = useNavigation(), pendingSelection = ref<string>();
 const s = useWorkspace(), o = useOperations(), { t } = useI18n(), items = ref<Automation[]>([]), selected = ref(''), tab = ref('editor'), snippetManager = ref(false), busy = ref(false), deleting = ref(false), preview = ref<AutomationPreview>(), previewMode = ref<'simulation' | 'confirm'>('simulation'), showVariables = ref(false), variableValues = ref<Record<string, string>>({}), runs = ref<AutomationRun[]>([]), runId = ref(''), cron = ref({ times: [] as number[], error: '' }), baseline = ref('');
 const empty = (): AutomationInput => ({ name: '', description: '', targets: { host_ids: [], group_ids: [], tags: [] }, variables: [], steps: [{ kind: 'run', config: { command: 'systemctl is-active nginx' } }], schedule: null, missed_run_policy: 'skip', concurrency: 2, stop_on_error: true, notify: 'errors', enabled: true });
 const draft = ref<AutomationInput>(empty());
+baseline.value = JSON.stringify(draft.value);
 const tags = computed(() => [...new Set(s.hosts.flatMap(h => h.tags))]), dirty = computed(() => JSON.stringify(draft.value) !== baseline.value);
 const activeHosts = computed<RunHost[]>(() => Object.values(o.runHosts[runId.value] || {}));
 const runStatus = computed(() => o.finished[runId.value]?.status || runs.value.find(r => r.id === runId.value)?.status || 'running');
 let cronTicket = 0;
 function edit(item?: Automation) { selected.value = item?.id || ''; draft.value = item ? Object.fromEntries(Object.keys(empty()).map(key => [key, JSON.parse(JSON.stringify(item[key as keyof Automation]))])) as unknown as AutomationInput : empty(); baseline.value = JSON.stringify(draft.value); tab.value = 'editor'; preview.value = undefined; }
+/** Both navigation surfaces enter through the same unsaved-change guard. */
+let selectionOpener: HTMLElement | null = null;
+function select(id: string) {
+    if (busy.value || (id && id === selected.value)) return;
+    if (dirty.value) {
+        selectionOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        pendingSelection.value = id;
+    }
+    else edit(items.value.find(item => item.id === id));
+}
+function selectFromDropdown(event: Event) {
+    const input = event.target as globalThis.HTMLSelectElement;
+    select(input.value);
+    input.value = selected.value;
+}
+function closeSelection() {
+    pendingSelection.value = undefined;
+    const opener = selectionOpener;
+    selectionOpener = null;
+    void nextTick(() => { if (opener?.isConnected) opener.focus(); });
+}
+function discardAndSelect() {
+    const id = pendingSelection.value;
+    edit(items.value.find(item => item.id === id));
+    closeSelection();
+}
+defineExpose({ items, selected, select, busy });
 async function load() { items.value = await automations.list(); if (!selected.value && items.value[0])
     edit(items.value[0]); }
 async function save() { busy.value = true; try {
@@ -95,16 +125,16 @@ onMounted(() => s.run(load));
           <Code :size="16" />
           {{ t('snippets.title') }}
         </UiButton>
-        <UiButton :label="t('automations.new')" @click="edit()">
+        <UiButton :label="t('automations.new')" :disabled="busy" @click="select('')">
           <Plus :size="17" />
           {{ t('automations.new') }}
         </UiButton>
       </div>
     </header>
     <div class="section-heading automation-select">
-      <label class="field grow">
+      <label v-if="navigation.collapsed" class="field grow">
         <span class="sr-only">{{ t('automations.flow') }}</span>
-        <span class="select-control"><select :value="selected" @change="edit(items.find(item=>item.id===($event.target as HTMLSelectElement).value))">
+        <span class="select-control"><select :value="selected" :disabled="busy" @change="selectFromDropdown">
           <option value="">{{ t('automations.new') }}</option>
           <option v-for="item in items" :key="item.id" :value="item.id">{{ item.name }}</option>
         </select></span>
@@ -314,6 +344,13 @@ onMounted(() => s.run(load));
       <template #footer>
         <UiButton :label="t('app.cancel')" @click="deleting=false" />
         <UiButton danger :label="t('app.delete')" @click="remove" />
+      </template>
+    </Modal>
+    <Modal v-if="pendingSelection !== undefined" :title="t('automations.unsavedTitle')" @close="closeSelection">
+      <p>{{ t('automations.unsavedWarning') }}</p>
+      <template #footer>
+        <UiButton :label="t('app.cancel')" @click="closeSelection" />
+        <UiButton danger :label="t('automations.discardChanges')" @click="discardAndSelect" />
       </template>
     </Modal>
     <SnippetsManager v-if="snippetManager" @close="snippetManager=false" />

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useNavigation } from "../stores/navigation";
+const navigation = useNavigation();
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { SlidersHorizontal, RefreshCw, CircleCheck, CircleX, CirclePause, ShieldAlert } from 'lucide-vue-next';
@@ -66,7 +68,7 @@ onBeforeUnmount(() => { disposed = true; generation++; statusGeneration++; });
   <section class="system-view page-scroll">
     <header class="view-header system-heading">
       <div><h1>{{ t('system.title') }}</h1><p>{{ t('system.subtitle') }}</p></div>
-      <div class="system-host-control"><label class="field"><span>{{ t('system.host') }}</span><span class="select-control"><select v-model="state.hostId" :disabled="busy"><option value="">{{ t('system.chooseHost') }}</option><option v-for="host in workspace.hosts" :key="host.id" :value="host.id">{{ host.name }}</option></select></span></label><UiButton :label="t('system.refresh')" :disabled="loading || busy || !state.hostId" @click="refresh"><RefreshCw :size="16" />{{ t('system.refresh') }}</UiButton></div>
+      <div class="system-host-control"><label v-if="navigation.collapsed" class="field"><span>{{ t('system.host') }}</span><span class="select-control"><select v-model="state.hostId" :disabled="busy"><option value="">{{ t('system.chooseHost') }}</option><option v-for="host in workspace.hosts" :key="host.id" :value="host.id">{{ host.name }}</option></select></span></label><UiButton :label="t('system.refresh')" :disabled="loading || busy || !state.hostId" @click="refresh"><RefreshCw :size="16" />{{ t('system.refresh') }}</UiButton></div>
     </header>
     <div class="system-tabs" role="tablist" :aria-label="t('system.title')"><button id="system-services-tab" role="tab" :aria-selected="state.tab === 'services'" aria-controls="system-services" :tabindex="state.tab === 'services' ? 0 : -1" @click="state.tab = 'services'" @keydown.right="switchTab('logs')" @keydown.left="switchTab('logs')">{{ t('system.services') }}</button><button id="system-logs-tab" role="tab" :aria-selected="state.tab === 'logs'" aria-controls="system-logs" :tabindex="state.tab === 'logs' ? 0 : -1" @click="state.tab = 'logs'" @keydown.right="switchTab('services')" @keydown.left="switchTab('services')">{{ t('system.logs') }}</button></div>
     <p v-if="!state.hostId" class="empty-inline">{{ t('system.chooseHost') }}</p>

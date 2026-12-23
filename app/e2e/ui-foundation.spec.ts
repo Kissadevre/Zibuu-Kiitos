@@ -178,9 +178,9 @@ for (const colorScheme of ['dark', 'light'] as const) {
                 await selected(page.locator('.group-line.selected'));
                 expect((await visualViolations(page)).contrastErrors).toEqual([]);
                 await page.getByRole('button', { name: 'Ajustes', exact: true }).first().click();
-                await selected(page.locator('.settings-nav > button.selected'));
-                await page.locator('.settings-nav > button.selected').hover();
-                await selected(page.locator('.settings-nav > button.selected'));
+                await selected(page.locator('.context-sidebar .sidebar-item.selected'));
+                await page.locator('.context-sidebar .sidebar-item.selected').hover();
+                await selected(page.locator('.context-sidebar .sidebar-item.selected'));
             });
 
             test('terminal, editor and mosaic use the shared header and icon targets', async ({ page }) => {
@@ -201,7 +201,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
                 await assertVisualSystem(page, 'editor');
                 await page.screenshot({ animations: 'disabled', path: resolve(evidence, `editor-${variant}.png`) });
                 await page.goto('/?scenario=workspace#/desktops');
-                await page.locator('.vnc-sections').getByRole('button', { name: /^Mosaicos/ }).click();
+                await page.locator('.context-sidebar').getByRole('button', { name: /^Mosaicos/ }).click();
                 await page.getByTestId('mosaic-office').getByRole('button', { name: 'Abrir mosaico', exact: true }).click();
                 await expect(page.locator('.vnc-status.connected')).toHaveCount(2);
                 await assertVisualSystem(page, 'mosaic');
@@ -213,6 +213,9 @@ for (const colorScheme of ['dark', 'light'] as const) {
                 await page.getByRole('button', { name: 'Nuevo host', exact: true }).click();
                 const dialog = page.getByRole('dialog');
                 await expect(dialog).toBeVisible();
+                // Wait for the dialog transition and its autofocus before taking
+                // keyboard focus; fill/focus alone do not wait for stable geometry.
+                await dialog.getByRole('button', { name: 'Cerrar', exact: true }).click({ trial: true });
                 for (const select of await dialog.locator('select').all()) {
                     await expect(select).toHaveCSS('appearance', 'none');
                     await expect(select).toHaveCSS('height', '36px');
@@ -307,7 +310,10 @@ for (const colorScheme of ['dark', 'light'] as const) {
                 page.on('response', response => { if (response.status() >= 400) failed.push(response.url()); });
                 for (const module of ['hosts', 'keys', 'sftp', 'docker', 'system', 'minecraft', 'desktops', 'monitoring', 'zabbix', 'automations', 'settings', 'portable', 'tunnels', 'identities', 'known']) {
                     await page.goto(`/?scenario=workspace#/${module}`);
-                    await expect(page.locator('.workspace-content h1').first()).toBeVisible();
+                    // Hash navigation may leave the previous async view visible
+                    // briefly. Measure and hover only the requested module.
+                    const titles: Record<string, string> = { hosts: 'Hosts', keys: 'Llaves SSH', sftp: 'SFTP', docker: 'Docker', system: 'Sistema', minecraft: 'Minecraft', desktops: 'Escritorios', monitoring: 'Monitoreo', zabbix: 'Zabbix', automations: 'Automatizaciones', settings: 'Ajustes', portable: 'Importar y exportar', tunnels: 'Túneles', identities: 'Identidades', known: 'Hosts conocidos' };
+                    await expect(page.locator('.workspace-content h1').first()).toHaveText(titles[module]!);
                     await page.evaluate(() => document.fonts.ready);
                     for (const chart of await page.locator('.metric-chart-container').all()) await expect(chart).toHaveAttribute('aria-busy', 'false');
                     expect(await page.locator('.p-button').evaluateAll(buttons => buttons.filter(button => button.getBoundingClientRect().width > 0 && button.scrollWidth > button.clientWidth + 2).map(button => button.textContent)), module).toEqual([]);

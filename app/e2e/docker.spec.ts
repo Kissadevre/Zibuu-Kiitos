@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { resolve } from 'node:path';
 const fixture = '/?scenario=workspace#/docker';
 const article = (page: Page, name: string) => page.getByRole('article', { name, exact: true });
-async function start(page: Page) { await page.goto(fixture); await expect(article(page, 'tienda-web-1')).toBeVisible(); }
+async function start(page: Page) { await page.goto(fixture); await expect(article(page, 'tienda-web-1')).toBeVisible(); await page.getByRole('button', { name: 'Plegar barra lateral', exact: true }).click(); }
 async function confirm(page: Page, title: string) { const dialog = page.getByRole('dialog', { name: title, exact: true }); await expect(dialog).toBeVisible(); await dialog.getByRole('button', { name: 'Confirmar', exact: true }).click(); await expect(dialog).toHaveCount(0); }
 async function observeCommands(page: Page) {
   await page.evaluate(() => {
@@ -113,9 +113,10 @@ for (const destination of ['module', 'shell'] as const) {
     await page.clock.install(); await start(page); await observeCommands(page); await update(page);
     const output = page.getByRole('region', { name: 'Salida de actualización · tienda', exact: true });
     await page.clock.runFor(600); await expect(output).toContainText('Descargando imágenes…');
+    await expect(page.getByRole('combobox', { name: 'Host de Docker' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Expandir barra lateral', exact: true }).click();
     const sidebar = page.getByRole('complementary');
     await expect(sidebar.getByRole('button', { name: 'web-02', exact: true })).toBeDisabled();
-    await expect(page.getByRole('combobox', { name: 'Host de Docker' })).toBeDisabled();
     if (destination === 'module') await page.getByRole('button', { name: 'Hosts', exact: true }).first().click();
     else { await article(page, 'tienda-web-1').getByRole('button', { name: 'Abrir shell', exact: true }).click(); await expect(page.getByRole('tab', { name: 'Docker · tienda-web-1', exact: true })).toHaveAttribute('aria-selected', 'true'); }
     await page.clock.runFor(600); expect(await observed(page)).not.toContain('log_stream_stop');

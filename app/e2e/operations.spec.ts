@@ -269,7 +269,7 @@ test('settings updates and all export sections are enabled', async ({ page }) =>
     await shot(page, 'update-dialog');
     await dialog.getByRole('button', { name: 'Instalar y reiniciar', exact: true }).click();
     await expect(dialog).toHaveCount(0);
-    await page.locator('.settings-nav').getByRole('button', { name: 'Importar y exportar', exact: true }).click();
+    await page.locator('.context-sidebar').getByRole('button', { name: 'Importar y exportar', exact: true }).click();
     for (const section of ['Monitores', 'Snippets', 'Automatizaciones', 'Servidores Zabbix'])
         await expect(page.locator('.export-panel').getByRole('checkbox', { name: section, exact: true })).toBeChecked();
 });

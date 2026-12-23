@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useNavigation } from "../stores/navigation";
+const navigation = useNavigation();
 import { ref, reactive, computed, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { TriangleAlert, Plus, RefreshCw, Server, Link, ChartNoAxesCombined } from 'lucide-vue-next';
@@ -108,7 +110,7 @@ onMounted(async () => { await load(); await loadHosts(); });
       </UiButton>
     </div>
     <div class="zabbix-filters">
-      <label class="field">
+      <label v-if="navigation.collapsed" class="field">
         <span class="sr-only">{{ t('zabbix.server') }}</span>
         <span class="select-control"><select v-model="o.zabbixServer">
           <option value="">{{ t('zabbix.allServers') }}</option>

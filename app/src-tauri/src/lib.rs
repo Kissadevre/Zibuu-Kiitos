@@ -5,13 +5,14 @@ mod connect;
 mod error;
 mod monitoring;
 mod paths;
+mod remote;
 mod settings;
 mod state;
 mod tray;
 
 use std::sync::Arc;
 
-use tauri::{Manager, WindowEvent};
+use tauri::{Emitter, Manager, WindowEvent};
 
 use crate::state::AppState;
 
@@ -60,14 +61,36 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_autostart::Builder::new().build())
+        // A (re)load of the interface drops every channel it held: close the
+        // VNC sessions and log streams that fed it, so none stays orphaned.
+        .on_page_load(|webview, payload| {
+            if payload.event() == tauri::webview::PageLoadEvent::Started
+                && let Some(state) = webview.try_state::<Arc<AppState>>()
+            {
+                let state = state.inner().clone();
+                tauri::async_runtime::spawn(async move {
+                    commands::vnc::close_all(&state).await;
+                    commands::server::stop_all_streams(&state).await;
+                });
+            }
+        })
         .setup(|app| {
             let db_path = paths::database();
             if let Some(dir) = db_path.parent() {
                 std::fs::create_dir_all(dir)?;
+                paths::restrict(dir, &db_path);
             }
             let handle = app.handle().clone();
-            let state = tauri::async_runtime::block_on(async move {
+            let mut restore_failed: Option<String> = None;
+            let state = tauri::async_runtime::block_on(async {
                 let db = kiitos_core::Db::open(&db_path).await?;
+                if let Some(dir) = db_path.parent() {
+                    // Again now that the database files exist (first launch).
+                    paths::restrict(dir, &db_path);
+                    if let Some(err) = commands::backup::apply_pending_restore(&db, dir).await {
+                        restore_failed = Some(err);
+                    }
+                }
                 let state = Arc::new(AppState::new(handle, db, VERSION.to_string()).await);
                 state.try_unlock_from_keyring().await;
                 Ok::<_, kiitos_core::CoreError>(state)
@@ -78,6 +101,16 @@ pub fn run() {
             commands::automations::spawn_scheduler(state.clone());
             app.manage(state);
             tray::create(app.handle())?;
+            if let Some(err) = restore_failed {
+                use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+                app.dialog()
+                    .message(format!(
+                        "No se pudo restaurar el respaldo. Tu bóveda quedó como estaba.\n\nDetalle: {err}"
+                    ))
+                    .title("Restaurar respaldo")
+                    .kind(MessageDialogKind::Error)
+                    .show(|_| {});
+            }
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -89,11 +122,63 @@ pub fn run() {
                 if close_to_tray && tray::available() {
                     api.prevent_close();
                     let _ = window.hide();
+                } else if state.unsaved.load(std::sync::atomic::Ordering::SeqCst) {
+                    // Unsaved editor text: the interface asks first.
+                    api.prevent_close();
+                    let _ = window.emit("app://quit-requested", ());
                 }
             }
         })
         .invoke_handler(tauri::generate_handler![
             commands::vault::vault_status,
+            commands::backup::backup_create,
+            commands::backup::backup_pick,
+            commands::backup::backup_unlock,
+            commands::backup::backup_restore,
+            commands::backup::backup_cancel,
+            commands::server::sudo_status,
+            commands::server::sudo_set_password,
+            commands::server::sudo_forget,
+            commands::server::audit_list,
+            commands::server::log_stream_start,
+            commands::server::log_stream_stop,
+            commands::server::log_stream_stop_all,
+            commands::minecraft::mc_list,
+            commands::minecraft::mc_save,
+            commands::minecraft::mc_delete,
+            commands::minecraft::mc_command,
+            commands::minecraft::mc_status,
+            commands::minecraft::mc_history,
+            commands::minecraft::mc_history_clear,
+            commands::minecraft::mc_completions,
+            commands::vnc::vnc_list,
+            commands::vnc::vnc_save,
+            commands::vnc::vnc_delete,
+            commands::vnc::vnc_mosaic_list,
+            commands::vnc::vnc_mosaic_save,
+            commands::vnc::vnc_mosaic_delete,
+            commands::vnc::vnc_open,
+            commands::vnc::vnc_send,
+            commands::vnc::vnc_ack,
+            commands::vnc::vnc_close,
+            commands::vnc::vnc_close_all,
+            commands::vnc::vnc_save_screenshot,
+            commands::system::system_units,
+            commands::system::system_unit_status,
+            commands::system::system_unit_action,
+            commands::system::log_favorites,
+            commands::system::log_favorite_save,
+            commands::system::log_favorite_delete,
+            commands::docker::docker_overview,
+            commands::docker::docker_stats,
+            commands::docker::docker_container_action,
+            commands::docker::docker_project_action,
+            commands::docker::docker_compose_update,
+            commands::docker::terminal_open_docker,
+            commands::editor::editor_open,
+            commands::editor::editor_save,
+            commands::editor::editor_restore_backup,
+            commands::editor::editor_validate,
             commands::vault::vault_create,
             commands::vault::vault_unlock,
             commands::vault::vault_lock,
@@ -103,6 +188,8 @@ pub fn run() {
             commands::vault::settings_get,
             commands::vault::settings_save,
             commands::vault::app_info,
+            commands::vault::app_set_unsaved,
+            commands::vault::app_quit,
             commands::vault::app_diagnostics,
             commands::hosts::hosts_list,
             commands::hosts::host_get,
@@ -216,6 +303,20 @@ pub fn run() {
             commands::updates::update_check,
             commands::updates::update_install,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Kiitos");
+        .build(tauri::generate_context!())
+        .expect("error while building Kiitos")
+        .run(|app, event| {
+            // Cmd+Q, the macOS app menu and other system quits: with unsaved
+            // editor text, ask first (`app_quit` exits with a code and passes).
+            if let tauri::RunEvent::ExitRequested { api, code, .. } = event
+                && code.is_none()
+                && app
+                    .state::<Arc<AppState>>()
+                    .unsaved
+                    .load(std::sync::atomic::Ordering::SeqCst)
+            {
+                api.prevent_exit();
+                tray::request_quit(app);
+            }
+        });
 }

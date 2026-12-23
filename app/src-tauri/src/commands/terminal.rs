@@ -147,6 +147,47 @@ pub async fn terminal_open_ssh(
     })
 }
 
+/// Opens a terminal session running `command` on the host (for example a
+/// shell inside a container) instead of the login shell.
+#[allow(clippy::too_many_arguments)]
+pub async fn open_command_terminal(
+    st: &Arc<AppState>,
+    app: tauri::AppHandle,
+    host_id: &str,
+    command: &str,
+    title: &str,
+    cols: u32,
+    rows: u32,
+    on_output: Channel,
+) -> AppResult<OpenedTerminal> {
+    let conn = crate::connect::connection(st, host_id).await?;
+    let (tx, rx) = mpsc::unbounded_channel();
+    let input = kiitos_ssh::shell::open_command(&conn, cols, rows, command, tx).await?;
+    let session_id = kiitos_core::new_id();
+    st.sessions.lock().await.insert(
+        session_id.clone(),
+        TermSession::Ssh {
+            host_id: host_id.to_string(),
+            input,
+        },
+    );
+    spawn_pump(
+        app,
+        session_id.clone(),
+        rx,
+        on_output,
+        |e| match e {
+            ShellEvent::Output(b) => Ok(b),
+            ShellEvent::Exit(c) => Err(c),
+        },
+        st.clone(),
+    );
+    Ok(OpenedTerminal {
+        session_id,
+        title: title.to_string(),
+    })
+}
+
 #[tauri::command]
 pub async fn terminal_open_local(
     state: S<'_>,

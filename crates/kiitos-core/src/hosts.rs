@@ -473,13 +473,31 @@ impl Db {
                     .await?;
             }
             GroupDeleteMode::DeleteHosts => {
-                sqlx::query(
-                    "WITH RECURSIVE sub(id) AS (SELECT ? UNION ALL SELECT g.id FROM host_group g JOIN sub ON g.parent_id = sub.id)
-                     DELETE FROM host WHERE group_id IN (SELECT id FROM sub)",
-                )
+                const SUB: &str = "WITH RECURSIVE sub(id) AS (SELECT ? UNION ALL SELECT g.id FROM host_group g JOIN sub ON g.parent_id = sub.id)";
+                // The hosts' own secrets and those of their Minecraft servers
+                // (deleted with them) must not stay behind in the vault.
+                let secrets: Vec<(String,)> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+                    "{SUB}, gone(id) AS (SELECT id FROM host WHERE group_id IN (SELECT id FROM sub))
+                     SELECT password_secret_id FROM host WHERE id IN gone AND password_secret_id IS NOT NULL
+                     UNION SELECT sudo_secret_id FROM host WHERE id IN gone AND sudo_secret_id IS NOT NULL
+                     UNION SELECT password_secret_id FROM minecraft_server WHERE host_id IN gone AND password_secret_id IS NOT NULL
+                     UNION SELECT password_secret_id FROM vnc_desktop WHERE host_id IN gone AND password_secret_id IS NOT NULL"
+                )))
+                .bind(id)
+                .fetch_all(&mut *tx)
+                .await?;
+                sqlx::query(sqlx::AssertSqlSafe(format!(
+                    "{SUB} DELETE FROM host WHERE group_id IN (SELECT id FROM sub)"
+                )))
                 .bind(id)
                 .execute(&mut *tx)
                 .await?;
+                for (sid,) in secrets {
+                    sqlx::query("DELETE FROM secret WHERE id = ?")
+                        .bind(sid)
+                        .execute(&mut *tx)
+                        .await?;
+                }
             }
         }
         sqlx::query("DELETE FROM host_group WHERE id = ?")
@@ -842,13 +860,76 @@ impl Db {
     }
 
     pub async fn delete_host(&self, id: &str) -> Result<()> {
-        let row = self.host_row(id).await?;
+        self.host_row(id).await?;
+        // One transaction: the secrets read are exactly the ones of the rows
+        // deleted (its own and those of its Minecraft servers, which go with
+        // it), even if a save changes one meanwhile.
+        let mut tx = self.pool().begin().await?;
+        let secrets: Vec<(String,)> = sqlx::query_as(
+            "SELECT password_secret_id FROM host WHERE id = ?1 AND password_secret_id IS NOT NULL
+             UNION SELECT sudo_secret_id FROM host WHERE id = ?1 AND sudo_secret_id IS NOT NULL
+             UNION SELECT password_secret_id FROM minecraft_server WHERE host_id = ?1 AND password_secret_id IS NOT NULL
+             UNION SELECT password_secret_id FROM vnc_desktop WHERE host_id = ?1 AND password_secret_id IS NOT NULL",
+        )
+        .bind(id)
+        .fetch_all(&mut *tx)
+        .await?;
         sqlx::query("DELETE FROM host WHERE id = ?")
             .bind(id)
-            .execute(self.pool())
+            .execute(&mut *tx)
             .await?;
-        if let Some(s) = row.password_secret_id {
-            self.delete_secret(&s).await?;
+        for (sid,) in secrets {
+            sqlx::query("DELETE FROM secret WHERE id = ?")
+                .bind(sid)
+                .execute(&mut *tx)
+                .await?;
+        }
+        tx.commit().await?;
+        Ok(())
+    }
+
+    /// Secret id of the host's remembered sudo password.
+    pub async fn host_sudo_secret(&self, id: &str) -> Result<Option<String>> {
+        let row: Option<(Option<String>,)> =
+            sqlx::query_as("SELECT sudo_secret_id FROM host WHERE id = ?")
+                .bind(id)
+                .fetch_optional(self.pool())
+                .await?;
+        Ok(row.and_then(|(s,)| s))
+    }
+
+    /// Remembers (`Some`) or forgets (`None`) the host's sudo password.
+    pub async fn set_host_sudo_password(
+        &self,
+        vault: &kiitos_vault::UnlockedVault,
+        id: &str,
+        password: Option<&[u8]>,
+    ) -> Result<()> {
+        let existing = self.host_sudo_secret(id).await?;
+        match (password, existing) {
+            (Some(pw), existing) => {
+                let sid = self
+                    .upsert_secret(
+                        vault,
+                        existing.as_deref(),
+                        crate::secrets::kind::PASSWORD,
+                        pw,
+                    )
+                    .await?;
+                sqlx::query("UPDATE host SET sudo_secret_id = ? WHERE id = ?")
+                    .bind(sid)
+                    .bind(id)
+                    .execute(self.pool())
+                    .await?;
+            }
+            (None, Some(sid)) => {
+                sqlx::query("UPDATE host SET sudo_secret_id = NULL WHERE id = ?")
+                    .bind(id)
+                    .execute(self.pool())
+                    .await?;
+                self.delete_secret(&sid).await?;
+            }
+            (None, None) => {}
         }
         Ok(())
     }

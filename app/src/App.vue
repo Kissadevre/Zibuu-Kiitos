@@ -1,9 +1,15 @@
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref, watch, defineAsyncComponent } from "vue";
+import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch, defineAsyncComponent } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter, useRoute } from "vue-router";
 import {
   Server,
+  Container,
+  Gamepad2,
+  Monitor,
+  LayoutGrid,
+  SlidersHorizontal,
+  FileCode,
   KeyRound,
   Folder,
   Activity,
@@ -27,6 +33,26 @@ import {
 } from "lucide-vue-next";
 import { useOperations } from "./stores/operations";
 import ConflictDialog from "./components/ConflictDialog.vue";
+import SudoDialog from "./components/SudoDialog.vue";
+import { useSudo } from "./stores/sudo";
+const sudo = useSudo();
+import { useDocker } from "./stores/docker";
+const dockerState = useDocker();
+import { useSystem } from "./stores/system";
+const systemState = useSystem();
+import { useMinecraft } from "./stores/minecraft";
+const minecraftState = useMinecraft();
+import { useVnc } from "./stores/vnc";
+const vncState = useVnc();
+const DesktopsView = defineAsyncComponent(() => import("./views/DesktopsView.vue"));
+const VncSessionView = defineAsyncComponent(() => import("./views/VncSessionView.vue"));
+const MinecraftView = defineAsyncComponent(() => import("./views/MinecraftView.vue"));
+const SystemView = defineAsyncComponent(() => import("./views/SystemView.vue"));
+const RemoteEditorView = defineAsyncComponent(() => import("./views/EditorView.vue"));
+const LogViewerStory = defineAsyncComponent(() => import("./views/LogViewerStory.vue"));
+const logStory = import.meta.env.VITE_KIITOS_MOCK === "1" && new URL(window.location.href).searchParams.has("logStory");
+import BackupDialog from "./components/BackupDialog.vue";
+import { useBackup } from "./stores/backup";
 import UpdateDialog from "./components/UpdateDialog.vue";
 import { applyAppearance } from "./theme/tokens";
 import { useWorkspace, type Module } from "./stores/workspace";
@@ -34,6 +60,7 @@ import * as api from "./api";
 import type { Host, Group, Identity, PortForward } from "./api";
 import VaultScreen from "./views/VaultScreen.vue";
 import HostsView from "./views/HostsView.vue";
+const DockerView=defineAsyncComponent(()=>import("./views/DockerView.vue"));
 const KeysView=defineAsyncComponent(()=>import("./views/KeysView.vue"));
 const SettingsView=defineAsyncComponent(()=>import("./views/SettingsView.vue"));
 const PortableView=defineAsyncComponent(()=>import("./views/PortableView.vue"));
@@ -52,6 +79,7 @@ const CommandPalette=defineAsyncComponent(()=>import("./components/CommandPalett
 import UiButton from "./components/UiButton.vue";
 import Modal from "./components/Modal.vue";
 const o = useOperations();
+const b = useBackup();
 const monitorGroups=computed(()=>[...new Set(o.monitors.map(m=>m.monitor.group_name).filter((g):g is string=>!!g))]);
 const s = useWorkspace(),
   { t } = useI18n(),
@@ -61,10 +89,30 @@ const rail = [
   { key: "hosts", icon: Server },
   { key: "keys", icon: KeyRound },
   { key: "sftp", icon: Folder },
+  { key: "docker", icon: Container },
+  { key: "system", icon: SlidersHorizontal },
+  { key: "minecraft", icon: Gamepad2 },
+  { key: "desktops", icon: Monitor },
   { key: "monitoring", icon: Activity },
   { key: "zabbix", icon: null },
   { key: "automations", icon: Workflow },
 ] as const;
+const quitting = ref(false);
+let quitOpener: HTMLElement | null = null;
+watch(() => s.quitRequested, requested => {
+  if (requested) quitOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  else {
+    const target = quitOpener; quitOpener = null;
+    void nextTick(() => { if (target?.isConnected) target.focus(); });
+  }
+}, { flush: 'sync' });
+async function quit() {
+  if (quitting.value) return;
+  quitting.value = true;
+  try { await api.app.quit(); s.quitRequested = false; }
+  catch (e) { s.error(e); }
+  finally { quitting.value = false; }
+}
 const collapsed = ref(false),
   sidebarWidth = ref(244),
   palette = ref(false),
@@ -88,6 +136,8 @@ const open = computed(
 const allTags = computed(() =>
   [...new Set(s.hosts.flatMap((h) => h.tags))].sort(),
 );
+const vncActive = computed(() => open.value && ['desktops', 'vnc-desktop', 'vnc-mosaic'].includes(s.activeTab?.kind || ''));
+watch(vncActive, (active, previous) => { if (!active && previous) void api.vnc.closeAll().catch(e => { if (s.vault.unlocked) s.error(e); }); });
 const terminalActive = computed(() => s.activeTab?.kind === "terminal");
 const activeHost = computed(() =>
   s.hosts.find((h) => h.id === s.activeTab?.hostId),
@@ -169,11 +219,17 @@ watch(
   () => s.vault.unlocked,
   (value) => {
     if (!value) {
+      sudo.reset();
+      dockerState.resetAccess();
+      systemState.reset();
+      minecraftState.reset();
+      vncState.reset();
       editor.value = undefined;
       confirm.value = undefined;
       palette.value = false;
       onboardingImport.value = false;
       o.onLock();
+      b.onLocked();
     } else {
       void o.refresh();
       void o.startupUpdate();
@@ -190,6 +246,10 @@ watch(
         "hosts",
         "keys",
         "sftp",
+        "docker",
+        "system",
+        "minecraft",
+        "desktops",
         "monitoring",
         "zabbix",
         "automations",
@@ -215,7 +275,7 @@ onMounted(async () => {
   if (
     open.value &&
     typeof initial === "string" &&
-    ["keys", "settings", "tunnels", "portable", "identities", "known", "sftp", "monitoring", "zabbix", "automations"].includes(
+    ["keys", "settings", "tunnels", "portable", "identities", "known", "sftp", "docker", "system", "minecraft", "desktops", "monitoring", "zabbix", "automations"].includes(
       initial,
     )
   )
@@ -384,7 +444,7 @@ onBeforeUnmount(() => {
           <p>{{ t("app.protected") }}</p>
         </div>
 </template
-      ><template v-else-if="s.module === 'settings'"
+      ><template v-else-if="s.module === 'minecraft'"><button class="sidebar-item" :class="{ selected: !minecraftState.selectedId }" @click="minecraftState.selectedId = ''; go('minecraft')"><Gamepad2 :size="17" />{{ t('minecraft.servers') }}<span class="count">{{ minecraftState.servers.length }}</span></button><button v-for="server in minecraftState.servers" :key="server.id" class="sidebar-item" :class="{ selected: minecraftState.selectedId === server.id }" @click="minecraftState.selectedId = server.id; go('minecraft')"><Terminal :size="16" /><span>{{ server.name }}</span></button><div class="sidebar-note"><ShieldCheck :size="25" /><p>{{ t('minecraft.sshHint') }}</p></div></template><template v-else-if="s.module === 'system'"><div class="sidebar-section-title">{{ t('system.host') }}</div><button v-for="host in s.hosts" :key="host.id" class="sidebar-item" :class="{ selected: systemState.hostId === host.id }" @click="systemState.hostId = host.id; go('system')"><Server :size="16" />{{ host.name }}</button><div class="sidebar-note"><SlidersHorizontal :size="25" /><p>{{ t('system.subtitle') }}</p></div></template><template v-else-if="s.module === 'docker'"><div class="sidebar-section-title">{{ t('docker.host') }}</div><button v-for="host in s.hosts" :key="host.id" class="sidebar-item" :class="{ selected: dockerState.hostId === host.id }" :disabled="dockerState.updating && dockerState.hostId !== host.id" :title="dockerState.updating && dockerState.hostId !== host.id ? t('docker.hostSwitchBlocked') : undefined" @click="dockerState.selectHost(host.id); go('docker')"><Server :size="16" />{{ host.name }}</button><div class="sidebar-note"><Container :size="25" /><p>{{ t('docker.subtitle') }}</p></div></template><template v-else-if="s.module === 'settings'"
         >
 <button
           v-for="item in [
@@ -400,7 +460,11 @@ onBeforeUnmount(() => {
           <Settings :size="16" />{{ t(`modules.${item}`) }}
         </button>
 </template
-      ><template v-else-if="s.module === 'monitoring'">
+      ><template v-else-if="s.module === 'desktops'">
+        <button class="sidebar-item" :class="{ selected: vncState.section === 'desktops' && s.activeTab?.kind === 'desktops' }" @click="vncState.section = 'desktops'; go('desktops')"><Monitor :size="17" />{{ t('vnc.desktops') }}<span class="count">{{ vncState.desktops.length }}</span></button>
+        <button class="sidebar-item" :class="{ selected: vncState.section === 'mosaics' && s.activeTab?.kind === 'desktops' }" @click="vncState.section = 'mosaics'; go('desktops')"><LayoutGrid :size="17" />{{ t('vnc.mosaics') }}<span class="count">{{ vncState.mosaics.length }}</span></button>
+        <div class="sidebar-note"><ShieldCheck :size="24" /><p>{{ t('vnc.sshHint') }}</p></div>
+      </template><template v-else-if="s.module === 'monitoring'">
         <button class="sidebar-item" :class="{selected:!o.monitorGroup}" @click="o.monitorGroup=''"> <Activity :size="17" />{{ t('app.all') }}<span class="count">{{ o.monitors.length }}</span></button>
         <button v-for="group in monitorGroups" :key="group" class="sidebar-item" :class="{selected:o.monitorGroup===group}" @click="o.monitorGroup=group"><Server :size="16" />{{ group }}<span class="count">{{ o.monitors.filter(m=>m.monitor.group_name===group).length }}</span></button>
         <div class="sidebar-note"><Info :size="24" /><p>{{ t('monitoring.openNote') }}</p></div>
@@ -477,13 +541,13 @@ onBeforeUnmount(() => {
             :aria-controls="`workspace-${tab.id}`"
             @click="s.activate(tab.id)"
           >
-            <Terminal v-if="tab.kind === 'terminal'" :size="16" /><KeyRound
+            <Terminal v-if="tab.kind === 'terminal'" :size="16" /><FileCode v-else-if="tab.kind === 'editor'" :size="16" /><KeyRound
               v-else-if="tab.kind === 'keys'"
               :size="16"
-            /><Settings v-else-if="tab.kind === 'settings'" :size="16" /><Server
+            /><Gamepad2 v-else-if="tab.kind === 'minecraft'" :size="16" /><Container v-else-if="tab.kind === 'docker'" :size="16" /><Monitor v-else-if="tab.kind === 'desktops' || tab.kind === 'vnc-desktop'" :size="16" /><LayoutGrid v-else-if="tab.kind === 'vnc-mosaic'" :size="16" /><Settings v-else-if="tab.kind === 'settings'" :size="16" /><Server
               v-else
               :size="16"
-            /><span>{{ tab.title }}</span>
+            /><span>{{ tab.title }}<span v-if="tab.dirty" class="dirty-dot" :aria-label="t('editor.unsaved')"> ●</span></span>
 </button
           ><button
             class="plain close-tab"
@@ -502,21 +566,22 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <main class="workspace-content">
+        <div v-if="logStory && open" class="tab-panel"><LogViewerStory /></div>
         <template v-for="tab in s.tabs" :key="tab.id"
           >
 <div
-            v-if="tab.kind === 'terminal'"
+            v-if="tab.kind === 'terminal' || (tab.kind === 'editor' && open)"
             :id="`workspace-${tab.id}`"
-            v-show="tab.id === s.activeId"
+            v-show="tab.id === s.activeId && !logStory"
             class="tab-panel"
             role="tabpanel"
           >
-            <TerminalView :tab="tab" />
+            <RemoteEditorView v-if="tab.kind === 'editor'" :tab="tab" :active="tab.id === s.activeId" /><TerminalView v-else :tab="tab" />
 </div
         >
 </template>
         <div
-          v-if="s.activeTab?.kind !== 'terminal'"
+          v-if="s.activeTab?.kind !== 'terminal' && s.activeTab?.kind !== 'editor' && !logStory"
           :id="`workspace-${s.activeId}`"
           class="tab-panel"
           role="tabpanel"
@@ -547,7 +612,7 @@ onBeforeUnmount(() => {
             v-else-if="s.activeTab?.kind === 'known'"
             kind="known"
             @remove="remove('known', $event)"
-          /><SftpView v-else-if="s.activeTab?.kind === 'sftp' && open" /><MonitoringView v-else-if="s.activeTab?.kind === 'monitoring' && open" /><ZabbixView v-else-if="s.activeTab?.kind === 'zabbix' && open" /><AutomationsView v-else-if="s.activeTab?.kind === 'automations' && open" /><HostDetail
+          /><DesktopsView v-else-if="s.activeTab?.kind === 'desktops' && open" /><VncSessionView v-else-if="(s.activeTab?.kind === 'vnc-desktop' || s.activeTab?.kind === 'vnc-mosaic') && open" :id="s.activeTab.vncId!" :key="s.activeId" :mosaic="s.activeTab.kind === 'vnc-mosaic'" /><MinecraftView v-else-if="s.activeTab?.kind === 'minecraft' && open" /><SystemView v-else-if="s.activeTab?.kind === 'system' && open" /><DockerView v-else-if="s.activeTab?.kind === 'docker' && open" /><SftpView v-else-if="s.activeTab?.kind === 'sftp' && open" /><MonitoringView v-else-if="s.activeTab?.kind === 'monitoring' && open" /><ZabbixView v-else-if="s.activeTab?.kind === 'zabbix' && open" /><AutomationsView v-else-if="s.activeTab?.kind === 'automations' && open" /><HostDetail
             v-else-if="s.activeTab?.kind === 'detail' && activeHost"
             :host="activeHost"
             @edit="edit('host', $event)"
@@ -586,7 +651,15 @@ onBeforeUnmount(() => {
       >
     </footer>
   </div>
-  <ConflictDialog /><UpdateDialog />
+  <ConflictDialog /><UpdateDialog /><BackupDialog /><SudoDialog />
+  <Modal v-if="s.quitRequested" :title="t('editor.quitTitle')" :blocking="quitting" @close="s.quitRequested = false">
+    <p>{{ t('editor.quitDescription', { count: s.tabs.filter(tab => tab.kind === 'editor' && tab.dirty).length }) }}</p>
+    <template #footer><UiButton :label="t('app.cancel')" :disabled="quitting" @click="s.quitRequested = false" /><UiButton danger :label="t('editor.quitDiscard')" :loading="quitting" :disabled="quitting" @click="quit" /></template>
+  </Modal>
+  <Modal v-if="s.pendingCloseId" :title="t('editor.closeTitle')" @close="s.pendingCloseId = ''">
+    <p>{{ t('editor.closeDescription', { name: s.tabs.find(tab => tab.id === s.pendingCloseId)?.title }) }}</p>
+    <template #footer><UiButton :label="t('app.cancel')" @click="s.pendingCloseId = ''" /><UiButton danger :label="t('editor.discard')" @click="s.closeTab(s.pendingCloseId, true)" /></template>
+  </Modal>
   <VaultScreen
     v-if="s.ready && !open"
     @import="onboardingImport = true"

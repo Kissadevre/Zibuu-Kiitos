@@ -58,15 +58,29 @@ pub async fn update_check(state: S<'_>, app: tauri::AppHandle) -> AppResult<Opti
 /// Downloads and installs the update found by `update_check`, then restarts.
 #[tauri::command]
 pub async fn update_install(state: S<'_>, app: tauri::AppHandle) -> AppResult<()> {
+    // Installing restarts the app: unsaved editor text would be lost.
+    if state.unsaved.load(std::sync::atomic::Ordering::SeqCst) {
+        return Err(AppError::coded(
+            "unsaved_changes",
+            "save or discard the open changes first",
+        ));
+    }
     let update = state
         .pending_update
         .lock()
         .await
         .take()
         .ok_or_else(|| AppError::coded("update", "no update pending"))?;
-    update
-        .download_and_install(|_, _| {}, || {})
-        .await
-        .map_err(upd_err)?;
+    let bytes = update.download(|_, _| {}, || {}).await.map_err(upd_err)?;
+    // Unsaved text may have appeared during the download. On Windows the
+    // installer ends the process itself, so the check comes before it.
+    if state.unsaved.load(std::sync::atomic::Ordering::SeqCst) {
+        *state.pending_update.lock().await = Some(update);
+        return Err(AppError::coded(
+            "unsaved_changes",
+            "save or discard the open changes first",
+        ));
+    }
+    update.install(bytes).map_err(upd_err)?;
     app.restart();
 }

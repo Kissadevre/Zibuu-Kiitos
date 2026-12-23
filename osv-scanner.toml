@@ -1,0 +1,22 @@
+# Advisories accepted by the owner (2026-12-23) until they are reviewed again.
+# All four are "unmaintained" notices: no vulnerability and no fixed release.
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0370"
+ignoreUntil = 2027-01-22
+reason = "zvariant unmaintained; pulled by zbus (Linux keyring, Tauri notification/opener/single-instance plugins). No vulnerability, no alternative until upstream moves."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0371"
+ignoreUntil = 2027-01-22
+reason = "zbus_names unmaintained; same zbus path as zvariant. No vulnerability."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0372"
+ignoreUntil = 2027-01-22
+reason = "zvariant_derive unmaintained; same zbus path as zvariant. No vulnerability."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+ignoreUntil = 2027-01-22
+reason = "chrono unmaintained; only listed in Cargo.lock as an optional dependency of croner, which Kiitos builds with the jiff feature (chrono is not compiled)."

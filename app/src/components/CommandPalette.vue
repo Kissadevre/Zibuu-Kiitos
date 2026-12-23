@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { Search, Server, Terminal, Settings, KeyRound } from "lucide-vue-next";
+import { Search, Server, Terminal, Settings, KeyRound, Container, Gamepad2, Monitor } from "lucide-vue-next";
 import { useWorkspace, type Module } from "../stores/workspace";
 import Modal from "./Modal.vue";
 const emit = defineEmits<{ close: [] }>(),
@@ -29,6 +29,9 @@ const items = computed(() =>
       [
         "hosts",
         "keys",
+        "docker",
+        "minecraft",
+        "desktops",
         "tunnels",
         "settings",
         "portable",
@@ -39,7 +42,7 @@ const items = computed(() =>
       id: module,
       label: t("palette.openModule", { name: t(`modules.${module}`) }),
       description: "",
-      icon: module === "keys" ? KeyRound : Settings,
+      icon: module === "desktops" ? Monitor : module === "minecraft" ? Gamepad2 : module === "docker" ? Container : module === "keys" ? KeyRound : Settings,
       run: () => s.go(module),
     })),
   ].filter((i) =>

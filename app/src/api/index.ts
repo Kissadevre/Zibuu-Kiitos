@@ -15,6 +15,34 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { AgentKey } from "../bindings/AgentKey";
 import type { AppInfo } from "../bindings/AppInfo";
 import type { AppSettings } from "../bindings/AppSettings";
+import type { RestoreMode } from "../bindings/RestoreMode";
+import type { MinecraftServerView } from "../bindings/MinecraftServerView";
+import type { MinecraftServerInput } from "../bindings/MinecraftServerInput";
+import type { MinecraftStatus } from "../bindings/MinecraftStatus";
+import type { VncClosed } from "../bindings/VncClosed";
+import type { VncDesktopInput } from "../bindings/VncDesktopInput";
+import type { VncDesktopView } from "../bindings/VncDesktopView";
+import type { VncMosaic } from "../bindings/VncMosaic";
+import type { VncMosaicInput } from "../bindings/VncMosaicInput";
+import type { SystemUnit } from "../bindings/SystemUnit";
+import type { UnitAction } from "../bindings/UnitAction";
+import type { LogFavorite } from "../bindings/LogFavorite";
+import type { LogFavoriteInput } from "../bindings/LogFavoriteInput";
+import type { DockerAction } from "../bindings/DockerAction";
+import type { DockerContainer } from "../bindings/DockerContainer";
+import type { DockerOverview } from "../bindings/DockerOverview";
+import type { DockerStats } from "../bindings/DockerStats";
+import type { AuditEntry } from "../bindings/AuditEntry";
+import type { AuditFilter } from "../bindings/AuditFilter";
+import type { EditorFile } from "../bindings/EditorFile";
+import type { LogSource } from "../bindings/LogSource";
+import type { LogStreamEnd } from "../bindings/LogStreamEnd";
+import type { SaveOutcome } from "../bindings/SaveOutcome";
+import type { SudoStatus } from "../bindings/SudoStatus";
+import type { ValidateKind } from "../bindings/ValidateKind";
+import type { ValidationResult } from "../bindings/ValidationResult";
+import type { RestoreOutcome } from "../bindings/RestoreOutcome";
+import type { RestorePreview } from "../bindings/RestorePreview";
 import type { ConflictStrategy } from "../bindings/ConflictStrategy";
 import type { CsvHost } from "../bindings/CsvHost";
 import type { CsvParse } from "../bindings/CsvParse";
@@ -94,7 +122,12 @@ export const errorCodes = [
   "ssh", "ssh_auth_failed", "ssh_host_key_rejected", "ssh_agent_unavailable", "ssh_timeout",
   "ssh_key", "ssh_io", "ssh_closed", "local_terminal", "io", "import", "too_large",
   "deploy_failed", "key", "sftp", "invalid_cron", "no_targets", "channel_failed", "update",
-  "zabbix_http", "zabbix_api", "zabbix_decode", "zabbix_version", "zabbix_token", "busy",
+  "zabbix_http", "zabbix_status", "zabbix_api", "zabbix_decode", "zabbix_version", "zabbix_token", "busy", "backup_invalid", "backup_newer", "unsaved_changes", "changed", "host_changed", "docker_missing", "docker_denied",
+  "docker_command", "docker_shell_needs_access", "systemd_missing", "system_command", "confirm_required", "rcon_io",
+  "rcon_auth", "rcon_timeout", "rcon_protocol", "rcon_too_long", "rcon_password_required", "sudo_password_required", "sudo_wrong_password",
+  "sudo_denied", "sudo_command", "permission_denied", "large_file", "binary_file",
+  "vnc_io", "vnc_timeout", "vnc_protocol", "vnc_auth", "vnc_password_required", "vnc_unsupported_auth",
+  "vnc_refused", "vnc_too_many", "vnc_closed",
 ] as const;
 export type ErrorCode = (typeof errorCodes)[number];
 
@@ -117,8 +150,31 @@ export const vault = {
   touch: () => call<void>("vault_touch"),
 };
 
+/** Encrypted vault backups (`.kiitosbak`, ADR 0009). */
+export const backup = {
+  /** Backup password: at least 12 characters. Saves where the user chooses; `null` if cancelled. Needs an unlocked vault. */
+  create: (password: string) => call<string | null>("backup_create", { password }),
+  /** Choose a backup file to restore; returns its name, `null` if cancelled. Works without a vault. */
+  pick: () => call<string | null>("backup_pick"),
+  /** Decrypts the chosen file (`wrong_password`, `backup_invalid`, `backup_newer`) and compares it with the current vault. */
+  unlock: (password: string) => call<RestorePreview>("backup_unlock", { password }),
+  /**
+   * `replace`: needs the current master password (or a new one, 8+ characters, when there is no vault);
+   * the current database is copied first and the app restarts (`restart: true`).
+   * `merge`: needs an unlocked vault; adds what is missing and returns a report.
+   */
+  restore: (mode: RestoreMode, masterPassword: string | null) =>
+    call<RestoreOutcome>("backup_restore", { mode, masterPassword }),
+  /** Forget the chosen file and delete the decrypted copy. */
+  cancel: () => call<void>("backup_cancel"),
+};
+
 export const app = {
   info: () => call<AppInfo>("app_info"),
+  /** Tell the backend whether unsaved editor text is open (quitting then asks first). */
+  setUnsaved: (value: boolean) => call<void>("app_set_unsaved", { value }),
+  /** Quit after the user confirmed discarding unsaved text. */
+  quit: () => call<void>("app_quit"),
   diagnostics: () => call<string>("app_diagnostics"),
   getSettings: () => call<AppSettings>("settings_get"),
   saveSettings: (value: AppSettings) => call<AppSettings>("settings_save", { value }),
@@ -206,6 +262,12 @@ export const terminal = {
   /** `program = null` uses the configured or default shell. */
   openLocal: async (program: string | null, cols: number, rows: number, onOutput: OutputHandler) =>
     handle(await call<OpenedTerminal>("terminal_open_local", { program, cols, rows, onOutput: outputChannel(onOutput) })),
+  /**
+   * Shell inside a container (bash, else sh). With sudo it needs NOPASSWD:
+   * otherwise `docker_shell_needs_access`.
+   */
+  openDocker: async (hostId: string, container: string, sudo: boolean, cols: number, rows: number, onOutput: OutputHandler) =>
+    handle(await call<OpenedTerminal>("terminal_open_docker", { hostId, container, sudo, cols, rows, onOutput: outputChannel(onOutput) })),
   /** Broadcast mode: same input to several sessions. */
   broadcast: (sessionIds: string[], data: string) => call<void>("terminal_broadcast", { sessionIds, data }),
   /** Host ids with an open SSH terminal. */
@@ -269,6 +331,324 @@ export const keys = {
 
 /** Endpoint id: `"local"` for this computer or a host id. */
 export type EndpointId = "local" | string;
+
+/**
+ * Actions on servers (ADR 0010). Any command with `sudo: true` can fail with
+ * `sudo_password_required` (ask once, then `server.sudoSetPassword` and retry),
+ * `sudo_wrong_password` or `sudo_denied`.
+ */
+export const server = {
+  /** Whether sudo needs a password on the host and whether it can run now. */
+  sudoStatus: (hostId: string) => call<SudoStatus>("sudo_status", { hostId }),
+  /** Checks the password on the host and keeps it until the vault locks; `remember` stores it in the vault. */
+  sudoSetPassword: (hostId: string, password: string, remember: boolean) =>
+    call<void>("sudo_set_password", { hostId, password, remember }),
+  sudoForget: (hostId: string) => call<void>("sudo_forget", { hostId }),
+  /** Local action log, newest first. */
+  auditList: (filter: AuditFilter) => call<AuditEntry[]>("audit_list", { filter }),
+};
+
+/** Live logs (journalctl, files, Docker): raw bytes like the terminal; the end comes as `events.onLogStreamEnd`. */
+export const logs = {
+  start: (hostId: string, source: LogSource, lines: number, onOutput: OutputHandler) =>
+    call<string>("log_stream_start", { hostId, source, lines, onOutput: outputChannel(onOutput) }),
+  stop: (streamId: string) => call<void>("log_stream_stop", { streamId }),
+  /** Stops every stream (called when the interface loads: no orphans from a previous page). */
+  stopAll: () => call<void>("log_stream_stop_all"),
+};
+
+/**
+ * Remote (or local, endpoint "local") file editor. Save the text exactly as it
+ * should be written (keep `line_ending`).
+ */
+export const editor = {
+  /** Errors: `permission_denied` (offer sudo), `large_file` (detail = size; retry with allowLarge), `binary_file`, `not_found`. */
+  open: (endpointId: string, path: string, sudo: boolean, allowLarge: boolean) =>
+    call<EditorFile>("editor_open", { endpointId, path, sudo, allowLarge }),
+  /** Conflict (file changed since opened) → nothing written; show a diff, then retry with `force` or reopen. */
+  save: (
+    endpointId: string, path: string, content: string, expectedHash: string,
+    opts: { backup: boolean; sudo: boolean; force: boolean },
+    /** `file.destination` from open: refused with `host_changed` if the host now points elsewhere. */
+    expectedDestination = "",
+  ) => call<SaveOutcome>("editor_save", { endpointId, path, content, expectedHash, expectedDestination, ...opts }),
+  /** Puts `<path>.bak` back (e.g. after a failed validation). */
+  /** Refused with `changed` if the file no longer has `expectedHash` (someone updated it). */
+  restoreBackup: (endpointId: string, path: string, sudo: boolean, expectedHash: string, expectedDestination = "") =>
+    call<EditorFile>("editor_restore_backup", { endpointId, path, sudo, expectedHash, expectedDestination }),
+  /** `nginx -t`, `sshd -t -f`, `docker compose config -q` on the host. */
+  validate: (endpointId: string, path: string, kind: ValidateKind, sudo: boolean) =>
+    call<ValidationResult>("editor_validate", { endpointId, path, kind, sudo }),
+};
+
+/**
+ * Docker on a host (PLAN-1.1 §3). `sudo: true` when `overview` reported
+ * `needs_sudo` (the sudo prompt flow applies). Changes are recorded in the
+ * action log. Logs: `logs.start(hostId, { kind: "docker", container, sudo }, …)`.
+ */
+export const docker = {
+  /** All containers (stopped too) with their Compose labels; `available: false` without Docker. */
+  overview: (hostId: string, sudo: boolean) => call<DockerOverview>("docker_overview", { hostId, sudo }),
+  /** One CPU/memory sample of running containers (poll ~5 s while visible). */
+  stats: (hostId: string, sudo: boolean) => call<DockerStats[]>("docker_stats", { hostId, sudo }),
+  containerAction: (hostId: string, container: string, action: DockerAction, sudo: boolean) =>
+    call<void>("docker_container_action", { hostId, container, action, sudo }),
+  /** Whole Compose project by name (`docker compose -p <name> start|stop|restart`). */
+  projectAction: (hostId: string, project: string, action: DockerAction, sudo: boolean) =>
+    call<void>("docker_project_action", { hostId, project, action, sudo }),
+  /** `pull` then `up -d` in the project folder; output streams like logs; end via `events.onLogStreamEnd`. Stop with `logs.stop`. */
+  composeUpdate: (
+    hostId: string, project: string, workingDir: string, configFiles: string[], sudo: boolean, onOutput: OutputHandler,
+  ) => call<string>("docker_compose_update", { hostId, project, workingDir, configFiles, sudo, onOutput: outputChannel(onOutput) }),
+};
+
+/**
+ * Sistema module (PLAN-1.1 §4): systemd services and saved log files. Unit
+ * actions run through sudo (prompt flow applies) and go to the action log.
+ * Live logs: `logs.start(hostId, { kind: "journal", unit, priority, sudo } | { kind: "file", path, sudo }, …)`.
+ */
+export const system = {
+  /** Every service (loaded with state + installed-but-not-loaded); `systemd_missing` without systemctl. */
+  units: (hostId: string) => call<SystemUnit[]>("system_units", { hostId }),
+  /** `systemctl status` text of a unit. */
+  unitStatus: (hostId: string, unit: string) => call<string>("system_unit_status", { hostId, unit }),
+  /**
+   * start/stop/restart/reload/enable/disable. For a `critical` unit, stop, restart and disable
+   * need `confirm` = the unit name typed by the user (else `confirm_required`).
+   */
+  unitAction: (hostId: string, unit: string, action: UnitAction, confirm: string | null) =>
+    call<void>("system_unit_action", { hostId, unit, action, confirm }),
+  /** Log files saved for a host (absolute paths). */
+  logFavorites: (hostId: string) => call<LogFavorite[]>("log_favorites", { hostId }),
+  saveLogFavorite: (hostId: string, input: LogFavoriteInput) => call<LogFavorite>("log_favorite_save", { hostId, input }),
+  deleteLogFavorite: (id: string) => call<void>("log_favorite_delete", { id }),
+};
+
+/**
+ * Minecraft console over RCON (PLAN-1.1 §5). `mode: "ssh"` tunnels to
+ * `rcon_host:rcon_port` through the host (RCON never exposed); `"direct"`
+ * connects to that address. The password lives in the vault. Follow
+ * `log_file` with `logs.start(hostId, { kind: "file", path: log_file, sudo: log_sudo }, …)`.
+ */
+export const minecraft = {
+  list: () => call<MinecraftServerView[]>("mc_list"),
+  /** `input.password`: new RCON password, `null` keeps the current one. */
+  save: (id: string | null, input: MinecraftServerInput) => call<MinecraftServerView>("mc_save", { id, input }),
+  remove: (id: string) => call<void>("mc_delete", { id }),
+  /** Answer text with Minecraft colour codes (§x). Recorded in the action log (command name only) and history (unless it looks secret). */
+  command: (serverId: string, command: string) => call<string>("mc_command", { serverId, command }),
+  /** Players and TPS/MSPT (poll ~10 s only while the console is open; not recorded). */
+  status: (serverId: string) => call<MinecraftStatus>("mc_status", { serverId }),
+  /** Oldest first. */
+  history: (serverId: string) => call<string[]>("mc_history", { serverId }),
+  clearHistory: (serverId: string) => call<void>("mc_history_clear", { serverId }),
+  /** Command names from the server's `help` (plugins included); `refresh` reads them again. */
+  completions: (serverId: string, refresh: boolean) => call<string[]>("mc_completions", { serverId, refresh }),
+};
+
+/**
+ * Remote desktops over VNC (docs/PLAN-1.1.md §6, ADR 0011). `mode: "ssh"`
+ * reaches `vnc_host:vnc_port` through the host's SSH connection (the VNC
+ * port is never exposed); `"direct"` connects over TCP. Rust authenticates
+ * with the server: the password never reaches the interface.
+ */
+export const vnc = {
+  list: () => call<VncDesktopView[]>("vnc_list"),
+  /** `input.password`: `null` keeps the current one, `""` removes it (max 8 characters). */
+  save: (id: string | null, input: VncDesktopInput) => call<VncDesktopView>("vnc_save", { id, input }),
+  remove: (id: string) => call<void>("vnc_delete", { id }),
+  mosaics: () => call<VncMosaic[]>("vnc_mosaic_list"),
+  /** `columns = 0`: automatic grid. At most 16 desktops; order = `desktops`. */
+  saveMosaic: (id: string | null, input: VncMosaicInput) => call<VncMosaic>("vnc_mosaic_save", { id, input }),
+  removeMosaic: (id: string) => call<void>("vnc_mosaic_delete", { id }),
+  /**
+   * Connects to a desktop and returns a channel for noVNC:
+   * `new RFB(target, await vnc.connect(id))`. Connection and authentication
+   * errors (`vnc_auth`, `vnc_timeout`…) reject here, before noVNC starts.
+   * Always call `channel.close()` when the view goes away.
+   */
+  connect: (desktopId: string) => VncChannel.open(desktopId),
+  /** Closes every session (leaving the module). */
+  closeAll: () => call<void>("vnc_close_all"),
+  /** Asks where to save the PNG (native dialog); `null` when cancelled. */
+  saveScreenshot: (name: string, png: Uint8Array) =>
+    call<string | null>("vnc_save_screenshot", { name, png: Array.from(png) }),
+};
+
+/**
+ * The WebSocket-like object noVNC accepts instead of a URL (`send`,
+ * `close`, `binaryType`, `onopen`, `onmessage`, `onclose`, `onerror`,
+ * `protocol`, `readyState`), carried over Tauri IPC.
+ */
+/** Largest `vnc_send` payload the backend accepts. */
+const VNC_MAX_MESSAGE = 256 * 1024;
+/** Bytes waiting to be sent before the session is given up (server not reading). */
+const VNC_MAX_OUTBOX = 4 * 1024 * 1024;
+
+export class VncChannel {
+  binaryType = "arraybuffer";
+  protocol = "";
+  readyState: "connecting" | "open" | "closing" | "closed" = "connecting";
+  onopen: ((e: Event) => void) | null = null;
+  onmessage: ((e: MessageEvent) => void) | null = null;
+  onclose: ((e: CloseEvent) => void) | null = null;
+  onerror: ((e: Event) => void) | null = null;
+  /** Why the session ended, when it ended with an error. */
+  closeCode: string | null = null;
+  closeMessage: string | null = null;
+
+  private sessionId = "";
+  private seq = 0;
+  private early: ArrayBuffer[] = [];
+  private unlisten: UnlistenFn | null = null;
+  /** Closes heard before `vnc_open` returned the session id. */
+  private closedBeforeId = new Map<string, VncClosed>();
+  /** Outgoing bytes not yet handed to Rust; one `vnc_send` in flight at a time. */
+  private outbox: Uint8Array[] = [];
+  private outboxBytes = 0;
+  private consumed = 0;
+  private ackTimer: ReturnType<typeof setTimeout> | null = null;
+  private sending = false;
+
+  private constructor() {}
+
+  static async open(desktopId: string): Promise<VncChannel> {
+    const ch = new VncChannel();
+    const data = new Channel<ArrayBuffer>();
+    data.onmessage = (msg) => ch.receive(msg);
+    ch.unlisten = await listen<VncClosed>("vnc://closed", (e) => {
+      if (!ch.sessionId) ch.closedBeforeId.set(e.payload.session_id, e.payload);
+      else if (e.payload.session_id === ch.sessionId) ch.ended(e.payload.code, e.payload.message);
+    });
+    try {
+      ch.sessionId = await call<string>("vnc_open", { desktopId, onData: data });
+    } catch (e) {
+      ch.unlisten?.();
+      throw e;
+    }
+    // The session may have ended before its id reached us.
+    const early = ch.closedBeforeId.get(ch.sessionId);
+    ch.closedBeforeId.clear();
+    if (early) {
+      ch.ended(early.code ?? "vnc_closed", early.message ?? "the session ended while opening");
+      throw Object.assign(new Error(ch.closeMessage ?? "closed"), { code: ch.closeCode });
+    }
+    // noVNC attaches its handlers after construction: open on the next tick.
+    setTimeout(() => {
+      if (ch.readyState !== "connecting") return;
+      ch.readyState = "open";
+      ch.onopen?.(new Event("open"));
+      for (const b of ch.early.splice(0)) ch.deliver(b);
+    }, 0);
+    return ch;
+  }
+
+  private receive(buf: ArrayBuffer) {
+    if (this.readyState === "connecting") this.early.push(buf);
+    else if (this.readyState === "open") this.deliver(buf);
+  }
+
+  private deliver(buf: ArrayBuffer) {
+    this.onmessage?.(new MessageEvent("message", { data: buf }));
+    // Flow control: tell Rust what was consumed (batched, ~every 1 MiB or
+    // on the next tick), so it keeps reading from the server.
+    this.consumed += buf.byteLength;
+    if (this.consumed >= 1024 * 1024) this.ack();
+    else if (!this.ackTimer) this.ackTimer = setTimeout(() => this.ack(), 0);
+  }
+
+  private ack() {
+    if (this.ackTimer) clearTimeout(this.ackTimer);
+    this.ackTimer = null;
+    const bytes = this.consumed;
+    this.consumed = 0;
+    if (bytes && this.readyState === "open") {
+      call<void>("vnc_ack", { sessionId: this.sessionId, bytes }).catch(() => {});
+    }
+  }
+
+  send(data: ArrayBuffer | Uint8Array) {
+    if (this.readyState !== "open") return;
+    // Copied: noVNC reuses its send buffer.
+    const bytes = new Uint8Array(data instanceof Uint8Array ? data : new Uint8Array(data));
+    // A server that stopped reading: past the cap the session ends instead
+    // of growing memory without bound.
+    if (this.outboxBytes + bytes.length > VNC_MAX_OUTBOX) {
+      this.outbox = [];
+      this.outboxBytes = 0;
+      call<void>("vnc_close", { sessionId: this.sessionId }).catch(() => {});
+      this.ended("vnc_closed", "the VNC server stopped reading");
+      return;
+    }
+    this.outbox.push(bytes);
+    this.outboxBytes += bytes.length;
+    void this.flush();
+  }
+
+  /** Sends queued bytes one IPC call at a time, merged up to 256 KiB, so the
+   *  backend's bounded queue really bounds memory (backpressure). */
+  private async flush() {
+    if (this.sending) return;
+    this.sending = true;
+    try {
+      while (this.outbox.length && this.readyState === "open") {
+        const parts: Uint8Array[] = [];
+        let size = 0;
+        while (this.outbox.length && size + this.outbox[0].length <= VNC_MAX_MESSAGE) {
+          const p = this.outbox.shift()!;
+          parts.push(p);
+          size += p.length;
+          this.outboxBytes -= p.length;
+        }
+        if (!parts.length) {
+          // A single message larger than the limit: send it in pieces.
+          const big = this.outbox.shift()!;
+          this.outboxBytes -= big.length;
+          const pieces: Uint8Array[] = [];
+          for (let i = 0; i < big.length; i += VNC_MAX_MESSAGE) pieces.push(big.subarray(i, i + VNC_MAX_MESSAGE));
+          this.outbox.unshift(...pieces);
+          this.outboxBytes += big.length;
+          continue;
+        }
+        const merged = new Uint8Array(size);
+        let at = 0;
+        for (const p of parts) { merged.set(p, at); at += p.length; }
+        const seq = this.seq++;
+        try {
+          await call<void>("vnc_send", { sessionId: this.sessionId, seq, data: Array.from(merged) });
+        } catch (e) {
+          // The sequence now has a gap the backend can never fill: end the
+          // session visibly (closing it in Rust too) instead of stalling.
+          this.outbox = [];
+          this.outboxBytes = 0;
+          call<void>("vnc_close", { sessionId: this.sessionId }).catch(() => {});
+          const err = e as { code?: string; message?: string };
+          this.ended(err.code ?? "vnc_closed", err.message ?? "could not send to the VNC session");
+        }
+      }
+    } finally {
+      this.sending = false;
+    }
+  }
+
+  close() {
+    if (this.readyState === "closed" || this.readyState === "closing") return;
+    this.readyState = "closing";
+    call<void>("vnc_close", { sessionId: this.sessionId }).catch(() => {});
+    this.ended(null, null);
+  }
+
+  private ended(code: string | null, message: string | null) {
+    if (this.readyState === "closed") return;
+    this.readyState = "closed";
+    this.closeCode = code;
+    this.closeMessage = message;
+    this.unlisten?.();
+    this.unlisten = null;
+    if (code) this.onerror?.(new Event("error"));
+    this.onclose?.(new CloseEvent("close", { code: code ? 1006 : 1000, reason: message ?? "", wasClean: !code }));
+  }
+}
 
 export const sftp = {
   home: (endpointId: EndpointId) => call<string>("sftp_home", { endpointId }),
@@ -415,6 +795,11 @@ export const events = {
   /** Answer with `app.answerPrompt(id, { kind: "secret", value, remember })`. */
   onCredentialPrompt: (fn: (p: CredentialPrompt) => void): Promise<UnlistenFn> =>
     listen<CredentialPrompt>("ssh://credential", (e) => fn(e.payload)),
+  /** Quitting or closing with unsaved editor text: confirm, then `app.quit()`. */
+  onQuitRequested: (fn: () => void): Promise<UnlistenFn> =>
+    listen("app://quit-requested", () => fn()),
+  onLogStreamEnd: (fn: (e: LogStreamEnd) => void): Promise<UnlistenFn> =>
+    listen<LogStreamEnd>("logs://end", (e) => fn(e.payload)),
   onTerminalExit: (fn: (e: TerminalExit) => void): Promise<UnlistenFn> =>
     listen<TerminalExit>("terminal://exit", (e) => fn(e.payload)),
   /** SFTP transfer progress (throttled ~5/s per transfer, final states always). */
@@ -438,4 +823,4 @@ export const events = {
 };
 
 /** Kept for exhaustiveness checks in the interface. */
-export type { ConflictDecision };
+export type { ConflictDecision, DockerContainer };

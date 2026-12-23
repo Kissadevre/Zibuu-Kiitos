@@ -284,6 +284,8 @@ pub fn connection_changed(a: &ResolvedHost, b: &ResolvedHost) -> bool {
 
 /// Drops the pooled connection of a host, with its SFTP session and tunnels.
 pub async fn disconnect(state: &AppState, host_id: &str) {
+    // Another server or user may answer next time: learn sudo again.
+    state.sudo_modes.lock().await.remove(host_id);
     let stale: Vec<String> = state
         .forwards
         .lock()

@@ -42,7 +42,7 @@ app_session                          setting
 | Tabla | Campos |
 |---|---|
 | `group` | `id`, `parent_id`, `name`, `color`, `sort`, valores por defecto heredables: `default_port`, `default_username`, `default_identity_id` |
-| `host` | `id`, `group_id`, `name`, `address`, `port`, `username`, `auth_method` (`password`, `key`, `agent`, `identity`, `ask`), `identity_id`, `key_id`, `password_secret_id`, `jump_host_id`, `agent_forwarding`, `keepalive_secs`, `env` (JSON), `startup_command`, `terminal_profile_id`, `color`, `notes`, `favorite` |
+| `host` | `id`, `group_id`, `name`, `address`, `port`, `username`, `auth_method` (`password`, `key`, `agent`, `identity`, `ask`), `identity_id`, `key_id`, `password_secret_id`, `sudo_secret_id` (contraseña de sudo recordada, 1.1), `jump_host_id`, `agent_forwarding`, `keepalive_secs`, `env` (JSON), `startup_command`, `terminal_profile_id`, `color`, `notes`, `favorite` |
 | `tag`, `host_tag` | etiquetas libres por host |
 | `identity` | `id`, `name`, `username`, `auth_method`, `key_id`, `password_secret_id` (credenciales reutilizables entre hosts) |
 | `port_forward` | `id`, `host_id`, `kind` (`local`, `remote`, `dynamic`), `bind_address`, `bind_port`, `target_host`, `target_port`, `auto_start` |
@@ -110,3 +110,35 @@ se mantienen en una caché en memoria.
 |---|---|
 | `notification_channel` | `id`, `kind` (`native`, `webhook`, `telegram`), `name`, `config` (no secreta), `secret_id` (URL con token, token del bot) |
 | `setting` | `key`, `value` (JSON) |
+
+## Acciones en servidores (1.1)
+
+Migración `0002_server_actions.sql` ([ADR 0010](adr/0010-acciones-en-servidores.md)).
+
+| Tabla | Campos |
+|---|---|
+| `audit_log` | `id`, `ts`, `host_id` (sin clave foránea: la entrada sobrevive al host), `host_name`, `module` (`editor`, `docker`, `system`, `minecraft`), `action`, `target`, `ok`, `detail` (nunca secretos ni contenido de archivos) |
+
+`audit_log` guarda 90 días o 10 000 entradas como máximo, y no entra en el
+respaldo ni en la exportación.
+
+Migración `0003_log_favorites.sql`:
+
+| Tabla | Campos |
+|---|---|
+| `log_favorite` | `id`, `host_id`, `label`, `path` (absoluta), `sudo`, `created_at`; única por `(host_id, path)` |
+
+Migración `0004_minecraft.sql`:
+
+| Tabla | Campos |
+|---|---|
+| `minecraft_server` | `id`, `name`, `host_id` (borrado en cascada con el host), `mode` (`ssh`, `direct`), `rcon_host`, `rcon_port`, `password_secret_id`, `server_dir`, `log_path`, `log_sudo`, `completions` (JSON) |
+| `minecraft_history` | `id`, `server_id`, `command`, `ts` (500 por servidor; fuera del respaldo) |
+
+Migración `0005_vnc.sql`:
+
+| Tabla | Campos |
+|---|---|
+| `vnc_desktop` | `id`, `name`, `host_id` (borrado en cascada con el host), `mode` (`ssh`, `direct`), `vnc_host`, `vnc_port`, `password_secret_id`, `quality`, `compression` |
+| `vnc_mosaic` | `id`, `name`, `columns` (0 = automático), `quality`, `compression` |
+| `vnc_mosaic_item` | `id`, `mosaic_id`, `desktop_id` (borrado en cascada con ambos), `position`; único por mosaico y escritorio |

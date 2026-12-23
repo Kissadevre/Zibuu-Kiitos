@@ -15,6 +15,19 @@ pub fn available() -> bool {
     AVAILABLE.load(Ordering::Relaxed)
 }
 
+/// Quits, unless unsaved editor text is open: then the window comes back
+/// and the interface asks (and calls `app_quit` to confirm).
+pub fn request_quit(app: &AppHandle) {
+    use tauri::Emitter;
+    let unsaved = app.state::<Arc<AppState>>().unsaved.load(Ordering::SeqCst);
+    if unsaved {
+        show(app);
+        let _ = app.emit("app://quit-requested", ());
+    } else {
+        app.exit(0);
+    }
+}
+
 fn show(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
@@ -39,7 +52,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
                 let state = app.state::<Arc<AppState>>().inner().clone();
                 tauri::async_runtime::spawn(async move { state.lock().await });
             }
-            "quit" => app.exit(0),
+            "quit" => request_quit(app),
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {

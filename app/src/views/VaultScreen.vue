@@ -14,11 +14,13 @@ import {
   AlertTriangle,
 } from "lucide-vue-next";
 import { useWorkspace } from "../stores/workspace";
+import { useBackup } from "../stores/backup";
 import { portable } from "../api";
 import UiButton from "../components/UiButton.vue";
 const emit = defineEmits<{ import: [] }>(),
   s = useWorkspace(),
   { t } = useI18n();
+const b = useBackup();
 const password = ref(""),
   repeat = ref(""),
   remember = ref(false),
@@ -178,6 +180,7 @@ onBeforeUnmount(() => {
 </UiButton
           >
         </form>
+        <UiButton v-if="creating" class="w-full mt" :label="t('backup.onboarding')" :loading="b.busy" @click="b.pick" />
 </template
       ><template v-else-if="!s.settings?.onboarding_done"
         >

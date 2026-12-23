@@ -23,6 +23,10 @@ pub enum CoreError {
     VaultExists,
     #[error("invalid input: {0}")]
     Invalid(String),
+    #[error("invalid backup: {0}")]
+    BackupInvalid(String),
+    #[error("the backup comes from a newer Kiitos")]
+    BackupNewer,
 }
 
 pub type Result<T> = std::result::Result<T, CoreError>;
@@ -48,6 +52,8 @@ impl CoreError {
             CoreError::VaultMissing => "vault_missing",
             CoreError::VaultExists => "vault_exists",
             CoreError::Invalid(_) => "invalid",
+            CoreError::BackupInvalid(_) => "backup_invalid",
+            CoreError::BackupNewer => "backup_newer",
         }
     }
 

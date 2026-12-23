@@ -2,6 +2,97 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## Sin versión (2026-12-23)
+
+- CI: los avisos «sin mantenimiento» de zvariant, zvariant_derive,
+  zbus_names y chrono quedan aceptados hasta el 2027-01-22 en
+  `osv-scanner.toml` (decisión del responsable; sin vulnerabilidad ni
+  versión corregida). Ver [PENDIENTES](PENDIENTES.md).
+
+## 26W52J-1.1.0 (2026-12-23)
+
+Reúne las betas 1.0.1-beta.1 y 1.1.0-beta.1 a beta.6:
+
+- Respaldo cifrado de la bóveda (`.kiitosbak`): crear, restaurar
+  reemplazando o combinando ([respaldo](modulos/respaldo.md)).
+- Editor de archivos remotos: detección de cambios externos, copia `.bak`,
+  sudo y validación ([editor](modulos/editor.md)).
+- Acciones en servidores: sudo con contraseña en la bóveda, registro de
+  acciones y logs en vivo ([acciones](modulos/acciones-servidor.md)).
+- Panel de Docker: proyectos de Compose, CPU y RAM, iniciar, detener,
+  reiniciar, `pull` + `up -d`, logs y shell ([docker](modulos/docker.md)).
+- Módulo Sistema: servicios de systemd y logs de journal, archivos y Docker
+  ([sistema](modulos/sistema.md)).
+- Consola de Minecraft por RCON: túnel SSH o directa, historial,
+  autocompletado, jugadores y TPS, y `latest.log` ([minecraft](modulos/minecraft.md)).
+- Escritorios remotos por VNC y mosaicos con varios escritorios en vivo
+  ([escritorios](modulos/escritorios.md)).
+- Arreglos:
+  - La terminal vacía y las gráficas que no cargaban en la app instalada.
+  - Mensajes claros de Zabbix cuando el servidor web bloquea la API.
+  - El llavero del sistema ya no puede congelar la app.
+  - Permisos 0700/0600 en la carpeta de datos.
+  - Borrar un grupo con sus hosts ya no deja contraseñas en la bóveda.
+
+Límites conocidos en [PENDIENTES](PENDIENTES.md).
+
+## 26W52I-1.1.0-beta.6 (2026-12-23)
+
+- Escritorios remotos por VNC, con túnel SSH o conexión directa y
+  contraseña en la bóveda: control con teclado y ratón, teclas especiales,
+  portapapeles y capturas. Mosaicos guardados para ver varios escritorios
+  en vivo a la vez ([escritorios](modulos/escritorios.md)).
+
+## 26W52H-1.1.0-beta.5 (2026-12-22)
+
+- Consola de Minecraft por RCON: servidores con túnel SSH o conexión directa,
+  contraseña en la bóveda, historial, autocompletado con los comandos del
+  servidor, jugadores y TPS, y `latest.log` en vivo ([minecraft](modulos/minecraft.md)).
+- Borrar un grupo con sus hosts ya no deja en la bóveda las contraseñas de
+  esos hosts (SSH, sudo y RCON).
+
+## 26W52G-1.1.0-beta.4 (2026-12-22)
+
+- Módulo Sistema: servicios de systemd (estado, iniciar, detener, reiniciar,
+  recargar, habilitar y deshabilitar; confirmación escribiendo el nombre para
+  las unidades críticas) y logs en vivo de journal, archivos y Docker, con
+  archivos favoritos por host ([sistema](modulos/sistema.md)).
+
+## 26W52F-1.1.0-beta.3 (2026-12-22)
+
+- Panel de Docker: contenedores agrupados por proyecto de Compose, CPU y RAM,
+  iniciar, detener y reiniciar, actualizar con `pull` + `up -d`, logs y shell
+  en el contenedor ([docker](modulos/docker.md)).
+
+## 26W52E-1.1.0-beta.2 (2026-12-22)
+
+- Editor de archivos remotos: abrir desde SFTP, guardar con detección de
+  cambios externos, copia `.bak`, sudo y validación ([editor](modulos/editor.md)).
+- Bases para acciones en servidores: sudo con contraseña en la bóveda,
+  registro de acciones y logs en vivo ([acciones](modulos/acciones-servidor.md)).
+
+## 26W52D-1.1.0-beta.1 (2026-12-22)
+
+- Respaldo cifrado de la bóveda (`.kiitosbak`): crear, restaurar
+  reemplazando o combinando ([respaldo](modulos/respaldo.md)).
+- La carpeta de datos queda en 0700 y la base en 0600 al arrancar.
+- El llavero del sistema se consulta fuera de los hilos de la app y con un
+  límite de 5 s: un servicio de secretos que no responde ya no congela Kiitos.
+- Plan de la 1.1 ([PLAN-1.1](PLAN-1.1.md)) con ADR 0009 (respaldo cifrado)
+  y ADR 0010 (acciones en servidores).
+- Zabbix: si el servidor web bloquea la API (por ejemplo un 403 de nginx en
+  `api_jsonrpc.php`), Kiitos lo dice con claridad en lugar de pedir revisar la
+  URL y la red; una URL que no es la API también tiene su propio mensaje.
+
+## 26W52C-1.0.1-beta.1 (2026-12-22)
+
+- Terminal y gráficas: en la app instalada (macOS, Linux y Windows) la
+  pestaña de terminal quedaba vacía y las gráficas no cargaban. La opción
+  `freezePrototype` de Tauri congelaba `Object.prototype` y xterm.js y ECharts
+  fallaban al cargar; se desactivó y un test lo vigila.
+- Terminal: el renderer WebGL de xterm.js queda solo para WebView2 (Windows);
+  en WebKit (macOS y Linux) se usa el renderer DOM.
+
 ## 26W52B-1.0.0 (2026-12-21)
 
 Primera versión estable. Reúne la beta 0.1.0-beta.1:

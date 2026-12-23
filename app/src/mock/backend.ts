@@ -1,3 +1,9 @@
+import { createVncMock } from "./vnc";
+import { createMinecraftMock } from "./minecraft";
+import { createSystemMock } from "./system";
+import { createDockerMock } from "./docker";
+import { createEditorMock } from "./editor";
+import { createBackupMock } from "./backup";
 import { createOperationsMock } from "./operations";
 import { uiId } from "../utils/ui";
 import { mockIPC } from "@tauri-apps/api/mocks";
@@ -255,6 +261,22 @@ export async function installMock() {
     vault.unlocked = true;
     settings.onboarding_done = true;
   }
+  let masterPassword = sessionStorage.getItem("kiitos-mock-master") || "Ficticia-Kiitos-2026";
+  const backup = createBackupMock({
+    exists: () => vault.exists, unlocked: () => vault.unlocked, masterPassword: () => masterPassword,
+    addHost: () => {
+      if (hosts.some(h => h.id === "restored-host")) return false;
+      hosts.push({ ...host("restored-host", "restored.example.com", "test", "Debian", []), name: "web-01" });
+      return true;
+    },
+    replace: password => {
+      masterPassword = password;
+      sessionStorage.setItem("kiitos-mock-master", password);
+      sessionStorage.setItem("kiitos-mock-created", "1");
+      // Simulate the desktop restart, retaining the blocking UI until navigation.
+      setTimeout(() => { window.location.href = "/?scenario=locked"; }, 1200);
+    },
+  });
   const pickedTokens=new Set<string>();
   let touched = Date.now();
   setInterval(() => {
@@ -264,6 +286,9 @@ export async function installMock() {
       Date.now() - touched > settings.autolock_minutes * 60000
     ) {
       vault.unlocked = false;
+      editorMock.reset();
+      dockerMock.reset();
+      vncMock.reset();
       void emit("vault://locked");
     }
   }, 1000);
@@ -300,6 +325,11 @@ export async function installMock() {
       if (answer.kind !== "secret" || !answer.value) fail("cancelled");
     }
   }
+  const editorMock = createEditorMock(hosts);
+  const dockerMock = createDockerMock(editorMock.checkSudo, editorMock.addAudit);
+  const minecraftMock = createMinecraftMock(editorMock.addAudit);
+  const vncMock = createVncMock();
+  const systemMock = createSystemMock(editorMock.checkSudo, editorMock.addAudit);
   const operations=createOperationsMock({hosts,groups,unlocked:()=>vault.unlocked,prompt});
   mockIPC(
     async (cmd, payload) => {
@@ -313,12 +343,27 @@ export async function installMock() {
           "vault_create",
           "vault_unlock",
           "app_info",
+          "app_set_unsaved",
+          "app_quit",
+          "log_stream_stop_all",
+          "vnc_close", "vnc_close_all",
           "settings_get",
           "prompt_answer",
+          "backup_pick", "backup_unlock", "backup_restore", "backup_cancel",
         ].includes(cmd)
       )
         fail("locked");
+      if (backup.handles(cmd)) return backup.call(cmd, a);
       if(cmd === "key_forget_file"){pickedTokens.delete(arg<string>("token"));return}
+      if(vncMock.handles(cmd)) return vncMock.call(cmd,a);
+      if(minecraftMock.handles(cmd)) return minecraftMock.call(cmd,a);
+      if(systemMock.handles(cmd)) return systemMock.call(cmd,a);
+      if(dockerMock.handles(cmd,a)) return dockerMock.call(cmd,a);
+      if(editorMock.handles(cmd)) return editorMock.call(cmd,a);
+      if(cmd === "sftp_list" && new URL(window.location.href).searchParams.has("editorFixtures")) {
+        const entries = await operations.call(cmd, a) as import("../api").Entry[];
+        return [...entries, ...editorMock.entries(arg<string>("endpointId"), arg<string>("path"))];
+      }
       if(operations.handles(cmd)) return operations.call(cmd,a);
       switch (cmd) {
       case "plugin:opener|open_url":return;
@@ -328,6 +373,8 @@ export async function installMock() {
         case "vault_unlock":
           if ((arg<string>("password") || "").length < 8)
             fail(cmd === "vault_create" ? "weak_password" : "wrong_password");
+          if (cmd === "vault_unlock" && arg<string>("password") !== masterPassword) fail("wrong_password");
+          if (cmd === "vault_create") { masterPassword = arg<string>("password"); sessionStorage.setItem("kiitos-mock-master", masterPassword); }
           vault.exists = true;
           vault.unlocked = true;
           vault.remember_on_device = arg<boolean>("remember");
@@ -336,6 +383,9 @@ export async function installMock() {
           await emit("vault://unlocked");
           return { ...vault };
         case "vault_lock":
+          editorMock.reset();
+          dockerMock.reset();
+          vncMock.reset();
           vault.unlocked = false;
           for (const resolve of pending.values())
             resolve({ kind: "secret", value: null, remember: false });
@@ -348,6 +398,10 @@ export async function installMock() {
           return;
         case "vault_change_password":
           if (arg<string>("new").length < 8) fail("weak_password");
+          return;
+        case "log_stream_stop_all":
+        case "app_set_unsaved":
+        case "app_quit":
           return;
         case "app_info":
           return {
@@ -523,13 +577,17 @@ export async function installMock() {
         case "known_host_delete":
           remove(known, id);
           return;
+        case "terminal_open_docker":
         case "terminal_open_ssh":
         case "terminal_open_local": {
           const hostId =
-            cmd === "terminal_open_ssh" ? arg<string>("hostId") : null;
-          if (hostId) await authorize(hostId);
+            cmd !== "terminal_open_local" ? arg<string>("hostId") : null;
+          if (cmd === "terminal_open_docker") {
+            if (hostId === "web-02" && arg<boolean>("sudo")) fail("docker_shell_needs_access");
+            dockerMock.check(hostId!, arg<boolean>("sudo"));
+          } else if (hostId) await authorize(hostId);
           const session_id = uiId(),
-            title = hostId ? get(hosts, hostId).name : "Terminal local";
+            title = cmd === "terminal_open_docker" ? `Docker · ${arg<string>("container")}` : hostId ? get(hosts, hostId).name : "Terminal local";
           sessions.set(session_id, {
             hostId,
             channel: arg<Channel<ArrayBuffer>>("onOutput"),

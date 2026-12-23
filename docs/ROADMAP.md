@@ -71,8 +71,14 @@ Accesibilidad, rendimiento con cientos de hosts, inglés (si se decide), prueba
 manual en Windows, documentación de usuario completa, revisión de seguridad de
 la bóveda.
 
-## Después de 1.0 (ideas)
+## 1.1: respaldo, editor, Docker, sistema y Minecraft
 
-Editar archivos remotos en el editor local, sincronización de carpetas,
-grabación de sesiones, disparar automatizaciones desde eventos de monitoreo,
-firma de código, ARM64, daemon opcional.
+Plan completo en [PLAN-1.1](PLAN-1.1.md). Una beta por función, en este
+orden: respaldo cifrado, editor de archivos remotos, panel de Docker,
+servicios y logs, consola RCON. La estable 1.1.0 sale con las cinco probadas.
+
+## Después de 1.1 (ideas)
+
+Sincronización de carpetas, grabación de sesiones, ProxyJump con varios
+saltos, disparar automatizaciones desde eventos de monitoreo, línea de tiempo
+unificada de Zabbix y monitoreo, firma de código, ARM64, daemon opcional.

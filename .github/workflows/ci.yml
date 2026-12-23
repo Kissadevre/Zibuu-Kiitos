@@ -88,7 +88,7 @@ jobs:
           toolchain: "1.99"
       - uses: Swatinem/rust-cache@v2
       - run: mkdir -p app/dist && echo '<!doctype html>' > app/dist/index.html
-      - run: scripts/test-integration.sh -p kiitos-ssh -p kiitos-sftp -p kiitos-monitor
+      - run: scripts/test-integration.sh -p kiitos-ssh -p kiitos-sftp -p kiitos-monitor -p kiitos-vnc -p kiitos
 
   zabbix:
     runs-on: ubuntu-24.04

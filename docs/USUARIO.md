@@ -75,6 +75,50 @@ muestra progreso, velocidad y permite pausar, cancelar y reanudar. Entre dos
 hosts, los datos pasan por tu equipo. Cuando un archivo ya existe puedes
 sobrescribir, omitir, renombrar, sobrescribir si es más nuevo o reanudar.
 
+## Editar archivos
+
+En SFTP, «Editar» (o doble clic en un archivo de texto) abre el archivo en una
+pestaña. Al guardar, Kiitos avisa si alguien lo cambió mientras tanto, deja
+una copia `.bak` y, para archivos de root, usa sudo con la contraseña que le
+des (puedes recordarla en la bóveda). Tras guardar puede validar nginx, sshd o
+Compose. Todo lo que cambia un servidor queda en Ajustes → Registro de
+acciones. Detalles en [editor](modulos/editor.md).
+
+## Docker
+
+El módulo Docker muestra los contenedores de un host agrupados por proyecto de
+Compose, con su CPU y RAM. Desde ahí puedes iniciar, detener o reiniciar un
+contenedor o un proyecto completo, actualizar un proyecto (`pull` + `up -d`),
+ver sus logs en vivo y abrir una shell dentro. Kiitos nunca borra
+contenedores, volúmenes ni imágenes. Detalles en [docker](modulos/docker.md).
+
+## Sistema
+
+El módulo Sistema lista los servicios de systemd de un host (también los
+deshabilitados), con su estado y acciones para iniciarlos, detenerlos,
+reiniciarlos, recargarlos, habilitarlos o deshabilitarlos. Los servicios de
+los que depende el acceso al servidor (SSH, VPN, red, Docker) piden escribir
+su nombre para confirmar. La pestaña Logs sigue en vivo el journal, archivos
+(con favoritos por host) o contenedores. Detalles en [sistema](modulos/sistema.md).
+
+## Minecraft
+
+El módulo Minecraft abre una consola RCON para tus servidores Paper. Lo
+recomendado es el túnel SSH, que llega al RCON por el host sin abrir el
+puerto a la red. La consola muestra los colores de Minecraft, recuerda tus
+comandos, autocompleta también los de tus plugins, enseña jugadores y TPS, y
+sigue `latest.log` en vivo. La contraseña RCON se guarda en la bóveda.
+Detalles en [minecraft](modulos/minecraft.md).
+
+## Escritorios
+
+El módulo Escritorios muestra y controla escritorios remotos por VNC. Lo
+recomendado es el túnel SSH: el puerto VNC no se abre a la red y el tráfico
+va cifrado. En la vista de un escritorio tienes teclas especiales como
+Ctrl+Alt+Supr, portapapeles compartido y capturas. Los mosaicos muestran
+varios escritorios en vivo a la vez; un clic abre uno en grande para
+controlarlo. Detalles en [escritorios](modulos/escritorios.md).
+
 ## Monitoreo
 
 Checks de ping, TCP, HTTP(S), DNS, certificados TLS, comandos SSH, UDP, SNMP
@@ -114,6 +158,22 @@ los de Zabbix por dirección o nombre.
 Ajustes → Importar/Exportar. El archivo JSON **nunca** incluye contraseñas,
 llaves privadas ni tokens. También importa `~/.ssh/config` y CSV
 (`name,address,port,username,group,tags`).
+
+## Respaldo
+
+Ajustes → Respaldo crea un archivo `.kiitosbak` con **todo**, incluidas
+llaves, contraseñas y tokens, cifrado con una contraseña propia (mínimo 12
+caracteres). Guárdalo fuera del equipo; si olvidas su contraseña, no se puede
+abrir.
+
+Para restaurarlo, elige el archivo en Ajustes → Respaldo, o en la primera
+pantalla de un equipo nuevo:
+
+- **Reemplazar** deja todo como estaba en el respaldo. Antes guarda una copia
+  de lo actual y después reinicia Kiitos.
+- **Combinar** agrega solo lo que falta.
+
+Detalles en [respaldo](modulos/respaldo.md).
 
 ## Actualizaciones
 

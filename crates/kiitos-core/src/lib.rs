@@ -3,16 +3,21 @@
 //! Every type exported to the interface derives `ts_rs::TS`; running
 //! `cargo test` regenerates `app/src/bindings/`.
 
+pub mod audit;
 pub mod automations;
+pub mod backup;
 pub mod db;
 pub mod error;
 pub mod hosts;
 pub mod keys;
 pub mod known_hosts;
+pub mod log_favorites;
+pub mod minecraft;
 pub mod monitors;
 pub mod secrets;
 pub mod settings;
 pub mod sftp;
+pub mod vnc;
 pub mod zabbix;
 
 pub use db::Db;

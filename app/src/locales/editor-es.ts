@@ -1,0 +1,33 @@
+export const editorEs = {
+  codeMirror: { find: 'Buscar', replaceTitle: 'Reemplazar', replaceAllTitle: 'Reemplazar todo', replace: 'reemplazar', replaceAll: 'reemplazar todo', next: 'siguiente', previous: 'anterior', all: 'todos', matchCase: 'distinguir mayúsculas', regexp: 'expresión regular', byWord: 'palabra completa', close: 'cerrar', goToLine: 'Ir a la línea', go: 'ir', fold: 'Plegar línea', unfold: 'Desplegar línea', noDiagnostics: 'Sin diagnósticos', controlCharacter: 'Carácter de control' },
+  editor: {
+    title: 'Editor de archivos', encodingOther: 'Otra codificación', edit: 'Editar', content: 'Contenido del archivo',
+    search: 'Buscar y reemplazar', goToLine: 'Ir a línea', wrap: 'Ajustar líneas',
+    notUtf8: 'Este archivo no es UTF-8. Se muestra en solo lectura para conservar su codificación.',
+    saved: 'Archivo guardado', savedNoBackup: 'Archivo guardado sin copia .bak: la carpeta no permite crearla', restored: 'Copia .bak restaurada', unsaved: 'Cambios sin guardar', clean: 'Sin cambios',
+    openCancelled: 'Archivo sin abrir. Vuelve a abrir la pestaña para reintentar.',
+    conflict: 'El archivo cambió en el servidor', conflictDescription: 'Compara la versión actual con tus cambios antes de decidir. Sobrescribir reemplaza el contenido del servidor.',
+    remoteVersion: 'Versión del servidor', yourVersion: 'Tus cambios', overwrite: 'Sobrescribir', reload: 'Recargar',
+    validate: 'Validar configuración', suggestValidation: 'Comprueba la configuración antes de aplicarla al servicio.',
+    validationOk: 'La configuración es válida', validationFailed: 'La validación falló. Revisa la salida.',
+    restore: 'Restaurar copia .bak', localWarning: 'El contenido tiene errores de sintaxis. Puedes corregirlo o guardarlo de todos modos.',
+    backupSetting: 'Crear copia .bak al guardar',
+    closeTitle: 'Hay cambios sin guardar', quitTitle: '¿Salir sin guardar?', quitDescription: 'Hay {count} archivo(s) con cambios sin guardar. Si sales ahora, los perderás.', quitDiscard: 'Salir sin guardar', closeDescription: 'Si cierras «{name}», perderás tus cambios.', discard: 'Descartar y cerrar',
+    openSudo: 'Abrir con sudo', saveSudo: 'Guardar con sudo', saveSudoHint: 'Conserva dueño, permisos, ACL y atributos del archivo', openAnyway: 'Abrir de todos modos', saveAnyway: 'Guardar de todos modos',
+    largeDescription: 'El archivo ocupa {size} MB. Abrirlo puede tardar y consumir memoria. ¿Quieres continuar?',
+    dialogs: { large: 'Archivo grande', openSudo: 'Se necesitan permisos', saveSudo: 'Se necesitan permisos para guardar', localValidation: 'Revisa la sintaxis', restore: 'Restaurar copia .bak' },
+    descriptions: { openSudo: 'Tu usuario no puede leer este archivo. Puedes volver a intentarlo con permisos de administrador.', saveSudo: 'Tu usuario no puede escribir este archivo. Puedes guardarlo con permisos de administrador.', restore: 'Se reemplazará el archivo por la última copia .bak. Esta acción también descarta los cambios del editor.' },
+  },
+  sudo: { title: 'Permisos de administrador', description: 'Introduce la contraseña sudo de tu usuario en {host}.', password: 'Contraseña sudo', remember: 'Recordar en la bóveda', continue: 'Continuar' },
+  audit: { actions: { compose_update: 'Actualizar Compose', compose_start: 'Iniciar proyecto', compose_stop: 'Detener proyecto', compose_restart: 'Reiniciar proyecto', save: 'Guardar', restore_backup: 'Restaurar copia', start: 'Iniciar', stop: 'Detener', restart: 'Reiniciar', reload: 'Recargar', enable: 'Habilitar', disable: 'Deshabilitar' }, title: 'Registro de acciones', description: 'Historial local de cambios en tus servidores. No incluye contraseñas ni contenido de archivos.', host: 'Host', module: 'Módulo', search: 'Buscar en acciones', onlyErrors: 'Solo errores', date: 'Fecha', action: 'Acción y objetivo', result: 'Resultado', ok: '✓ Correcto', failed: '✕ Error', empty: 'No hay acciones con estos filtros.', modules: { editor: 'Editor', docker: 'Docker', system: 'Sistema', minecraft: 'Minecraft' } },
+  logs: { title: 'Logs en vivo', demo: 'Demostración con datos ficticios del componente compartido.', sudo: 'Simular fuente con sudo', pause: 'Pausar', resume: 'Reanudar', search: 'Buscar en logs', export: 'Exportar logs', content: 'Líneas del log', empty: 'No hay líneas para mostrar.', ended: 'El flujo terminó (código {code}).', count: '{count} líneas', live: 'En vivo', paused: 'Vista pausada · el búfer sigue recibiendo', limit: 'Últimas 10 000 líneas' },
+};
+export const serverErrorsEs = {
+  sudo_password_required: 'El servidor necesita tu contraseña sudo para continuar.',
+  sudo_wrong_password: 'La contraseña sudo no es correcta. Vuelve a intentarlo.',
+  sudo_denied: 'Tu usuario no tiene permiso para usar sudo. Solicita acceso al administrador del servidor.',
+  sudo_command: 'No se pudo ejecutar la acción con sudo. Revisa el diagnóstico.',
+  permission_denied: 'No tienes permiso para acceder al archivo. Revisa los permisos.',
+  large_file: 'El archivo supera los 5 MB. Confirma su apertura para continuar.',
+  binary_file: 'Este archivo es binario y no se puede editar como texto.',
+};

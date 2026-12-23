@@ -265,3 +265,77 @@ async fn abandoned_command_is_terminated() {
         .unwrap();
     assert_eq!(out.stdout.trim(), "gone");
 }
+
+/// The sudo invocation Kiitos uses (app/src-tauri/src/remote.rs): the
+/// password goes through stdin with `-k -S -p ''`, so even with a cached sudo
+/// session it is consumed by sudo and never reaches the command.
+#[tokio::test]
+#[ignore = "needs Docker (scripts/test-integration.sh)"]
+async fn sudo_password_through_stdin_never_reaches_the_command() {
+    let (bh, bp, _, _) = env();
+    let conn = connect_chain(
+        vec![target(&bh, bp, password())],
+        accept_all(Arc::new(AtomicUsize::new(0))),
+    )
+    .await
+    .unwrap();
+    let nopass = conn.exec("sudo -n true", 4096).await.unwrap();
+    assert_ne!(nopass.exit_code, Some(0), "this user needs a password");
+
+    let run = |cmd: &'static str, pw: &'static str| {
+        let conn = &conn;
+        async move {
+            let (mut out, mut err) = (Vec::new(), Vec::new());
+            let code = conn
+                .exec_streaming(
+                    &format!("sudo -k -S -p '' -- sh -c '{cmd}'"),
+                    Some(format!("{pw}\n").into_bytes()),
+                    |d, is_err| {
+                        if is_err {
+                            err.extend_from_slice(d)
+                        } else {
+                            out.extend_from_slice(d)
+                        }
+                    },
+                )
+                .await
+                .unwrap();
+            (
+                code,
+                String::from_utf8_lossy(&out).into_owned(),
+                String::from_utf8_lossy(&err).into_owned(),
+            )
+        }
+    };
+    // Twice: the second run would have a cached sudo session without `-k`.
+    for _ in 0..2 {
+        let (code, out, _) = run("id -u; cat", "kiitos-pass").await;
+        assert_eq!(code, Some(0));
+        assert_eq!(out.trim(), "0", "root, and `cat` got nothing: {out:?}");
+    }
+    let (code, out, _) = run("cat /srv/root-only/app.conf | base64", "kiitos-pass").await;
+    assert_eq!(code, Some(0));
+    assert_eq!(out.trim(), "c2VjcmV0LWNvbmZpZwo=");
+    // A NOPASSWD rule makes sudo skip the password: the command's input is
+    // /dev/null (as Kiitos runs it), so the password never reaches it.
+    let (code, _, _) = run("echo \"kiitos ALL=(ALL) NOPASSWD: ALL\" > /etc/sudoers.d/zz-nopass; chmod 0440 /etc/sudoers.d/zz-nopass", "kiitos-pass").await;
+    assert_eq!(code, Some(0));
+    let (code, out, _) = run("exec </dev/null; cat; echo end", "kiitos-pass").await;
+    assert_eq!(code, Some(0));
+    assert_eq!(
+        out.trim(),
+        "end",
+        "the password leaked to the command: {out:?}"
+    );
+    let (code, _, _) = run("rm -f /etc/sudoers.d/zz-nopass", "kiitos-pass").await;
+    assert_eq!(code, Some(0));
+    let (code, _, err) = run("true", "wrong").await;
+    assert_ne!(code, Some(0));
+    let err = err.to_lowercase();
+    assert!(
+        err.contains("incorrect password")
+            || err.contains("sorry, try again")
+            || err.contains("no password was provided"),
+        "{err}"
+    );
+}

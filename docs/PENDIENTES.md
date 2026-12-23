@@ -31,3 +31,19 @@ corresponda y se borran de aquí.
 - Respaldar offline la llave de firma del updater
   (`~/.config/kiitos-release/updater.key`); ya está como secret
   `TAURI_SIGNING_PRIVATE_KEY` en GitHub.
+
+## Escritorios (VNC)
+
+- **Otros tipos de autenticación:** VeNCrypt (TLS), Apple Remote Desktop y
+  Tight quedan para más adelante ([ADR 0011](adr/0011-vnc.md)).
+
+## Dependencias
+
+- **Avisos «sin mantenimiento» aceptados hasta el 2027-01-22**
+  (`osv-scanner.toml`, decisión del responsable del 2026-12-23):
+  - `zvariant`, `zvariant_derive` y `zbus_names` llegan por `zbus` (llavero
+    de Linux y plugins de Tauri de notificaciones, opener e instancia única).
+  - `chrono` solo figura en `Cargo.lock` como dependencia opcional de
+    `croner`, que Kiitos compila con `jiff`.
+  - Ninguno es una vulnerabilidad. Al vencer, revisar si `zbus`, Tauri o
+    `croner` ya los resolvieron; si no, decidir de nuevo.

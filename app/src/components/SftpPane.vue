@@ -158,10 +158,10 @@ defineExpose({ endpoint, path, selected, reload: load });
       <Folder :size="20" />
       <label class="field grow">
         <span class="sr-only">{{ label }}</span>
-        <select v-model="endpoint">
+        <span class="select-control"><select v-model="endpoint">
           <option value="local">{{ t('sftp.local') }}</option>
           <option v-for="host in s.hosts" :key="host.id" :value="host.id">{{ host.name }}</option>
-        </select>
+        </select></span>
       </label>
       <button class="plain" :aria-label="t('sftp.addBookmark')" @click="open('bookmark')">
         <Star :size="18" />

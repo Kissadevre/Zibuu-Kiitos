@@ -38,7 +38,7 @@ function status(id: string) {
   <section class="page-scroll">
     <header class="view-header">
       <div>
-        <h1><Cable :size="28" />{{ t("tunnels.title") }}</h1>
+        <h1>{{ t("tunnels.title") }}</h1>
         <p>{{ t("tunnels.subtitle") }}</p>
       </div>
       <UiButton primary :label="t('tunnels.new')" @click="emit('create')"
@@ -47,7 +47,7 @@ function status(id: string) {
 </UiButton
       >
     </header>
-    <label class="field tunnel-filter"><span>{{ t('tunnels.host') }}</span><select v-model="hostFilter" :aria-label="t('tunnels.host')"><option value="">{{ t('app.all') }}</option><option v-for="host in s.hosts" :key="host.id" :value="host.id">{{ host.name }}</option></select></label>
+    <label class="field tunnel-filter"><span>{{ t('tunnels.host') }}</span><span class="select-control"><select v-model="hostFilter" :aria-label="t('tunnels.host')"><option value="">{{ t('app.all') }}</option><option v-for="host in s.hosts" :key="host.id" :value="host.id">{{ host.name }}</option></select></span></label>
     <div v-if="displayed.length" class="tunnel-cards">
       <article
         v-for="forward in displayed"

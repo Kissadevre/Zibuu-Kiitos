@@ -80,7 +80,6 @@ onMounted(async () => { await load(); await loadHosts(); });
     <header class="view-header">
       <div>
         <h1>
-          <span class="zabbix-icon">Z</span>
           {{ t('modules.zabbix') }}
         </h1>
         <p>{{ t('zabbix.subtitle') }}</p>
@@ -111,17 +110,17 @@ onMounted(async () => { await load(); await loadHosts(); });
     <div class="zabbix-filters">
       <label class="field">
         <span class="sr-only">{{ t('zabbix.server') }}</span>
-        <select v-model="o.zabbixServer">
+        <span class="select-control"><select v-model="o.zabbixServer">
           <option value="">{{ t('zabbix.allServers') }}</option>
           <option v-for="server in servers" :key="server.id" :value="server.id">{{ server.name }}</option>
-        </select>
+        </select></span>
       </label>
       <label v-if="tab==='problems'" class="field">
         <span class="sr-only">{{ t('zabbix.severity') }}</span>
-        <select v-model="severity">
+        <span class="select-control"><select v-model="severity">
           <option value="">{{ t('zabbix.allSeverities') }}</option>
           <option v-for="n in 6" :key="n" :value="String(n-1)">{{ t(`zabbix.severity${n-1}`) }}</option>
-        </select>
+        </select></span>
       </label>
       <label v-if="tab==='problems'" class="field grow">
         <span class="sr-only">{{ t('zabbix.searchHost') }}</span>
@@ -218,9 +217,9 @@ onMounted(async () => { await load(); await loadHosts(); });
       <div class="metric-controls">
         <label class="field">
           <span>{{ t('zabbix.host') }}</span>
-          <select :aria-label="t('zabbix.host')" v-model="hostId">
+          <span class="select-control"><select :aria-label="t('zabbix.host')" v-model="hostId">
             <option v-for="host in hostList" :key="host.hostid" :value="host.hostid">{{ host.name||host.host }}</option>
-          </select>
+          </select></span>
         </label>
         <form class="field" @submit.prevent="loadItems">
           <label>
@@ -231,9 +230,9 @@ onMounted(async () => { await load(); await loadHosts(); });
         </form>
         <label class="field grow">
           <span>{{ t('zabbix.item') }}</span>
-          <select :aria-label="t('zabbix.item')" v-model="itemId">
+          <span class="select-control"><select :aria-label="t('zabbix.item')" v-model="itemId">
             <option v-for="metric in itemList" :key="metric.itemid" :value="metric.itemid">{{ metric.name }} · {{ metric.lastvalue }} {{ metric.units }}</option>
-          </select>
+          </select></span>
         </label>
       </div>
       <div class="section-heading mt">
@@ -274,9 +273,9 @@ onMounted(async () => { await load(); await loadHosts(); });
         </label>
         <label class="field">
           <span>{{ t('zabbix.minSeverity') }}</span>
-          <select :aria-label="t('zabbix.minSeverity')" v-model.number="draft.min_severity_notify">
+          <span class="select-control"><select :aria-label="t('zabbix.minSeverity')" v-model.number="draft.min_severity_notify">
             <option v-for="n in 6" :key="n" :value="n-1">{{ t(`zabbix.severity${n-1}`) }}</option>
-          </select>
+          </select></span>
         </label>
         <p class="callout">{{ t('zabbix.validateHint') }}</p>
       </form>

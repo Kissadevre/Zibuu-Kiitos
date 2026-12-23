@@ -57,10 +57,10 @@ onMounted(() => s.run(load));
       <div class="form-grid">
         <label class="field">
           <span>{{ t('automations.shell') }}</span>
-          <select v-model="draft.shell">
+          <span class="select-control"><select v-model="draft.shell">
             <option value="bash">bash</option>
             <option value="sh">sh</option>
-          </select>
+          </select></span>
         </label>
         <label class="field">
           <span>{{ t('hosts.tags') }}</span>

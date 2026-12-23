@@ -38,7 +38,7 @@ onMounted(load);
 </script>
 <template>
   <div class="page-scroll minecraft-view">
-    <header class="view-header"><div><h1><Gamepad2 :size="24" /> {{ t('minecraft.title') }}</h1><p>{{ t('minecraft.subtitle') }}</p></div><UiButton v-if="!selected" primary @click="edit()"><Plus :size="16" />{{ t('minecraft.add') }}</UiButton><UiButton v-else :label="t('minecraft.back')" @click="state.selectedId = ''" /></header>
+    <header class="view-header"><div><h1> {{ t('minecraft.title') }}</h1><p>{{ t('minecraft.subtitle') }}</p></div><UiButton v-if="!selected" primary @click="edit()"><Plus :size="16" />{{ t('minecraft.add') }}</UiButton><UiButton v-else :label="t('minecraft.back')" @click="state.selectedId = ''" /></header>
     <MinecraftConsole v-if="selected" :key="`${selected.id}-${selected.updated_at}`" :server="selected" @edit="edit(selected)" @close="state.selectedId = ''" />
     <template v-else>
       <p v-if="loading" role="status">{{ t('app.loading') }}</p><UiButton v-if="error" :label="t('app.retry')" @click="load" />
@@ -54,9 +54,9 @@ onMounted(load);
     <Modal v-if="editing" :title="t(editId ? 'minecraft.edit' : 'minecraft.add')" :blocking="busy" @close="editing = false">
       <form id="mc-form" class="minecraft-form" @submit.prevent="save">
         <label class="field"><span>{{ t('minecraft.name') }}</span><input v-model="form.name" required autofocus /></label>
-        <label class="field"><span>{{ t('minecraft.mode') }}</span><select v-model="form.mode"><option value="ssh">{{ t('minecraft.ssh') }}</option><option value="direct">{{ t('minecraft.direct') }}</option></select></label>
+        <label class="field"><span>{{ t('minecraft.mode') }}</span><span class="select-control"><select v-model="form.mode"><option value="ssh">{{ t('minecraft.ssh') }}</option><option value="direct">{{ t('minecraft.direct') }}</option></select></span></label>
         <p class="callout">{{ t(form.mode === 'ssh' ? 'minecraft.sshHint' : 'minecraft.directHint') }}</p>
-        <label class="field"><span>{{ t('minecraft.host') }}</span><select v-model="form.host_id" :required="form.mode === 'ssh'"><option :value="null">{{ t('minecraft.noHost') }}</option><option v-for="host in workspace.hosts" :key="host.id" :value="host.id">{{ host.name }}</option></select></label>
+        <label class="field"><span>{{ t('minecraft.host') }}</span><span class="select-control"><select v-model="form.host_id" :required="form.mode === 'ssh'"><option :value="null">{{ t('minecraft.noHost') }}</option><option v-for="host in workspace.hosts" :key="host.id" :value="host.id">{{ host.name }}</option></select></span></label>
         <div class="minecraft-address"><label class="field"><span>{{ t('minecraft.address') }}</span><input v-model="form.rcon_host" required /></label><label class="field"><span>{{ t('minecraft.port') }}</span><input v-model.number="form.rcon_port" type="number" min="1" max="65535" required /></label></div>
         <label class="field"><span>{{ t('minecraft.password') }}</span><input v-model="form.password" :aria-label="t('minecraft.password')" type="password" autocomplete="new-password" :placeholder="hasPassword ? t('minecraft.stored') : ''" /><small v-if="hasPassword">{{ t('minecraft.stored') }} · {{ t('minecraft.keep') }}</small></label>
         <label class="field"><span>{{ t('minecraft.folder') }}</span><input v-model="form.server_dir" placeholder="/srv/minecraft" pattern="/.*" /></label>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { FileCode, Save, Search, WrapText, ShieldCheck } from 'lucide-vue-next';
+import { Save, Search, WrapText, ShieldCheck } from 'lucide-vue-next';
 import { editor, isBackendError, type EditorFile, type EditorConflict, type ValidationResult } from '../api';
 import { useWorkspace, type WorkspaceTab } from '../stores/workspace';
 import { useSudo } from '../stores/sudo';
@@ -106,7 +106,7 @@ onBeforeUnmount(() => { disposed = true; window.removeEventListener('keydown', k
 </script>
 <template>
   <section class="editor-view" :aria-label="t('editor.title')" :aria-busy="busy">
-    <header class="editor-heading"><FileCode :size="22" /><div class="grow"><h1>{{ tab.title }}</h1><p class="mono muted">{{ endpoint === 'local' ? t('sftp.local') : s.hosts.find(h => h.id === endpoint)?.name || endpoint }} · {{ path }}</p></div><span v-if="file?.sudo" class="chip"><ShieldCheck :size="14" />sudo</span></header>
+    <header class="view-header editor-heading"><div class="grow"><h1>{{ tab.title }}</h1><p class="mono muted">{{ endpoint === 'local' ? t('sftp.local') : s.hosts.find(h => h.id === endpoint)?.name || endpoint }} · {{ path }}</p></div><span v-if="file?.sudo" class="chip"><ShieldCheck :size="14" />sudo</span></header>
     <div class="editor-toolbar">
       <UiButton primary :label="t('app.save')" :disabled="!file || !!file.read_only_reason || busy || !dirty" @click="save()"><Save :size="16" />{{ t('app.save') }}<kbd>⌘/Ctrl S</kbd></UiButton>
       <UiButton v-if="endpoint !== 'local' && file && !file.sudo" :label="t('editor.saveSudo')" :title="t('editor.saveSudoHint')" :disabled="!!file.read_only_reason || busy || !dirty" @click="save(false, true)">{{ t('editor.saveSudo') }}</UiButton>

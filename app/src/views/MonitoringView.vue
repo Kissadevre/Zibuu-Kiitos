@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Activity, Plus, CircleCheck, CircleX, TriangleAlert, Info, Bell, Wrench } from 'lucide-vue-next';
+import { Plus, CircleCheck, CircleX, TriangleAlert, Info, Bell, Wrench } from 'lucide-vue-next';
 import { useSystem } from '../stores/system';
 import { monitors } from '../api';
 import type { Monitor, MonitorDetail } from '../bindings';
@@ -91,7 +91,6 @@ onMounted(reload);
     <header class="view-header">
       <div>
         <h1>
-          <Activity :size="27" />
           {{ t('modules.monitoring') }}
         </h1>
         <p>{{ t('monitoring.subtitle') }}</p>
@@ -188,9 +187,9 @@ onMounted(reload);
         <section class="card">
           <div class="section-heading">
             <h3>{{ t('monitoring.latency') }}</h3>
-            <select v-model="days" :aria-label="t('monitoring.range')">
+            <span class="select-control"><select v-model="days" :aria-label="t('monitoring.range')">
               <option v-for="d in [1,7,30,90,365]" :key="d" :value="d">{{ t('monitoring.days',{count:d}) }}</option>
-            </select>
+            </select></span>
           </div>
           <strong class="metric-number">
             {{ current.last?.latency_ms??'—' }}

@@ -53,9 +53,9 @@ onBeforeUnmount(() => { draft.secret = null; });
       </label>
       <label class="field">
         <span>{{ t('monitoring.kind') }}</span>
-        <select :aria-label="t('monitoring.kind')" v-model="draft.kind" @change="draft.secret=null">
+        <span class="select-control"><select :aria-label="t('monitoring.kind')" v-model="draft.kind" @change="draft.secret=null">
           <option v-for="kind in ['native','webhook','telegram']" :key="kind" :value="kind">{{ t(`channels.${kind}`) }}</option>
-        </select>
+        </select></span>
       </label>
       <p v-if="hasSecret" class="callout">{{ t('monitoring.savedSecret') }}</p>
       <label v-if="draft.kind!=='native'" class="field">

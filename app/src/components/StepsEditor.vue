@@ -34,9 +34,9 @@ function reorder(from: number, to: number) { if (from < 0 || to < 0 || to >= ste
         <header class="section-heading">
           <label class="field">
             <span class="sr-only">{{ t('automations.stepKind',{count:i+1}) }}</span>
-            <select v-model="step.kind" @change="step.config={...defaults[step.kind]}">
+            <span class="select-control"><select v-model="step.kind" @change="step.config={...defaults[step.kind]}">
               <option v-for="value in kinds" :key="value" :value="value">{{ t(`automations.kind_${value}`) }}</option>
-            </select>
+            </select></span>
           </label>
           <div class="actions">
             <button type="button" class="plain" :disabled="i===0" :aria-label="t('automations.moveUp',{count:i+1})" @click="reorder(i,i-1)">
@@ -54,9 +54,9 @@ function reorder(from: number, to: number) { if (from < 0 || to < 0 || to >= ste
       </div>
     </article>
     <div class="actions mt">
-      <select v-model="kind" :aria-label="t('automations.newStepKind')">
+      <span class="select-control"><select v-model="kind" :aria-label="t('automations.newStepKind')">
         <option v-for="value in kinds" :key="value" :value="value">{{ t(`automations.kind_${value}`) }}</option>
-      </select>
+      </select></span>
       <UiButton :label="t('automations.addStep')" @click="add">
         <Plus :size="16" />
         {{ t('automations.addStep') }}

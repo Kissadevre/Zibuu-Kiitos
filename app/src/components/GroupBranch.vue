@@ -35,7 +35,7 @@ async function drop(e: DragEvent) {
     <div
       class="group-line"
       :class="{ selected: s.groupFilter === group.id }"
-      :style="{ paddingLeft: `${(depth || 0) * 14 + 4}px` }"
+      :style="{ paddingLeft: `${(depth || 0) * 16 + 4}px` }"
       @dragover.prevent
       @drop.prevent="drop"
     >

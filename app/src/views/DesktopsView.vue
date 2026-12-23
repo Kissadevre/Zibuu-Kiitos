@@ -23,7 +23,7 @@ onMounted(load);
 </script>
 <template>
   <div class="page-scroll vnc-manager">
-    <header class="view-header"><div><h1><Monitor :size="24" />{{ t(state.section === 'desktops' ? 'vnc.title' : 'vnc.mosaics') }}</h1><p>{{ t('vnc.subtitle') }}</p></div><UiButton primary @click="edit()"><Plus :size="16" />{{ t(state.section === 'desktops' ? 'vnc.add' : 'vnc.addMosaic') }}</UiButton></header>
+    <header class="view-header"><div><h1>{{ t(state.section === 'desktops' ? 'vnc.title' : 'vnc.mosaics') }}</h1><p>{{ t('vnc.subtitle') }}</p></div><UiButton primary @click="edit()"><Plus :size="16" />{{ t(state.section === 'desktops' ? 'vnc.add' : 'vnc.addMosaic') }}</UiButton></header>
     <nav class="vnc-sections" :aria-label="t('vnc.title')"><button :class="{ selected: state.section === 'desktops' }" @click="state.section = 'desktops'"><Monitor :size="16" />{{ t('vnc.desktops') }}<span>{{ state.desktops.length }}</span></button><button :class="{ selected: state.section === 'mosaics' }" @click="state.section = 'mosaics'"><LayoutGrid :size="16" />{{ t('vnc.mosaics') }}<span>{{ state.mosaics.length }}</span></button></nav>
     <p v-if="loading" role="status">{{ t('app.loading') }}</p><UiButton v-if="failed" :label="t('app.retry')" @click="load" />
     <template v-else-if="!loading">

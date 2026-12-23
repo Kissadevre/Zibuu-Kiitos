@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
-import { Plus, Pencil, Trash2, ShieldCheck, UsersRound } from "lucide-vue-next";
+import { Plus, Pencil, Trash2 } from "lucide-vue-next";
 import { useWorkspace } from "../stores/workspace";
 import type { Identity, KnownHost } from "../api";
 import UiButton from "../components/UiButton.vue";
@@ -18,10 +18,7 @@ const props = defineProps<{ kind: "identities" | "known" }>(),
     <header class="view-header">
       <div>
         <h1>
-          <UsersRound
-            v-if="props.kind === 'identities'"
-            :size="26"
-          /><ShieldCheck v-else :size="26" />{{ t(`modules.${kind}`) }}
+          {{ t(`modules.${props.kind}`) }}
         </h1>
       </div>
       <UiButton

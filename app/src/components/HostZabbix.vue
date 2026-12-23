@@ -56,16 +56,16 @@ watch(() => o.problems, load, { deep: true });
     <form id="link-form" class="stack" @submit.prevent="save">
       <label class="field">
         <span>{{ t('zabbix.server') }}</span>
-        <select :aria-label="t('zabbix.server')" v-model="server" required>
+        <span class="select-control"><select :aria-label="t('zabbix.server')" v-model="server" required>
           <option v-for="item in servers" :key="item.id" :value="item.id">{{ item.name }}</option>
-        </select>
+        </select></span>
       </label>
       <label class="field">
         <span>{{ t('zabbix.host') }}</span>
-        <select :aria-label="t('zabbix.host')" v-model="target">
+        <span class="select-control"><select :aria-label="t('zabbix.host')" v-model="target">
           <option value="">{{ t('zabbix.unlink') }}</option>
           <option v-for="host in hosts" :key="host.hostid" :value="host.hostid">{{ host.name||host.host }}</option>
-        </select>
+        </select></span>
       </label>
     </form>
     <template #footer>

@@ -321,7 +321,7 @@ onBeforeUnmount(() => {
           v-else
           class="zabbix-icon"
           >Z</span
-        ><span>{{ t(`modules.${item.key}`) }}</span>
+        ><span>{{ t(item.key === 'automations' ? 'rail.automations' : `modules.${item.key}`) }}</span>
 </button
       ><button
         class="rail-settings"
@@ -681,10 +681,10 @@ onBeforeUnmount(() => {
 <p>{{ t("app.deleteWarning") }}</p>
       <label v-if="confirm.kind === 'group'" class="field"
         ><span>{{ t("hosts.deleteMode") }}</span
-        ><select v-model="deleteMode">
+        ><span class="select-control"><select v-model="deleteMode">
           <option value="move_to_parent">{{ t("hosts.moveParent") }}</option>
           <option value="delete_hosts">{{ t("hosts.deleteHosts") }}</option>
-        </select></label
+        </select></span></label
       ><template #footer
         >
 <UiButton

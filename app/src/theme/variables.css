@@ -1,4 +1,41 @@
 :root {
+  color-scheme: light;
+
+  /* UI type scale; terminal and editor settings remain independent. */
+  --text-11: 11px;
+  --text-12: 12px;
+  --text-13: 13px;
+  --text-14: 14px;
+  --text-16: 16px;
+  --text-18: 18px;
+  --text-24: 24px;
+  --text-32: 32px;
+
+  /* Spacing values name their pixel size on the 4px grid. */
+  --space-0: 0px;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-28: 28px;
+  --space-32: 32px;
+  --space-36: 36px;
+  --space-40: 40px;
+  --space-44: 44px;
+  --space-48: 48px;
+  --space-52: 52px;
+  --space-56: 56px;
+  --space-60: 60px;
+  --space-64: 64px;
+  --control-height: 36px;
+  --control-compact-height: 32px;
+  --success-ink: #166534;
+  --danger-ink: #b91c1c;
+  --warning-ink: #92400e;
+  --muted-strong: #4a5470;
+  --secondary-ink: #c94f8e;
   --body: #ffffff;
   --surface: #f8fbff;
   --surface-hover: #edf2fa;
@@ -32,7 +69,12 @@
   --surface: #111831;
   --surface-hover: #1b2744;
   --ink: #f7f9ff;
-  --muted: #8c94ad;
+  --muted: #a4aecb;
+  --muted-strong: #b9c6de;
+  --success-ink: #86e5ac;
+  --danger-ink: #f87171;
+  --warning-ink: #f59e0b;
+  --secondary-ink: #ffb5c8;
   --border: #2a3657;
   --primary: #74d8ff;
   --link: #74d8ff;

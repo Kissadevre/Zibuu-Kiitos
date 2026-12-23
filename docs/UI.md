@@ -36,7 +36,8 @@ superficies) para el preset de PrimeVue.
 - El texto sobre `primary` va en `ink` oscuro `#08143b` (9.9:1), nunca en
   blanco (`#5bcefa` sobre blanco: 1.8:1).
 - Enlaces y texto en celeste en modo claro: `#176585` (6.5:1 sobre blanco).
-- Texto secundario: `#5b6584` en claro (5.8:1) y `#8c94ad` en oscuro (6.4:1).
+- Texto secundario: `#5b6584` en claro y `#a4aecb` en oscuro (`--muted`); en filas
+  seleccionadas, `--muted-strong`. Siempre 4.5:1 o más.
 
 ### Estados
 
@@ -52,6 +53,9 @@ tinta.
 | Pausado | `#8c94ad` / `#5b6584` | `#d8d3f2` | `#423d63` | pausa |
 | Sin datos | rayado gris | — | — | guion |
 | Información | `#74d8ff` / `#176585` | `#a7e3fa` | `#185269` | i |
+
+Para texto se usan las tintas `--success-ink`, `--warning-ink` y `--danger-ink`
+(4.5:1 como mínimo); el color saturado queda para puntos, barras e iconos.
 
 El rojo de "caído" nunca se sustituye por el rosa de marca. Los estados siempre
 llevan icono además del color.
@@ -73,23 +77,39 @@ también temas clásicos; el tema de la terminal es independiente del de la app.
 
 | Uso | Fuente | Tamaño base |
 |---|---|---|
-| Interfaz | **Nunito Sans** (la de zibuu.net), incluida en la app | 14 px; 13 px en tablas densas |
+| Interfaz | **Nunito Sans** (la de zibuu.net), incluida en la app | 14 px; 13 px en controles y tablas |
 | Terminal y código | **JetBrains Mono** (OFL), incluida en la app | 14 px, configurable |
 
-Pesos: 400 texto, 600 títulos y botones, 700 solo para cifras destacadas.
+Escala única (`--text-*` en `app/src/theme/variables.css`): 11, 12, 13, 14, 16,
+18, 24 y 32 px. Los 11 px se reservan para las etiquetas de la columna de
+módulos, los rótulos en mayúsculas y auxiliares secundarios.
+
+Pesos: 400 texto; 600 botones, nombres, encabezados de tabla y subtítulos; 700
+título de la vista y cifras destacadas.
 
 ## Forma y espaciado
 
 - Radio: **8 px** en controles (botones, inputs, pestañas), **12 px** en
   tarjetas y diálogos, 24 px solo en pantallas de bienvenida y desbloqueo.
-- Espaciado en múltiplos de 4 px.
-- Dos densidades seleccionables: compacta y cómoda.
+- Espaciado en múltiplos de 4 px (`--space-*`); se admiten ajustes ópticos de
+  1 a 3 px. `app/tests/visual-system.test.ts` rechaza tamaños de letra y
+  espacios fuera de la escala.
+- Dos densidades seleccionables: compacta y cómoda. Cambian filas y listas, no
+  el alto de los controles.
+- Áreas de pulsación de al menos 24 × 24 px, también en iconos pequeños.
 - Sombras suaves solo en elementos flotantes (menús, diálogos, toasts).
 
 ## Botones, diálogos y avisos
 
-- Botón normal: **36 px** de alto, texto de 13 px. Los secundarios usan `ink`,
-  no el gris de texto secundario.
+- Botones y campos: **36 px** de alto, texto de 13 px; variante compacta de
+  32 px. Los secundarios usan `ink`, no el gris de texto secundario. Los de
+  peligro llevan borde neutro y texto rojo; el fondo rojo aparece al pasar el
+  puntero.
+- **Desplegables, casillas y campos numéricos** tienen aspecto propio, porque
+  cada motor (WebKitGTK, WebKit, WebView2) dibuja los nativos distinto. Todo
+  `<select>` va dentro de `.select-control`.
+- **Selección:** un solo estilo en columna de módulos, barra lateral y listas:
+  fondo `--selected`, texto `--link`, peso 600.
 - **Cargando:** el botón muestra un indicador, conserva su etiqueta y queda
   desactivado de forma nativa, para que la acción no se envíe dos veces. Al
   terminar recupera el foco si nadie lo movió. Lo resuelve `UiButton`: basta
@@ -102,7 +122,8 @@ Pesos: 400 texto, 600 títulos y botones, 700 solo para cifras destacadas.
 ## Iconos
 
 Lucide (`lucide-vue-next`), trazo de 1.5–2 px, 16 px en listas y 20 px en la
-columna de módulos. Logos de distribuciones y sistemas (Simple Icons) en la
+columna de módulos. Los títulos de las vistas no llevan icono: ya está en la
+columna de módulos y en la pestaña. Logos de distribuciones y sistemas (Simple Icons) en la
 lista de hosts.
 
 ## Estructura de la ventana
@@ -146,6 +167,8 @@ corrige lo que el generador hizo de forma inconsistente:
 - **Iconos de la columna de módulos fijos** en todas las pantallas (Hosts:
   `server`, Llaves: `key-round`, SFTP: `folder`, Monitoreo: `activity`,
   Zabbix: `z` en recuadro, Automatizaciones: `workflow`, Ajustes: `settings`).
+  La columna usa la etiqueta corta "Flujos" para Automatizaciones; título,
+  pestaña y ayuda no cambian.
 - **Iconos fijos en la barra de estado**: los problemas de Zabbix usan el
   triángulo de advertencia, no el círculo de "caído".
 - **Bóveda bloqueada**: no se muestran pestañas, barra lateral ni datos; solo

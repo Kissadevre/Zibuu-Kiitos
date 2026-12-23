@@ -2,7 +2,6 @@
 import { ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import {
-  Download,
   Upload,
   FileJson,
   ShieldCheck,
@@ -145,7 +144,7 @@ watch(strategy, () => {
   <section class="page-scroll portable-view">
     <header class="view-header">
       <div>
-        <h1><Download :size="27" />{{ t("portable.title") }}</h1>
+        <h1>{{ t("portable.title") }}</h1>
         <p>{{ t("portable.subtitle") }}</p>
       </div>
     </header>
@@ -193,7 +192,7 @@ watch(strategy, () => {
           </p>
           <label class="field"
             ><span>{{ t("portable.strategy") }}</span
-            ><select v-model="strategy" :disabled="done">
+            ><span class="select-control"><select v-model="strategy" :disabled="done">
               <option
                 v-for="value in ['skip', 'replace', 'duplicate']"
                 :key="value"
@@ -201,7 +200,7 @@ watch(strategy, () => {
               >
                 {{ t(`portable.${value}`) }}
               </option>
-            </select></label
+            </select></span></label
           >
 </template
         ><template v-else
@@ -221,7 +220,7 @@ watch(strategy, () => {
             >
 <label class="field mt"
               ><span>{{ t("portable.targetGroup") }}</span
-              ><select v-model="groupId">
+              ><span class="select-control"><select v-model="groupId">
                 <option value="">{{ t("app.none") }}</option>
                 <option
                   v-for="group in s.groups"
@@ -230,7 +229,7 @@ watch(strategy, () => {
                 >
                   {{ group.name }}
                 </option>
-              </select></label
+              </select></span></label
             ><label class="check mt"
               ><input v-model="importKeys" type="checkbox" />{{
                 t("portable.importKeys")

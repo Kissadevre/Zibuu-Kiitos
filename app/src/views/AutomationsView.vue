@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Workflow, Play, Plus, Clock, Code, Save, Info, Activity as ActivityIcon } from 'lucide-vue-next';
+import { Play, Plus, Clock, Code, Save, Info, Activity as ActivityIcon } from 'lucide-vue-next';
 import { automations } from '../api';
 import type { Automation, AutomationInput, AutomationPreview, AutomationRun, RunHost } from '../bindings';
 import { useWorkspace } from '../stores/workspace';
@@ -86,7 +86,6 @@ onMounted(() => s.run(load));
     <header class="view-header">
       <div>
         <h1>
-          <Workflow :size="27" />
           {{ t('modules.automations') }}
         </h1>
         <p>{{ t('automations.subtitle') }}</p>
@@ -105,10 +104,10 @@ onMounted(() => s.run(load));
     <div class="section-heading automation-select">
       <label class="field grow">
         <span class="sr-only">{{ t('automations.flow') }}</span>
-        <select :value="selected" @change="edit(items.find(item=>item.id===($event.target as HTMLSelectElement).value))">
+        <span class="select-control"><select :value="selected" @change="edit(items.find(item=>item.id===($event.target as HTMLSelectElement).value))">
           <option value="">{{ t('automations.new') }}</option>
           <option v-for="item in items" :key="item.id" :value="item.id">{{ item.name }}</option>
-        </select>
+        </select></span>
       </label>
       <div class="segmented" role="tablist" :aria-label="t('modules.automations')">
         <button v-for="value in ['editor','history']" :key="value" role="tab" :aria-selected="tab===value" :class="{selected:tab===value}" @click="tab=value">{{ t(`automations.${value}`) }}</button>
@@ -191,10 +190,10 @@ onMounted(() => s.run(load));
             <p class="muted mt">{{ t('automations.openNote') }}</p>
             <label class="field">
               <span>{{ t('automations.missedPolicy') }}</span>
-              <select v-model="draft.missed_run_policy">
+              <span class="select-control"><select v-model="draft.missed_run_policy">
                 <option value="skip">{{ t('automations.skip') }}</option>
                 <option value="run_once">{{ t('automations.run_once') }}</option>
-              </select>
+              </select></span>
             </label>
           </section>
           <div class="form-grid">
@@ -204,9 +203,9 @@ onMounted(() => s.run(load));
             </label>
             <label class="field">
               <span>{{ t('automations.notify') }}</span>
-              <select v-model="draft.notify">
+              <span class="select-control"><select v-model="draft.notify">
                 <option v-for="value in ['always','errors','never']" :key="value" :value="value">{{ t(`automations.${value}`) }}</option>
-              </select>
+              </select></span>
             </label>
             <label class="check full">
               <input v-model="draft.stop_on_error" type="checkbox" />

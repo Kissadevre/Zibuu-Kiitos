@@ -2,7 +2,7 @@
 import { uiId } from "../utils/ui";
 import { ref, computed } from "vue";
 import { useI18n } from "vue-i18n";
-import { Columns2, Rows2, Radio, Terminal } from "lucide-vue-next";
+import { Columns2, Rows2, Radio } from "lucide-vue-next";
 import { useWorkspace, type WorkspaceTab } from "../stores/workspace";
 import TerminalSnippets from "../components/TerminalSnippets.vue";
 import TerminalPane from "../components/TerminalPane.vue";
@@ -53,13 +53,13 @@ function close(id: string) {
 </script>
 <template>
   <section class="terminal-view">
-    <header class="terminal-toolbar">
-      <h2>
-        <Terminal :size="20" />{{ t("terminal.title") }}
+    <header class="view-header terminal-toolbar">
+      <h1>
+        {{ t("terminal.title") }}
         <small
           >· {{ t("terminal.panes", { count: tab.panes?.length || 0 }) }}</small
         >
-      </h2>
+      </h1>
       <div class="actions">
         <TerminalSnippets :target-name="focusedPane?.title || ''" :disabled="!focusedPane?.sessionId" :broadcast="!!tab.broadcast && !!tab.included?.includes(focused) && broadcastIds.length>1" @insert="insertSnippet" />
         <UiButton
@@ -129,12 +129,12 @@ function close(id: string) {
 <form id="split-form" @submit.prevent="add">
         <label class="field"
           ><span>{{ t("terminal.splitHost") }}</span
-          ><select v-model="hostId">
+          ><span class="select-control"><select v-model="hostId">
             <option value="">{{ t("terminal.splitLocal") }}</option>
             <option v-for="host in s.hosts" :key="host.id" :value="host.id">
               {{ host.name }}
             </option>
-          </select></label
+          </select></span></label
         >
       </form>
       <template #footer

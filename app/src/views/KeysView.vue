@@ -190,7 +190,7 @@ onBeforeUnmount(clear);
   <section class="page-scroll keys-view">
     <header class="view-header">
       <div>
-        <h1><KeyRound :size="28" />{{ t("keys.title") }}</h1>
+        <h1>{{ t("keys.title") }}</h1>
         <p>{{ t("keys.subtitle") }}</p>
       </div>
       <div class="actions">
@@ -359,13 +359,13 @@ onBeforeUnmount(clear);
           >
 <label class="field"
             ><span>{{ t("keys.algorithm") }}</span
-            ><select v-model="algorithm">
+            ><span class="select-control"><select v-model="algorithm">
               <option value="ed25519">Ed25519</option>
               <option value="rsa3072">RSA 3072</option>
               <option value="rsa4096">RSA 4096</option>
               <option value="ecdsa-p256">ECDSA P-256</option>
               <option value="ecdsa-p384">ECDSA P-384</option>
-            </select></label
+            </select></span></label
           ><label class="field"
             ><span>{{ t("keys.comment") }}</span
             ><input v-model="comment" /></label>
@@ -440,12 +440,12 @@ onBeforeUnmount(clear);
 <p>{{ t("keys.deployWarning") }}</p>
           <label class="field"
             ><span>{{ t("keys.host") }}</span
-            ><select v-model="hostId" required>
+            ><span class="select-control"><select v-model="hostId" required>
               <option value="">{{ t("app.select") }}</option>
               <option v-for="host in s.hosts" :key="host.id" :value="host.id">
                 {{ host.name }}
               </option>
-            </select></label
+            </select></span></label
           >
 </template
         ><template v-if="mode === 'delete'"

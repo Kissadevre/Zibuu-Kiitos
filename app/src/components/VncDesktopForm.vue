@@ -21,9 +21,9 @@ async function save() {
   <Modal :baseZIndex="1400" :title="t(desktop ? 'vnc.edit' : 'vnc.add')" :blocking="busy" @close="emit('close')">
     <form id="vnc-desktop-form" class="vnc-form" @submit.prevent="save">
       <label class="field"><span>{{ t('vnc.name') }}</span><input v-model="form.name" required autofocus /></label>
-      <label class="field"><span>{{ t('vnc.mode') }}</span><select v-model="form.mode" :aria-label="t('vnc.mode')"><option value="ssh">{{ t('vnc.ssh') }}</option><option value="direct">{{ t('vnc.direct') }}</option></select></label>
+      <label class="field"><span>{{ t('vnc.mode') }}</span><span class="select-control"><select v-model="form.mode" :aria-label="t('vnc.mode')"><option value="ssh">{{ t('vnc.ssh') }}</option><option value="direct">{{ t('vnc.direct') }}</option></select></span></label>
       <p class="callout" :class="{ 'warning-text': form.mode === 'direct' }">{{ t(form.mode === 'ssh' ? 'vnc.sshHint' : 'vnc.directHint') }}</p>
-      <label class="field"><span>{{ t('vnc.host') }}</span><select v-model="form.host_id" :aria-label="t('vnc.host')" :required="form.mode === 'ssh'"><option :value="null">{{ t('vnc.noHost') }}</option><option v-for="host in workspace.hosts" :key="host.id" :value="host.id">{{ host.name }}</option></select></label>
+      <label class="field"><span>{{ t('vnc.host') }}</span><span class="select-control"><select v-model="form.host_id" :aria-label="t('vnc.host')" :required="form.mode === 'ssh'"><option :value="null">{{ t('vnc.noHost') }}</option><option v-for="host in workspace.hosts" :key="host.id" :value="host.id">{{ host.name }}</option></select></span></label>
       <div class="vnc-form-pair"><label class="field"><span>{{ t('vnc.address') }}</span><input v-model="form.vnc_host" required /></label><label class="field"><span>{{ t('vnc.port') }}</span><input v-model.number="form.vnc_port" type="number" min="1" max="65535" required /></label></div>
       <small>{{ t('vnc.portHint') }}</small>
       <label class="field"><span>{{ t('vnc.password') }}</span><input v-model="form.password" :aria-label="t('vnc.password')" type="password" autocomplete="new-password" maxlength="8" :disabled="clearPassword" :placeholder="desktop?.has_password ? t('vnc.stored') : ''" /><small v-if="desktop?.has_password">{{ t('vnc.stored') }}</small><small>{{ t('vnc.keep') }}</small></label>

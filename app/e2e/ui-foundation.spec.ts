@@ -1,8 +1,15 @@
 import { test, expect, type Locator } from '@playwright/test';
 import { resolve } from 'node:path';
+import { assertVisualSystem, visualViolations } from './visual-system';
 
-const evidence = resolve('..', 'dev', 'evidence', 'ui-1.2-e1');
+const evidence = resolve('..', 'dev', 'evidence', 'ui-1.2-e2');
 const viewports = [{ width: 1440, height: 900 }, { width: 1100, height: 720 }];
+
+// Allow only a layout-unit rounding error after dialog animations settle.
+async function fixedControl(control: Locator, size = 36) {
+    await expect(control).toHaveCSS('min-height', `${size}px`);
+    await expect.poll(async () => Math.abs((await control.boundingBox())!.height - size)).toBeLessThanOrEqual(1 / 64);
+}
 
 async function defaultButton(button: Locator) {
     await expect(button).toHaveCSS('font-size', '13px');
@@ -147,9 +154,149 @@ for (const colorScheme of ['dark', 'light'] as const) {
                     expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth), module).toBe(true);
                     expect(await dialog.locator('button').evaluateAll(buttons => buttons.filter(button => button.scrollWidth > button.clientWidth + 2).map(button => button.textContent)), module).toEqual([]);
                     for (const button of await dialog.locator('.p-dialog-footer button').all()) await button.click({ trial: true });
+                    const visual = await visualViolations(page);
+                    expect(visual.contrastErrors, module).toEqual([]);
+                    expect(visual.targetErrors, module).toEqual([]);
+                    expect(visual.buttonErrors, module).toEqual([]);
                     await page.screenshot({ animations: 'disabled', path: resolve(evidence, `dialog-${module}-${variant}.png`) });
                     await close.click();
                 }
+            });
+
+            test('rail, sidebar, groups and settings share selection styling', async ({ page }) => {
+                await page.goto('/?scenario=workspace#/hosts');
+                const expectedBackground = colorScheme === 'dark' ? 'rgb(25, 51, 75)' : 'rgb(217, 245, 255)';
+                const expectedText = colorScheme === 'dark' ? 'rgb(116, 216, 255)' : 'rgb(23, 101, 133)';
+                async function selected(element: Locator) {
+                    await expect(element).toHaveCSS('background-color', expectedBackground);
+                    await expect(element).toHaveCSS('color', expectedText);
+                    await expect(element).toHaveCSS('font-weight', '600');
+                }
+                await selected(page.locator('.module-rail > button.active'));
+                await selected(page.locator('.sidebar-item.selected').first());
+                await page.locator('.group-label').filter({ hasText: /^Web/ }).click();
+                await selected(page.locator('.group-line.selected'));
+                expect((await visualViolations(page)).contrastErrors).toEqual([]);
+                await page.getByRole('button', { name: 'Ajustes', exact: true }).first().click();
+                await selected(page.locator('.settings-nav > button.selected'));
+                await page.locator('.settings-nav > button.selected').hover();
+                await selected(page.locator('.settings-nav > button.selected'));
+            });
+
+            test('terminal, editor and mosaic use the shared header and icon targets', async ({ page }) => {
+                await page.goto('/?scenario=workspace#/hosts');
+                await page.getByRole('button', { name: 'Terminal local', exact: true }).click();
+                await expect(page.locator('.terminal-pane')).toBeVisible();
+                await expect(page.locator('.terminal-state')).toHaveCount(0);
+                await assertVisualSystem(page, 'terminal');
+                await page.screenshot({ animations: 'disabled', path: resolve(evidence, `terminal-${variant}.png`) });
+                await page.getByRole('button', { name: 'Dividir vertical', exact: true }).click();
+                await page.getByRole('dialog').getByRole('button', { name: 'Dividir', exact: true }).click();
+                await expect(page.locator('.terminal-pane')).toHaveCount(2);
+                const targets = await visualViolations(page);
+                expect(targets.targetErrors).toEqual([]);
+                await page.goto('/?scenario=workspace&editorFixtures=1#/sftp');
+                await page.getByRole('region', { name: 'Panel derecho' }).getByRole('button', { name: 'config.json', exact: true }).dblclick();
+                await expect(page.locator('.editor-heading')).toBeVisible();
+                await assertVisualSystem(page, 'editor');
+                await page.screenshot({ animations: 'disabled', path: resolve(evidence, `editor-${variant}.png`) });
+                await page.goto('/?scenario=workspace#/desktops');
+                await page.locator('.vnc-sections').getByRole('button', { name: /^Mosaicos/ }).click();
+                await page.getByTestId('mosaic-office').getByRole('button', { name: 'Abrir mosaico', exact: true }).click();
+                await expect(page.locator('.vnc-status.connected')).toHaveCount(2);
+                await assertVisualSystem(page, 'mosaic');
+                await page.screenshot({ animations: 'disabled', path: resolve(evidence, `mosaic-${variant}.png`) });
+            });
+
+            test('native controls share appearance, preserve keyboard semantics and stay 36px in compact density', async ({ page }) => {
+                await page.goto('/?scenario=workspace#/hosts');
+                await page.getByRole('button', { name: 'Nuevo host', exact: true }).click();
+                const dialog = page.getByRole('dialog');
+                await expect(dialog).toBeVisible();
+                for (const select of await dialog.locator('select').all()) {
+                    await expect(select).toHaveCSS('appearance', 'none');
+                    await expect(select).toHaveCSS('height', '36px');
+                    await expect(select).toHaveCSS('background-color', colorScheme === 'dark' ? 'rgb(8, 13, 34)' : 'rgb(255, 255, 255)');
+                    await expect(select.locator('..')).toHaveClass(/select-control/);
+                }
+                const number = dialog.locator('input[type=number]').first();
+                await expect(number).toHaveCSS('appearance', 'none');
+                await expect(number).toHaveCSS('height', '36px');
+                await number.fill('2222');
+                await number.press('ArrowUp');
+                await expect(number).toHaveValue('2223');
+                const checkbox = dialog.locator('input[type=checkbox]').first();
+                await checkbox.uncheck();
+                await expect(checkbox).toHaveCSS('appearance', 'none');
+                await expect(checkbox).toHaveCSS('background-color', colorScheme === 'dark' ? 'rgb(8, 13, 34)' : 'rgb(255, 255, 255)');
+                await page.bringToFront();
+                await checkbox.focus();
+                await page.keyboard.press('Tab');
+                await page.keyboard.press('Shift+Tab');
+                await expect(checkbox).toBeFocused();
+                await page.keyboard.press('Space');
+                await expect(checkbox).toBeChecked();
+                await expect(checkbox).toHaveCSS('outline-style', 'solid');
+                await page.keyboard.press('Space');
+                await expect(checkbox).not.toBeChecked();
+                await dialog.getByRole('button', { name: 'Cerrar', exact: true }).click();
+                await expect(dialog).toHaveCount(0);
+
+                // Exercise native variants absent from the current forms, using
+                // the same wrapper and stylesheet (no fake control behavior).
+                await page.evaluate(() => {
+                    const fixture = document.createElement('form');
+                    fixture.id = 'native-controls-fixture';
+                    fixture.className = 'card stack';
+                    fixture.setAttribute('aria-label', 'Native control variants');
+                    fixture.style.position = 'fixed';
+                    fixture.style.inset = '80px 400px 80px 100px';
+                    fixture.style.zIndex = '1000';
+                    fixture.innerHTML = `<label class="field">Select<span class="select-control"><select aria-label="Select"><option value="a">Alpha</option><option value="b">Beta</option></select></span></label>
+                        <label class="field">Multiple<span class="select-control"><select multiple size="3" aria-label="Multiple"><option value="a">Alpha</option><option value="b">Beta</option><option value="c">Gamma</option></select></span></label>
+                        <label class="field">Sized<span class="select-control"><select size="3" aria-label="Sized"><option>Alpha</option><option>Beta</option><option>Gamma</option></select></span></label>
+                        <label class="field">Search<input type="search" /></label>
+                        <div class="docker-actions"><button class="p-button" type="button">Explicit compact</button></div>
+                        <label class="check">First<input type="radio" name="variant" value="a" checked /></label>
+                        <label class="check">Second<input type="radio" name="variant" value="b" /></label>
+                        <label class="check">Disabled<input type="checkbox" disabled /></label>
+                        <span class="select-control"><select aria-label="Disabled select" disabled><option>Disabled</option></select></span>`;
+                    document.body.append(fixture);
+                });
+                const fixture = page.locator('#native-controls-fixture');
+                const select = fixture.getByRole('combobox', { name: 'Select', exact: true });
+                await select.focus();
+                await page.keyboard.press('ArrowDown');
+                await expect(select).toHaveValue('b');
+                await expect(select).toHaveCSS('outline-style', 'solid');
+                const multiple = fixture.getByRole('listbox', { name: 'Multiple' });
+                await multiple.selectOption(['a', 'c']);
+                await expect(multiple).toHaveValues(['a', 'c']);
+                for (const listbox of await fixture.getByRole('listbox').all()) {
+                    expect((await listbox.boundingBox())!.height).toBeGreaterThan(36);
+                    expect(await listbox.locator('..').evaluate(element => getComputedStyle(element, '::after').content)).toBe('none');
+                }
+                const second = fixture.getByRole('radio', { name: 'Second' });
+                await second.check();
+                await expect(second).toBeChecked();
+                await expect(fixture.getByRole('radio', { name: 'First' })).not.toBeChecked();
+                for (const control of await fixture.locator('input, select').all()) await expect(control).toHaveCSS('appearance', 'none');
+                await expect(fixture.getByRole('checkbox', { name: 'Disabled', exact: true })).toBeDisabled();
+                await expect(fixture.getByRole('combobox', { name: 'Disabled select' })).toBeDisabled();
+                await page.evaluate(async () => {
+                    const source = '/src/theme/tokens.ts';
+                    const { applyAppearance } = await import(source);
+                    applyAppearance(document.documentElement.classList.contains('dark') ? 'dark' : 'light', 'compact');
+                });
+                await expect(page.locator('html')).toHaveAttribute('data-density', 'compact');
+                await fixedControl(fixture.getByRole('button', { name: 'Explicit compact' }), 32);
+                await fixedControl(select);
+                await fixedControl(fixture.getByRole('searchbox'));
+                await fixedControl(page.getByRole('button', { name: 'Nuevo host', exact: true }));
+                await fixture.evaluate(element => element.remove());
+                await page.getByRole('button', { name: 'Nuevo host', exact: true }).click();
+                await expect(dialog).toBeVisible();
+                for (const control of await dialog.locator('select, input[type=number]').all()) await fixedControl(control);
             });
 
             test('all module views render without horizontal page overflow or browser errors', async ({ page }) => {
@@ -166,11 +313,46 @@ for (const colorScheme of ['dark', 'light'] as const) {
                     expect(await page.locator('.p-button').evaluateAll(buttons => buttons.filter(button => button.getBoundingClientRect().width > 0 && button.scrollWidth > button.clientWidth + 2).map(button => button.textContent)), module).toEqual([]);
                     expect(await page.locator('.workspace-content').evaluate(element => element.scrollWidth <= element.clientWidth), module).toBe(true);
                     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), module).toBe(true);
+                    if (module === 'desktops') {
+                        const danger = page.locator('.p-button-danger').first();
+                        await expect(danger).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+                        await danger.hover();
+                        await expect(danger).toHaveCSS('background-color', colorScheme === 'dark' ? 'rgb(56, 27, 42)' : 'rgb(252, 232, 237)');
+                        await expect(danger).toHaveCSS('border-color', colorScheme === 'dark' ? 'rgb(42, 54, 87)' : 'rgb(216, 224, 238)');
+                    }
+                    await assertVisualSystem(page, module);
                     await page.screenshot({ animations: 'disabled', path: resolve(evidence, `${module}-${variant}.png`) });
                 }
                 expect(errors).toEqual([]);
                 expect(failed).toEqual([]);
             });
+        });
+    }
+}
+
+for (const colorScheme of ['dark', 'light'] as const) {
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 1360, height: 860 }, { width: 1100, height: 720 }]) {
+        test(`rail fits all modules ${colorScheme} ${viewport.width}x${viewport.height}`, async ({ page }) => {
+            await page.setViewportSize(viewport);
+            await page.emulateMedia({ colorScheme });
+            await page.goto('/?scenario=workspace#/hosts');
+            const rail = page.locator('.module-rail');
+            await expect(rail.locator('button')).toHaveCount(11);
+            expect(await rail.evaluate(element => element.scrollHeight <= element.clientHeight)).toBe(true);
+            for (const item of await rail.locator('button').all()) {
+                const box = (await item.boundingBox())!;
+                const bounds = (await rail.boundingBox())!;
+                expect(box.height).toBeLessThanOrEqual(52);
+                expect(box.y).toBeGreaterThanOrEqual(bounds.y);
+                expect(box.y + box.height).toBeLessThanOrEqual(bounds.y + bounds.height);
+            }
+            const flows = rail.getByRole('button', { name: 'Automatizaciones', exact: true });
+            await expect(flows).toHaveText('Flujos');
+            await expect(flows).toHaveAttribute('title', 'Automatizaciones');
+            await rail.getByRole('button', { name: 'Ajustes', exact: true }).click({ trial: true });
+            await page.screenshot({ animations: 'disabled', path: resolve(evidence, `rail-${colorScheme}-${viewport.width}x${viewport.height}.png`) });
+            await page.setViewportSize({ width: viewport.width, height: 600 });
+            expect(await rail.evaluate(element => element.offsetWidth - element.clientWidth - Math.round(parseFloat(getComputedStyle(element).borderRightWidth)))).toBe(0);
         });
     }
 }

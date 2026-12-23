@@ -61,6 +61,7 @@ export const es = {
     available: "Disponible",
     unavailable: "No disponible",
   },
+  rail: { automations: "Flujos" },
   modules: {
     minecraft: "Minecraft",
     desktops: "Escritorios",

@@ -58,10 +58,10 @@ watch(() => state.hostId, () => { logContainer.value = ''; confirmation.value = 
 </script>
 <template>
   <section class="docker-view">
-    <header class="docker-heading">
-<div><h1><Container :size="27" />{{ t('docker.title') }}</h1><p>{{ t('docker.subtitle') }}</p></div>
+    <header class="view-header docker-heading">
+<div><h1>{{ t('docker.title') }}</h1><p>{{ t('docker.subtitle') }}</p></div>
       <div class="docker-host-control">
-<label class="field"><span>{{ t('docker.host') }}</span><select :value="state.hostId" @change="state.selectHost(($event.target as HTMLSelectElement).value)" :disabled="busy || state.updating"><option value="">{{ t('docker.chooseHost') }}</option><option v-for="item in workspace.hosts" :key="item.id" :value="item.id">{{ item.name }}</option></select></label>
+<label class="field"><span>{{ t('docker.host') }}</span><span class="select-control"><select :value="state.hostId" @change="state.selectHost(($event.target as HTMLSelectElement).value)" :disabled="busy || state.updating"><option value="">{{ t('docker.chooseHost') }}</option><option v-for="item in workspace.hosts" :key="item.id" :value="item.id">{{ item.name }}</option></select></span></label>
         <UiButton :label="t('docker.refresh')" :disabled="loading || busy || !state.hostId" @click="refresh"><RefreshCw :size="16" />{{ t('docker.refresh') }}</UiButton>
 </div>
     </header>

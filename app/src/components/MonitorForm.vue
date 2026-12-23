@@ -85,9 +85,9 @@ onBeforeUnmount(() => { headers.value = ''; config.community = ''; config.passwo
         </label>
         <label class="field">
           <span>{{ t('monitoring.kind') }}</span>
-          <select :aria-label="t('monitoring.kind')" v-model="kind" @change="changeKind">
+          <span class="select-control"><select :aria-label="t('monitoring.kind')" v-model="kind" @change="changeKind">
             <option v-for="value in kinds" :key="value" :value="value">{{ t(`monitoring.kind_${value}`) }}</option>
-          </select>
+          </select></span>
         </label>
         <label class="field">
           <span>{{ t('monitoring.group') }}</span>
@@ -95,10 +95,10 @@ onBeforeUnmount(() => { headers.value = ''; config.community = ''; config.passwo
         </label>
         <label class="field">
           <span>{{ t('monitoring.linkHost') }}</span>
-          <select :aria-label="t('monitoring.linkHost')" v-model="draft.host_id">
+          <span class="select-control"><select :aria-label="t('monitoring.linkHost')" v-model="draft.host_id">
             <option :value="null">{{ t('app.none') }}</option>
             <option v-for="host in s.hosts" :key="host.id" :value="host.id">{{ host.name }}</option>
-          </select>
+          </select></span>
         </label>
       </div>
       <h3>{{ t('monitoring.checkConfig') }}</h3>

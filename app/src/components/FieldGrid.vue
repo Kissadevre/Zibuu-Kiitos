@@ -41,8 +41,8 @@ function update(field: Field, e: Event) {
         :checked="!!model[field.key]"
         @change="update(field, $event)"
       /><span>{{ t(field.label) }}</span
-      ><select
-        v-if="field.kind === 'select'"
+      ><span class="select-control"
+        v-if="field.kind === 'select'"><select
         :aria-label="t(field.label)"
         :value="model[field.key] ?? ''"
         :required="field.required"
@@ -51,7 +51,7 @@ function update(field: Field, e: Event) {
         <option v-for="o in field.options" :key="o.value" :value="o.value">
           {{ o.label }}
         </option></select
-      ><textarea
+      ></span><textarea
         v-else-if="field.kind === 'textarea'"
         :aria-label="t(field.label)"
         :value="String(model[field.key] ?? '')"

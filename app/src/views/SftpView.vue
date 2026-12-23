@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Folder, Upload, Download, ArrowLeftRight, Pause } from 'lucide-vue-next';
+import { Upload, Download, ArrowLeftRight, Pause } from 'lucide-vue-next';
 import { sftp } from '../api';
 import type { TransferLog } from '../bindings';
 import { useWorkspace } from '../stores/workspace';
@@ -47,7 +47,6 @@ watch(() => queue.value.filter(t => t.state === 'done').length, () => { void lef
     <header class="view-header">
       <div>
         <h1>
-          <Folder :size="27" />
           {{ t('modules.sftp') }}
         </h1>
         <p>{{ t('sftp.subtitle') }}</p>

@@ -86,6 +86,19 @@ Pesos: 400 texto, 600 títulos y botones, 700 solo para cifras destacadas.
 - Dos densidades seleccionables: compacta y cómoda.
 - Sombras suaves solo en elementos flotantes (menús, diálogos, toasts).
 
+## Botones, diálogos y avisos
+
+- Botón normal: **36 px** de alto, texto de 13 px. Los secundarios usan `ink`,
+  no el gris de texto secundario.
+- **Cargando:** el botón muestra un indicador, conserva su etiqueta y queda
+  desactivado de forma nativa, para que la acción no se envíe dos veces. Al
+  terminar recupera el foco si nadie lo movió. Lo resuelve `UiButton`: basta
+  con pasar `loading`.
+- **Diálogos:** la X es un botón de texto; el único botón primario es la acción
+  del pie, separado 16 px del borde superior del pie.
+- **Avisos (toasts):** abajo a la izquierda, junto a la columna de módulos,
+  para no tapar las acciones del pie de los diálogos.
+
 ## Iconos
 
 Lucide (`lucide-vue-next`), trazo de 1.5–2 px, 16 px en listas y 20 px en la
@@ -137,8 +150,10 @@ corrige lo que el generador hizo de forma inconsistente:
   triángulo de advertencia, no el círculo de "caído".
 - **Bóveda bloqueada**: no se muestran pestañas, barra lateral ni datos; solo
   la tarjeta de desbloqueo. Sin "Abrir otra bóveda" (hay una sola bóveda).
-- **Un solo botón primario por vista**. Acciones repetidas por fila
-  ("Reconocer", "Usar") van como botones secundarios o de texto.
+- **Un solo botón primario por panel** (lista, detalle, diálogo). En Hosts, por
+  ejemplo, "Nuevo host" en la lista y "Terminal" en el detalle. Acciones
+  repetidas por fila ("Reconocer", "Usar") van como botones secundarios o de
+  texto.
 - Severidades de Zabbix con sus colores exactos (en los mockups, Alta y Media
   se confunden).
 - Sin etiquetas de relleno ("Huellas de ejemplo") ni erratas ("Desrargar").
@@ -148,6 +163,10 @@ corrige lo que el generador hizo de forma inconsistente:
 1. **Tokens en un solo lugar** (`app/src/theme/`): generan el preset de
    PrimeVue (Aura, claro y oscuro), las variables para Tailwind
    (`tailwindcss-primeui`), el tema de xterm.js y la paleta de ECharts.
+   PrimeVue va en la capa CSS `primevue` (`app/src/main.ts`), así los estilos
+   propios de `style.css` ganan sin subir la especificidad. Sin la capa,
+   PrimeVue se inyecta después y se impone. `app/e2e/ui-foundation.spec.ts`
+   comprueba las medidas reales en el navegador.
 2. **Lint**: no se permiten colores hex fuera de `app/src/theme/`.
 3. **Componentes propios** sobre PrimeVue para piezas repetidas: `StatusDot`,
    `UptimeBar`, `HostRow`, `SeverityBadge`, `KeyFingerprint`, `ModuleRail`,

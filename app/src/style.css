@@ -183,6 +183,7 @@ pre {
 .p-button {
   font-family: var(--font-ui);
   font-size: 13px;
+  line-height: 18px;
   min-height: 36px;
   gap: 8px;
   font-weight: 600;
@@ -1111,13 +1112,13 @@ tr.selected td:first-child {
 .toast-stack {
   position: fixed;
   bottom: 48px;
-  right: 20px;
+  left: 92px;
   z-index: 1300;
   display: flex;
   flex-direction: column;
   gap: 10px;
   width: 390px;
-  max-width: 90vw;
+  max-width: calc(100vw - 112px);
 }
 .toast {
   display: flex;

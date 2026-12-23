@@ -11,7 +11,7 @@ const emit = defineEmits<{ close: [] }>();
     modal
     :header="title"
     :style="{ width: wide ? '760px' : '520px', maxWidth: '94vw' }"
-    :closeButtonProps="{'aria-label':t('app.close')}"
+    :closeButtonProps="{ severity: 'secondary', variant: 'text', rounded: true, 'aria-label': t('app.close') }"
     :draggable="false"
     :closable="!blocking"
     :closeOnEscape="!blocking"

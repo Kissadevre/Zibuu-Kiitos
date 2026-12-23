@@ -168,7 +168,7 @@ pub struct LogStreamEnd {
 }
 
 /// Names of units and containers: no shell syntax.
-fn safe_name(s: &str) -> AppResult<&str> {
+pub(crate) fn safe_name(s: &str) -> AppResult<&str> {
     let ok = !s.is_empty()
         && s.len() <= 256
         && s.chars()
@@ -226,31 +226,106 @@ pub async fn log_stream_start(
 ) -> AppResult<String> {
     state.vault().await?;
     let (command, sudo) = log_command(&source, lines)?;
+    start_stream(state.inner(), host_id, command, sudo, on_output, None).await
+}
+
+/// A stream in the registry: how to stop it and what to record if it is
+/// stopped before it ends (an interrupted change must be in the log too).
+pub struct RunningStream {
+    pub abort: tokio::task::AbortHandle,
+    pub host_id: String,
+    pub audit: Option<StreamAudit>,
+}
+
+/// Stops a stream, recording an interrupted audited action as cancelled.
+async fn cancel(state: &AppState, stream: RunningStream) {
+    stream.abort.abort();
+    if let Some(a) = stream.audit {
+        let outcome = Err("cancelled by the user".to_string());
+        record(
+            state,
+            &stream.host_id,
+            a.module,
+            a.action,
+            &a.target,
+            &outcome,
+        )
+        .await;
+    }
+}
+
+/// What to record in the action log when a stream ends.
+#[derive(Clone)]
+pub struct StreamAudit {
+    pub module: &'static str,
+    pub action: &'static str,
+    pub target: String,
+}
+
+/// Runs `command` on the host streaming its output to `on_output`; the end
+/// is announced with `logs://end` (and recorded when `audit` is given).
+/// Stops when `log_stream_stop` is called, the vault locks, or nobody
+/// listens any more.
+pub async fn start_stream(
+    st: &Arc<AppState>,
+    host_id: String,
+    command: String,
+    sudo: bool,
+    on_output: Channel,
+    audit: Option<StreamAudit>,
+) -> AppResult<String> {
+    start_stream_on(st, host_id, None, command, sudo, on_output, audit).await
+}
+
+/// Like [`start_stream`], optionally on a connection the caller pinned (the
+/// command then runs on the server its preparation checked).
+pub async fn start_stream_on(
+    st: &Arc<AppState>,
+    host_id: String,
+    pinned: Option<Arc<kiitos_ssh::SshConnection>>,
+    command: String,
+    sudo: bool,
+    on_output: Channel,
+    audit: Option<StreamAudit>,
+) -> AppResult<String> {
     let id = new_id();
-    let st = state.inner().clone();
     let stream_id = id.clone();
+    let task_state = st.clone();
+    let entry_host = host_id.clone();
+    let entry_audit = audit.clone();
     // Registered before the task runs, so a fast end always finds its entry;
     // the vault is checked with the registry held, so a lock (which takes
     // the key, then drains the registry) never misses this stream.
-    let mut streams = state.log_streams.lock().await;
-    state.vault().await?;
+    let mut streams = st.log_streams.lock().await;
+    st.vault().await?;
     let task = tauri::async_runtime::spawn(async move {
+        let st = task_state;
         // Nobody listening any more (the page reloaded): stop the stream,
         // which also ends the remote command.
         let gone = tokio::sync::Notify::new();
         let result = tokio::select! {
-            r = remote::stream(&st, &host_id, &command, sudo, |data| {
-                if on_output.send(InvokeResponseBody::Raw(data.to_vec())).is_err() {
-                    gone.notify_one();
+            r = async {
+                let send = |data: &[u8]| {
+                    if on_output.send(InvokeResponseBody::Raw(data.to_vec())).is_err() {
+                        gone.notify_one();
+                    }
+                };
+                match &pinned {
+                    Some(conn) => remote::stream_on(&st, &host_id, conn, &command, sudo, send).await,
+                    None => remote::stream(&st, &host_id, &command, sudo, send).await,
                 }
-            }) => r,
+            } => r,
             () = gone.notified() => Ok(None),
         };
-        st.log_streams.lock().await.remove(&stream_id);
-        let (code, error, detail) = match result {
-            Ok(code) => (code, None, None),
+        // Ended on its own: whoever stops it from now on finds nothing (and
+        // records nothing twice).
+        if st.log_streams.lock().await.remove(&stream_id).is_none() {
+            return;
+        }
+        let (code, error, detail) = match &result {
+            Ok(code) => (*code, None, None),
             Err(e) => {
-                let p = serde_json::to_value(&e).unwrap_or_default();
+                let p = serde_json::to_value(e).unwrap_or_default();
                 (
                     None,
                     p.get("code").and_then(|c| c.as_str()).map(str::to_string),
@@ -258,6 +333,17 @@ pub async fn log_stream_start(
                 )
             }
         };
+        if let Some(a) = audit {
+            let outcome = match (&result, code) {
+                (Ok(_), Some(0)) => Ok(()),
+                (Ok(_), c) => Err(format!(
+                    "exit code {}",
+                    c.map_or("?".into(), |c| c.to_string())
+                )),
+                (Err(e), _) => Err(e.to_string()),
+            };
+            record(&st, &host_id, a.module, a.action, &a.target, &outcome).await;
+        }
         let _ = st.app.emit(
             "logs://end",
             LogStreamEnd {
@@ -268,7 +354,14 @@ pub async fn log_stream_start(
             },
         );
     });
-    streams.insert(id.clone(), task.inner().abort_handle());
+    streams.insert(
+        id.clone(),
+        RunningStream {
+            abort: task.inner().abort_handle(),
+            host_id: entry_host,
+            audit: entry_audit,
+        },
+    );
     drop(streams);
     Ok(id)
 }
@@ -282,16 +375,24 @@ pub async fn log_stream_stop_all(state: S<'_>) -> AppResult<()> {
 }
 
 pub async fn stop_all_streams(state: &AppState) {
-    for (_, h) in state.log_streams.lock().await.drain() {
-        h.abort();
+    let running: Vec<RunningStream> = state
+        .log_streams
+        .lock()
+        .await
+        .drain()
+        .map(|(_, s)| s)
+        .collect();
+    for stream in running {
+        cancel(state, stream).await;
     }
 }
 
 /// Stops a log stream (the remote command ends with it).
 #[tauri::command]
 pub async fn log_stream_stop(state: S<'_>, stream_id: String) -> AppResult<()> {
-    if let Some(h) = state.log_streams.lock().await.remove(&stream_id) {
-        h.abort();
+    let stream = state.log_streams.lock().await.remove(&stream_id);
+    if let Some(stream) = stream {
+        cancel(&state, stream).await;
     }
     Ok(())
 }

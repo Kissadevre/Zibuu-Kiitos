@@ -1,5 +1,6 @@
 pub mod automations;
 pub mod backup;
+pub mod docker;
 pub mod editor;
 pub mod hosts;
 pub mod keys;

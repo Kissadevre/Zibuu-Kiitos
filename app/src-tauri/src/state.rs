@@ -125,7 +125,7 @@ pub struct AppState {
     /// The interface holds unsaved editor text: quitting asks first.
     pub unsaved: std::sync::atomic::AtomicBool,
     /// Running log streams (abort handles).
-    pub log_streams: Mutex<HashMap<String, tokio::task::AbortHandle>>,
+    pub log_streams: Mutex<HashMap<String, crate::commands::server::RunningStream>>,
 }
 
 impl AppState {

@@ -2,6 +2,12 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## Sin versión (2026-12-22)
+
+- Panel de Docker: contenedores agrupados por proyecto de Compose, CPU y RAM,
+  iniciar, detener y reiniciar, actualizar con `pull` + `up -d`, logs y shell
+  en el contenedor ([docker](modulos/docker.md)).
+
 ## 26W52E-1.1.0-beta.2 (2026-12-22)
 
 - Editor de archivos remotos: abrir desde SFTP, guardar con detección de

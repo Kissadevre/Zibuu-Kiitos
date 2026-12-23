@@ -16,6 +16,10 @@ import type { AgentKey } from "../bindings/AgentKey";
 import type { AppInfo } from "../bindings/AppInfo";
 import type { AppSettings } from "../bindings/AppSettings";
 import type { RestoreMode } from "../bindings/RestoreMode";
+import type { DockerAction } from "../bindings/DockerAction";
+import type { DockerContainer } from "../bindings/DockerContainer";
+import type { DockerOverview } from "../bindings/DockerOverview";
+import type { DockerStats } from "../bindings/DockerStats";
 import type { AuditEntry } from "../bindings/AuditEntry";
 import type { AuditFilter } from "../bindings/AuditFilter";
 import type { EditorFile } from "../bindings/EditorFile";
@@ -106,7 +110,8 @@ export const errorCodes = [
   "ssh", "ssh_auth_failed", "ssh_host_key_rejected", "ssh_agent_unavailable", "ssh_timeout",
   "ssh_key", "ssh_io", "ssh_closed", "local_terminal", "io", "import", "too_large",
   "deploy_failed", "key", "sftp", "invalid_cron", "no_targets", "channel_failed", "update",
-  "zabbix_http", "zabbix_status", "zabbix_api", "zabbix_decode", "zabbix_version", "zabbix_token", "busy", "backup_invalid", "backup_newer", "unsaved_changes", "changed", "host_changed", "sudo_password_required", "sudo_wrong_password",
+  "zabbix_http", "zabbix_status", "zabbix_api", "zabbix_decode", "zabbix_version", "zabbix_token", "busy", "backup_invalid", "backup_newer", "unsaved_changes", "changed", "host_changed", "docker_missing", "docker_denied",
+  "docker_command", "docker_shell_needs_access", "sudo_password_required", "sudo_wrong_password",
   "sudo_denied", "sudo_command", "permission_denied", "large_file", "binary_file",
 ] as const;
 export type ErrorCode = (typeof errorCodes)[number];
@@ -242,6 +247,12 @@ export const terminal = {
   /** `program = null` uses the configured or default shell. */
   openLocal: async (program: string | null, cols: number, rows: number, onOutput: OutputHandler) =>
     handle(await call<OpenedTerminal>("terminal_open_local", { program, cols, rows, onOutput: outputChannel(onOutput) })),
+  /**
+   * Shell inside a container (bash, else sh). With sudo it needs NOPASSWD:
+   * otherwise `docker_shell_needs_access`.
+   */
+  openDocker: async (hostId: string, container: string, sudo: boolean, cols: number, rows: number, onOutput: OutputHandler) =>
+    handle(await call<OpenedTerminal>("terminal_open_docker", { hostId, container, sudo, cols, rows, onOutput: outputChannel(onOutput) })),
   /** Broadcast mode: same input to several sessions. */
   broadcast: (sessionIds: string[], data: string) => call<void>("terminal_broadcast", { sessionIds, data }),
   /** Host ids with an open SSH terminal. */
@@ -353,6 +364,27 @@ export const editor = {
   /** `nginx -t`, `sshd -t -f`, `docker compose config -q` on the host. */
   validate: (endpointId: string, path: string, kind: ValidateKind, sudo: boolean) =>
     call<ValidationResult>("editor_validate", { endpointId, path, kind, sudo }),
+};
+
+/**
+ * Docker on a host (PLAN-1.1 §3). `sudo: true` when `overview` reported
+ * `needs_sudo` (the sudo prompt flow applies). Changes are recorded in the
+ * action log. Logs: `logs.start(hostId, { kind: "docker", container, sudo }, …)`.
+ */
+export const docker = {
+  /** All containers (stopped too) with their Compose labels; `available: false` without Docker. */
+  overview: (hostId: string, sudo: boolean) => call<DockerOverview>("docker_overview", { hostId, sudo }),
+  /** One CPU/memory sample of running containers (poll ~5 s while visible). */
+  stats: (hostId: string, sudo: boolean) => call<DockerStats[]>("docker_stats", { hostId, sudo }),
+  containerAction: (hostId: string, container: string, action: DockerAction, sudo: boolean) =>
+    call<void>("docker_container_action", { hostId, container, action, sudo }),
+  /** Whole Compose project by name (`docker compose -p <name> start|stop|restart`). */
+  projectAction: (hostId: string, project: string, action: DockerAction, sudo: boolean) =>
+    call<void>("docker_project_action", { hostId, project, action, sudo }),
+  /** `pull` then `up -d` in the project folder; output streams like logs; end via `events.onLogStreamEnd`. Stop with `logs.stop`. */
+  composeUpdate: (
+    hostId: string, project: string, workingDir: string, configFiles: string[], sudo: boolean, onOutput: OutputHandler,
+  ) => call<string>("docker_compose_update", { hostId, project, workingDir, configFiles, sudo, onOutput: outputChannel(onOutput) }),
 };
 
 export const sftp = {
@@ -528,4 +560,4 @@ export const events = {
 };
 
 /** Kept for exhaustiveness checks in the interface. */
-export type { ConflictDecision };
+export type { ConflictDecision, DockerContainer };

@@ -83,7 +83,9 @@ async function connect() {
     handle = undefined;
     exits.begin();
     exitCode.value = null;
-    handle = props.pane.hostId
+    handle = props.pane.docker
+      ? await terminal.openDocker(props.pane.docker.hostId, props.pane.docker.container, props.pane.docker.sudo, term.cols, term.rows, bytes => term?.write(bytes))
+      : props.pane.hostId
       ? await terminal.openSsh(
           props.pane.hostId,
           term.cols,
@@ -106,7 +108,7 @@ async function connect() {
     state.value = "connected";
     fitNow();
     term.focus();
-    if (props.pane.hostId) await forwards.autostart(props.pane.hostId);
+    if (props.pane.hostId && !props.pane.docker) await forwards.autostart(props.pane.hostId);
   } catch (e) {
     exits.clear();
     if (!disposed) {
@@ -220,7 +222,7 @@ onBeforeUnmount(() => {
           :aria-label="`${t('terminal.include')} ${pane.title}`"
           @change="emit('toggle')" /></label
       ><Terminal :size="15" /><strong>{{ pane.title }}</strong
-      ><small>{{ t(pane.hostId ? "terminal.ssh" : "terminal.local") }}</small
+      ><small>{{ t(pane.docker ? "docker.shellType" : pane.hostId ? "terminal.ssh" : "terminal.local") }}</small
       ><Radio
         v-if="included && broadcast"
         class="accent-text"

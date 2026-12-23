@@ -17,6 +17,7 @@ import type {
   VaultStatus,
 } from "../api";
 export type Module =
+  | "docker"
   | "hosts"
   | "keys"
   | "sftp"
@@ -32,6 +33,7 @@ export interface Pane {
   id: string;
   hostId: string | null;
   sessionId?: string;
+  docker?: { hostId: string; container: string; sudo: boolean };
   title: string;
 }
 export interface WorkspaceTab {
@@ -229,6 +231,11 @@ export const useWorkspace = defineStore("workspace", () => {
     });
     activeId.value = id;
   }
+  function openDocker(hostId: string, container: string, sudo: boolean) {
+    const id = uiId(), title = i18n.global.t("docker.shellTitle", { name: container });
+    tabs.value.push({ id, kind: "terminal", title, panes: [{ id: uiId(), hostId, title, docker: { hostId, container, sudo } }], direction: "vertical", broadcast: false, included: [] });
+    activeId.value = id;
+  }
   function openEditor(endpointId: string, path: string) {
     let tab = tabs.value.find(tab => tab.kind === "editor" && tab.endpointId === endpointId && tab.path === path);
     if (!tab) {
@@ -360,6 +367,7 @@ export const useWorkspace = defineStore("workspace", () => {
     connect,
     closeTab,
     openEditor,
+    openDocker,
     pendingCloseId,
     reorder,
     saveSettings,

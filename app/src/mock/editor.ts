@@ -24,7 +24,7 @@ export function createEditorMock(hosts: Host[]) {
     return files.get(key)!;
   }
   function checkSudo(host: string) { if (host === 'sudo-denied') fail('sudo_denied'); if (!passwords.has(host)) fail('sudo_password_required'); }
-  function addAudit(endpoint: string, path: string, ok: boolean, action: string, detail = '') { audit.unshift({ id: uiId(), ts: Date.now(), host_id: endpoint === 'local' ? null : endpoint, host_name: hosts.find(h => h.id === endpoint)?.name || endpoint, module: 'editor', action, target: path, ok, detail }); }
+  function addAudit(endpoint: string, path: string, ok: boolean, action: string, detail = '', module = 'editor') { audit.unshift({ id: uiId(), ts: Date.now(), host_id: endpoint === 'local' ? null : endpoint, host_name: hosts.find(h => h.id === endpoint)?.name || endpoint, module, action, target: path, ok, detail }); }
   function reset() { passwords.clear(); for (const timer of streams.values()) clearInterval(timer); streams.clear(); }
   const commands = new Set(['editor_open', 'editor_save', 'editor_restore_backup', 'editor_validate', 'sudo_status', 'sudo_set_password', 'sudo_forget', 'audit_list', 'log_stream_start', 'log_stream_stop']);
   async function call(command: string, args: Record<string, unknown>) {
@@ -76,7 +76,7 @@ export function createEditorMock(hosts: Host[]) {
         const timer = setInterval(() => {
           if (source.sudo && !passwords.has(host)) { clearInterval(timer); streams.delete(id); void emit('logs://end', { stream_id: id, code: 1, error: 'sudo_password_required', detail: '' }); return; }
           tick++; send(`${new Date().toISOString()} ${['INFO', 'WARN', 'ERROR'][tick % 3]} Mensaje ficticio ${tick}\n`);
-          if (tick === 12) { clearInterval(timer); streams.delete(id); void emit('logs://end', { stream_id: id, code: 0, error: null, detail: 'Flujo ficticio finalizado' }); }
+          if (tick === 12 && source.kind !== 'docker') { clearInterval(timer); streams.delete(id); void emit('logs://end', { stream_id: id, code: 0, error: null, detail: 'Flujo ficticio finalizado' }); }
         }, 250); streams.set(id, timer); return id;
       }
       case 'log_stream_stop': { const id = a<string>('streamId'); clearInterval(streams.get(id)); streams.delete(id); return; }
@@ -86,5 +86,5 @@ export function createEditorMock(hosts: Host[]) {
     const separator = directory.includes('\\') ? '\\' : '/';
     return editorFixtures.map(name => { const path = directory.replace(/[\\/]$/, '') + separator + name; return { name, path, kind: 'file', target_is_dir: false, size: name === 'large.log' ? 6 * 1024 * 1024 : file(endpoint, path).size, mtime: 1797967200, mode: 0o644, hidden: false }; });
   }
-  return { handles: (command: string) => commands.has(command), call, reset, entries };
+  return { handles: (command: string) => commands.has(command), call, reset, entries, checkSudo, addAudit };
 }

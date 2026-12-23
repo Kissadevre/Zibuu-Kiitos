@@ -312,14 +312,30 @@ pub async fn stream<F>(
     host_id: &str,
     command: &str,
     sudo: bool,
-    mut on_output: F,
+    on_output: F,
 ) -> AppResult<Option<u32>>
 where
     F: FnMut(&[u8]) + Send,
 {
     let before = crate::connect::connection(state, host_id).await?;
+    stream_on(state, host_id, &before, command, sudo, on_output).await
+}
+
+/// Like [`stream`] on a connection the caller already holds (several steps
+/// on the same server); fails with `busy` if the host now points elsewhere.
+pub async fn stream_on<F>(
+    state: &Arc<AppState>,
+    host_id: &str,
+    before: &Arc<kiitos_ssh::SshConnection>,
+    command: &str,
+    sudo: bool,
+    mut on_output: F,
+) -> AppResult<Option<u32>>
+where
+    F: FnMut(&[u8]) + Send,
+{
     let (line, prefix) = prepare(state, host_id, command, sudo).await?;
-    let conn = stable_connection(state, host_id, &before).await?;
+    let conn = stable_connection(state, host_id, before).await?;
     let mut head = Vec::new();
     let code = conn
         .exec_streaming(&line, prefix.map(|p| p.to_vec()), |data, is_err| {

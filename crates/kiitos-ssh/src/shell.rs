@@ -33,6 +33,39 @@ pub async fn open_shell(
     startup_command: Option<&str>,
     events: mpsc::UnboundedSender<ShellEvent>,
 ) -> Result<mpsc::UnboundedSender<ShellInput>> {
+    open_terminal(conn, cols, rows, env, startup_command, None, events).await
+}
+
+/// Runs `command` in a terminal (PTY) instead of the login shell, pumping
+/// data like [`open_shell`].
+pub async fn open_command(
+    conn: &SshConnection,
+    cols: u32,
+    rows: u32,
+    command: &str,
+    events: mpsc::UnboundedSender<ShellEvent>,
+) -> Result<mpsc::UnboundedSender<ShellInput>> {
+    open_terminal(
+        conn,
+        cols,
+        rows,
+        &BTreeMap::new(),
+        None,
+        Some(command),
+        events,
+    )
+    .await
+}
+
+async fn open_terminal(
+    conn: &SshConnection,
+    cols: u32,
+    rows: u32,
+    env: &BTreeMap<String, String>,
+    startup_command: Option<&str>,
+    exec: Option<&str>,
+    events: mpsc::UnboundedSender<ShellEvent>,
+) -> Result<mpsc::UnboundedSender<ShellInput>> {
     let ch = conn.session_channel().await?;
     if conn.agent_forwarding {
         let _ = ch.agent_forward(false).await;
@@ -42,9 +75,15 @@ pub async fn open_shell(
     }
     ch.request_pty(true, "xterm-256color", cols, rows, 0, 0, &[])
         .await?;
-    ch.request_shell(true).await?;
-    if let Some(cmd) = startup_command.filter(|c| !c.trim().is_empty()) {
-        ch.data(format!("{cmd}\n").as_bytes()).await?;
+    match exec {
+        // A program in the terminal instead of the login shell (docker exec).
+        Some(cmd) => ch.exec(true, cmd).await?,
+        None => {
+            ch.request_shell(true).await?;
+            if let Some(cmd) = startup_command.filter(|c| !c.trim().is_empty()) {
+                ch.data(format!("{cmd}\n").as_bytes()).await?;
+            }
+        }
     }
     let (tx, mut rx) = mpsc::unbounded_channel::<ShellInput>();
     let (mut read, write) = ch.split();

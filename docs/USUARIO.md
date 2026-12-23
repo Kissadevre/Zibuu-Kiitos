@@ -84,6 +84,14 @@ des (puedes recordarla en la bóveda). Tras guardar puede validar nginx, sshd o
 Compose. Todo lo que cambia un servidor queda en Ajustes → Registro de
 acciones. Detalles en [editor](modulos/editor.md).
 
+## Docker
+
+El módulo Docker muestra los contenedores de un host agrupados por proyecto de
+Compose, con su CPU y RAM. Desde ahí puedes iniciar, detener o reiniciar un
+contenedor o un proyecto completo, actualizar un proyecto (`pull` + `up -d`),
+ver sus logs en vivo y abrir una shell dentro. Kiitos nunca borra
+contenedores, volúmenes ni imágenes. Detalles en [docker](modulos/docker.md).
+
 ## Monitoreo
 
 Checks de ping, TCP, HTTP(S), DNS, certificados TLS, comandos SSH, UDP, SNMP

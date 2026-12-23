@@ -58,3 +58,9 @@
   --zabbix-5: #e45959;
   --zabbix-ink: #08143b;
 }
+:root {
+  --docker-up-bg: #a8e6cf;
+  --docker-up-ink: #205443;
+  --docker-paused-bg: #d8d3f2;
+  --docker-paused-ink: #423d63;
+}

@@ -1,6 +1,8 @@
+import { dockerEs, dockerErrorsEs } from "./docker-es";
 import { editorEs, serverErrorsEs } from "./editor-es";
 import { operationsEs } from "./operations-es";
 export const es = {
+  docker: dockerEs,
   ...operationsEs,
   ...editorEs,
   app: {
@@ -54,6 +56,7 @@ export const es = {
     unavailable: "No disponible",
   },
   modules: {
+    docker: "Docker",
     hosts: "Hosts",
     keys: "Llaves",
     sftp: "SFTP",
@@ -454,6 +457,7 @@ export const es = {
   },
   errors: {
     ...serverErrorsEs,
+    ...dockerErrorsEs,
     backup_invalid: "El respaldo no es válido o está dañado. Elige otra copia del archivo.",
     backup_newer: "El respaldo se creó con una versión más reciente. Actualiza Kiitos antes de restaurarlo.",
     busy: "Ya hay una comprobación en curso. Espera un momento e intenta de nuevo.",

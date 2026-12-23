@@ -2,7 +2,7 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
-## Sin versión (2026-12-23)
+## 26W52I-1.1.0-beta.6 (2026-12-23)
 
 - Escritorios remotos por VNC, con túnel SSH o conexión directa y
   contraseña en la bóveda: control con teclado y ratón, teclas especiales,

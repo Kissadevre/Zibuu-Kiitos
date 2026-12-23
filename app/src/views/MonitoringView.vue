@@ -2,6 +2,7 @@
 import { ref, computed, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Activity, Plus, CircleCheck, CircleX, TriangleAlert, Info, Bell, Wrench } from 'lucide-vue-next';
+import { useSystem } from '../stores/system';
 import { monitors } from '../api';
 import type { Monitor, MonitorDetail } from '../bindings';
 import { useOperations } from '../stores/operations';
@@ -14,6 +15,8 @@ import MonitorForm from '../components/MonitorForm.vue';
 import ChannelsManager from '../components/ChannelsManager.vue';
 import Modal from '../components/Modal.vue';
 import UiButton from '../components/UiButton.vue';
+const systemState = useSystem();
+function viewLogs(hostId: string) { systemState.openLogs(hostId); s.go('system'); }
 const o = useOperations(), s = useWorkspace(), { t } = useI18n(), selected = ref(''), days = ref(1), detail = ref<MonitorDetail>(), editing = ref(false), editMonitor = ref<Monitor>(), channelManager = ref(false), maintenance = ref(false), minutes = ref(60), deleting = ref(false), busy = ref(false);
 let ticket = 0;
 const rows = computed(() => o.monitors.filter(m => !o.monitorGroup || m.monitor.group_name === o.monitorGroup)), current = computed(() => o.monitors.find(m => m.monitor.id === selected.value));
@@ -210,6 +213,7 @@ onMounted(reload);
           </p>
         </section>
         <div class="actions">
+          <UiButton v-if="current.monitor.host_id" :label="t('system.viewLogs')" @click="viewLogs(current.monitor.host_id)" />
           <UiButton :label="t('monitoring.checkNow')" :loading="busy" @click="checkNow" />
           <UiButton :label="t(current.monitor.enabled?'monitoring.pause':'monitoring.resume')" @click="toggle" />
           <UiButton :label="t('monitoring.maintenance')" @click="maintenance=true">

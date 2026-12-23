@@ -17,6 +17,7 @@ import type {
   VaultStatus,
 } from "../api";
 export type Module =
+  | "system"
   | "docker"
   | "hosts"
   | "keys"

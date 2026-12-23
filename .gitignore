@@ -58,3 +58,6 @@ __pycache__/
 Thumbs.db
 *.swp
 *~
+
+# Playwright MCP page snapshots
+.playwright-mcp/

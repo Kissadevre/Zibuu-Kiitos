@@ -8,6 +8,7 @@ pub mod monitors;
 pub mod portable;
 pub mod server;
 pub mod sftp;
+pub mod system;
 pub mod terminal;
 pub mod tunnels;
 pub mod updates;

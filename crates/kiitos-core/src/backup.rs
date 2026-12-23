@@ -56,6 +56,7 @@ pub const BACKUP_TABLES: &[&str] = &[
     "snippet",
     "automation",
     "automation_step",
+    "log_favorite",
 ];
 
 /// Tables left out: vault metadata (rewrapped on restore) and history.
@@ -586,6 +587,7 @@ const OWNERS: &[(&str, &str, &str)] = &[
     ("sftp_bookmark", "host_id", "host"),
     ("zabbix_link", "host_id", "host"),
     ("host_tag", "host_id", "host"),
+    ("log_favorite", "host_id", "host"),
 ];
 
 /// `id, kind, nonce, ciphertext, created_at, updated_at` of a secret row.

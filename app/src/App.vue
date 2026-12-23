@@ -5,6 +5,7 @@ import { useRouter, useRoute } from "vue-router";
 import {
   Server,
   Container,
+  SlidersHorizontal,
   FileCode,
   KeyRound,
   Folder,
@@ -34,6 +35,9 @@ import { useSudo } from "./stores/sudo";
 const sudo = useSudo();
 import { useDocker } from "./stores/docker";
 const dockerState = useDocker();
+import { useSystem } from "./stores/system";
+const systemState = useSystem();
+const SystemView = defineAsyncComponent(() => import("./views/SystemView.vue"));
 const RemoteEditorView = defineAsyncComponent(() => import("./views/EditorView.vue"));
 const LogViewerStory = defineAsyncComponent(() => import("./views/LogViewerStory.vue"));
 const logStory = import.meta.env.VITE_KIITOS_MOCK === "1" && new URL(window.location.href).searchParams.has("logStory");
@@ -76,6 +80,7 @@ const rail = [
   { key: "keys", icon: KeyRound },
   { key: "sftp", icon: Folder },
   { key: "docker", icon: Container },
+  { key: "system", icon: SlidersHorizontal },
   { key: "monitoring", icon: Activity },
   { key: "zabbix", icon: null },
   { key: "automations", icon: Workflow },
@@ -202,6 +207,7 @@ watch(
     if (!value) {
       sudo.reset();
       dockerState.resetAccess();
+      systemState.reset();
       editor.value = undefined;
       confirm.value = undefined;
       palette.value = false;
@@ -225,6 +231,7 @@ watch(
         "keys",
         "sftp",
         "docker",
+        "system",
         "monitoring",
         "zabbix",
         "automations",
@@ -250,7 +257,7 @@ onMounted(async () => {
   if (
     open.value &&
     typeof initial === "string" &&
-    ["keys", "settings", "tunnels", "portable", "identities", "known", "sftp", "docker", "monitoring", "zabbix", "automations"].includes(
+    ["keys", "settings", "tunnels", "portable", "identities", "known", "sftp", "docker", "system", "monitoring", "zabbix", "automations"].includes(
       initial,
     )
   )
@@ -419,7 +426,7 @@ onBeforeUnmount(() => {
           <p>{{ t("app.protected") }}</p>
         </div>
 </template
-      ><template v-else-if="s.module === 'docker'"><div class="sidebar-section-title">{{ t('docker.host') }}</div><button v-for="host in s.hosts" :key="host.id" class="sidebar-item" :class="{ selected: dockerState.hostId === host.id }" :disabled="dockerState.updating && dockerState.hostId !== host.id" :title="dockerState.updating && dockerState.hostId !== host.id ? t('docker.hostSwitchBlocked') : undefined" @click="dockerState.selectHost(host.id); go('docker')"><Server :size="16" />{{ host.name }}</button><div class="sidebar-note"><Container :size="25" /><p>{{ t('docker.subtitle') }}</p></div></template><template v-else-if="s.module === 'settings'"
+      ><template v-else-if="s.module === 'system'"><div class="sidebar-section-title">{{ t('system.host') }}</div><button v-for="host in s.hosts" :key="host.id" class="sidebar-item" :class="{ selected: systemState.hostId === host.id }" @click="systemState.hostId = host.id; go('system')"><Server :size="16" />{{ host.name }}</button><div class="sidebar-note"><SlidersHorizontal :size="25" /><p>{{ t('system.subtitle') }}</p></div></template><template v-else-if="s.module === 'docker'"><div class="sidebar-section-title">{{ t('docker.host') }}</div><button v-for="host in s.hosts" :key="host.id" class="sidebar-item" :class="{ selected: dockerState.hostId === host.id }" :disabled="dockerState.updating && dockerState.hostId !== host.id" :title="dockerState.updating && dockerState.hostId !== host.id ? t('docker.hostSwitchBlocked') : undefined" @click="dockerState.selectHost(host.id); go('docker')"><Server :size="16" />{{ host.name }}</button><div class="sidebar-note"><Container :size="25" /><p>{{ t('docker.subtitle') }}</p></div></template><template v-else-if="s.module === 'settings'"
         >
 <button
           v-for="item in [
@@ -583,7 +590,7 @@ onBeforeUnmount(() => {
             v-else-if="s.activeTab?.kind === 'known'"
             kind="known"
             @remove="remove('known', $event)"
-          /><DockerView v-else-if="s.activeTab?.kind === 'docker' && open" /><SftpView v-else-if="s.activeTab?.kind === 'sftp' && open" /><MonitoringView v-else-if="s.activeTab?.kind === 'monitoring' && open" /><ZabbixView v-else-if="s.activeTab?.kind === 'zabbix' && open" /><AutomationsView v-else-if="s.activeTab?.kind === 'automations' && open" /><HostDetail
+          /><SystemView v-else-if="s.activeTab?.kind === 'system' && open" /><DockerView v-else-if="s.activeTab?.kind === 'docker' && open" /><SftpView v-else-if="s.activeTab?.kind === 'sftp' && open" /><MonitoringView v-else-if="s.activeTab?.kind === 'monitoring' && open" /><ZabbixView v-else-if="s.activeTab?.kind === 'zabbix' && open" /><AutomationsView v-else-if="s.activeTab?.kind === 'automations' && open" /><HostDetail
             v-else-if="s.activeTab?.kind === 'detail' && activeHost"
             :host="activeHost"
             @edit="edit('host', $event)"

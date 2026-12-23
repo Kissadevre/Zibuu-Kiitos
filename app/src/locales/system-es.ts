@@ -1,0 +1,19 @@
+export const systemEs = {
+  title: 'Sistema', subtitle: 'Administra servicios y consulta logs del servidor por SSH.', host: 'Host de Sistema', chooseHost: 'Selecciona un host', services: 'Servicios', serviceTable: 'Lista de servicios, desplaza para ver todas las columnas', logs: 'Logs', refresh: 'Actualizar servicios',
+  total: '{count} servicios', running: '{count} en ejecución', failed: '{count} con fallos', search: 'Filtrar por nombre o descripción', state: 'Estado del servicio', startup: 'Inicio automático', all: 'Todos',
+  states: { active: 'Activo', running: 'En ejecución', failed: 'Con fallos', inactive: 'Inactivo', activating: 'Iniciando', deactivating: 'Deteniendo', reloading: 'Recargando', unknown: 'Desconocido' },
+  subStates: { running: 'En ejecución', dead: 'Detenido', failed: 'Con fallos', exited: 'Finalizado', listening: 'Escuchando', waiting: 'En espera', 'start-pre': 'Preparando inicio', 'start-post': 'Completando inicio', 'stop-sigterm': 'Deteniendo', autoRestart: 'Reinicio automático' },
+  fileStates: { enabled: 'Habilitado', 'enabled-runtime': 'Habilitado temporalmente', disabled: 'Deshabilitado', static: 'Estático', masked: 'Enmascarado', 'masked-runtime': 'Enmascarado temporalmente', indirect: 'Indirecto', alias: 'Alias', generated: 'Generado', transient: 'Temporal', unknown: 'Desconocido' },
+  name: 'Unidad', description: 'Descripción', status: 'Estado', subState: 'Subestado: {state}', unitFileState: 'Estado de instalación', loadState: 'Estado de carga: {state}', empty: 'No hay servicios que coincidan con los filtros.', selectUnit: 'Selecciona un servicio para consultar su estado y sus acciones.', noSystemd: 'Este host no usa systemd', noSystemdHelp: 'Los servicios y el journal no están disponibles. Puedes consultar archivos o logs de Docker en la pestaña Logs.',
+  critical: 'Servicio crítico', criticalWarning: 'Esta acción puede cortar el acceso al servidor. Revisa el host y escribe el nombre exacto de la unidad para continuar.', typeName: 'Escribe {name}',
+  start: 'Iniciar', stop: 'Detener', restart: 'Reiniciar', reload: 'Recargar', enable: 'Habilitar', disable: 'Deshabilitar', actionTitle: '{action} · {name}', confirmAction: 'Vas a {action} la unidad {name} en {host}.', actionDone: 'Acción completada en {name}.', viewLogs: 'Ver logs', statusTitle: 'Estado de {name}',
+  source: 'Fuente de logs', journal: 'Journal del sistema', file: 'Archivo', docker: 'Contenedor Docker', unit: 'Unidad de journal (opcional)', wholeSystem: 'Todo el sistema', priority: 'Prioridad máxima', allPriorities: 'Todas las prioridades', priorityHelp: 'Incluye esta prioridad y las más urgentes.',
+  priorities: ['0 · Emergencia', '1 · Alerta', '2 · Crítico', '3 · Error', '4 · Advertencia', '5 · Aviso', '6 · Información', '7 · Depuración'],
+  path: 'Ruta absoluta del archivo', container: 'Nombre o ID del contenedor', sudo: 'Usar sudo', openSource: 'Abrir fuente', panels: 'Fuentes abiertas', noPanels: 'Abre una o varias fuentes para ver sus logs en vivo.', closePanel: 'Cerrar fuente {name}', panelName: '{host} · {name}', sourceSudo: 'Con sudo',
+  favorites: 'Archivos favoritos de este host', noFavorites: 'Todavía no guardas archivos favoritos en este host.', addFavorite: 'Guardar archivo favorito', editFavorite: 'Editar favorito', deleteFavorite: 'Borrar favorito', favoriteName: 'Nombre del favorito', favoriteLabel: '{name} · {path}', favoriteDeleteWarning: 'Se quitará {name} de tus favoritos. El archivo del servidor se conserva.', favoriteConflict: 'Ya hay otro favorito con esa ruta. Edita el favorito existente.', edit: 'Editar {name}', remove: 'Borrar {name}', open: 'Abrir {name}',
+};
+export const systemErrorsEs = {
+  systemd_missing: 'Este host no usa systemd. Consulta archivos o logs de Docker.',
+  system_command: 'El comando de systemd falló. Revisa el detalle y los permisos del servicio.',
+  confirm_required: 'Escribe el nombre exacto de la unidad crítica para confirmar la acción.',
+};

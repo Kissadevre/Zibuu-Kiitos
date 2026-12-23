@@ -11,6 +11,7 @@ pub mod error;
 pub mod hosts;
 pub mod keys;
 pub mod known_hosts;
+pub mod log_favorites;
 pub mod monitors;
 pub mod secrets;
 pub mod settings;

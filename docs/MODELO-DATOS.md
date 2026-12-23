@@ -121,3 +121,9 @@ Migración `0002_server_actions.sql` ([ADR 0010](adr/0010-acciones-en-servidores
 
 `audit_log` guarda 90 días o 10 000 entradas como máximo, y no entra en el
 respaldo ni en la exportación.
+
+Migración `0003_log_favorites.sql`:
+
+| Tabla | Campos |
+|---|---|
+| `log_favorite` | `id`, `host_id`, `label`, `path` (absoluta), `sudo`, `created_at`; única por `(host_id, path)` |

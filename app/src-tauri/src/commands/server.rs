@@ -168,6 +168,21 @@ pub struct LogStreamEnd {
 }
 
 /// Names of units and containers: no shell syntax.
+/// systemd unit names: like [`safe_name`] plus `\` (systemd escapes
+/// instance names as `\xNN`); always used quoted.
+pub(crate) fn safe_unit(s: &str) -> AppResult<&str> {
+    let ok = !s.is_empty()
+        && s.len() <= 256
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || "@._:-\\".contains(c))
+        && !s.starts_with('-');
+    if ok {
+        Ok(s)
+    } else {
+        Err(AppError::coded("invalid", "invalid unit name"))
+    }
+}
+
 pub(crate) fn safe_name(s: &str) -> AppResult<&str> {
     let ok = !s.is_empty()
         && s.len() <= 256
@@ -191,7 +206,7 @@ pub fn log_command(source: &LogSource, lines: u32) -> AppResult<(String, bool)> 
         } => {
             let mut cmd = format!("journalctl -f -n {lines} -o short-iso --no-pager");
             if let Some(u) = unit {
-                cmd.push_str(&format!(" -u {}", sh_quote(safe_name(u)?)));
+                cmd.push_str(&format!(" -u {}", sh_quote(safe_unit(u)?)));
             }
             if let Some(p) = priority {
                 cmd.push_str(&format!(" -p {}", (*p).min(7)));

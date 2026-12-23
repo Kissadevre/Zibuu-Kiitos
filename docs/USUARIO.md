@@ -92,6 +92,15 @@ contenedor o un proyecto completo, actualizar un proyecto (`pull` + `up -d`),
 ver sus logs en vivo y abrir una shell dentro. Kiitos nunca borra
 contenedores, volúmenes ni imágenes. Detalles en [docker](modulos/docker.md).
 
+## Sistema
+
+El módulo Sistema lista los servicios de systemd de un host (también los
+deshabilitados), con su estado y acciones para iniciarlos, detenerlos,
+reiniciarlos, recargarlos, habilitarlos o deshabilitarlos. Los servicios de
+los que depende el acceso al servidor (SSH, VPN, red, Docker) piden escribir
+su nombre para confirmar. La pestaña Logs sigue en vivo el journal, archivos
+(con favoritos por host) o contenedores. Detalles en [sistema](modulos/sistema.md).
+
 ## Monitoreo
 
 Checks de ping, TCP, HTTP(S), DNS, certificados TLS, comandos SSH, UDP, SNMP

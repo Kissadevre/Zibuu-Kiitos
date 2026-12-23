@@ -16,6 +16,10 @@ import type { AgentKey } from "../bindings/AgentKey";
 import type { AppInfo } from "../bindings/AppInfo";
 import type { AppSettings } from "../bindings/AppSettings";
 import type { RestoreMode } from "../bindings/RestoreMode";
+import type { SystemUnit } from "../bindings/SystemUnit";
+import type { UnitAction } from "../bindings/UnitAction";
+import type { LogFavorite } from "../bindings/LogFavorite";
+import type { LogFavoriteInput } from "../bindings/LogFavoriteInput";
 import type { DockerAction } from "../bindings/DockerAction";
 import type { DockerContainer } from "../bindings/DockerContainer";
 import type { DockerOverview } from "../bindings/DockerOverview";
@@ -111,7 +115,7 @@ export const errorCodes = [
   "ssh_key", "ssh_io", "ssh_closed", "local_terminal", "io", "import", "too_large",
   "deploy_failed", "key", "sftp", "invalid_cron", "no_targets", "channel_failed", "update",
   "zabbix_http", "zabbix_status", "zabbix_api", "zabbix_decode", "zabbix_version", "zabbix_token", "busy", "backup_invalid", "backup_newer", "unsaved_changes", "changed", "host_changed", "docker_missing", "docker_denied",
-  "docker_command", "docker_shell_needs_access", "sudo_password_required", "sudo_wrong_password",
+  "docker_command", "docker_shell_needs_access", "systemd_missing", "system_command", "confirm_required", "sudo_password_required", "sudo_wrong_password",
   "sudo_denied", "sudo_command", "permission_denied", "large_file", "binary_file",
 ] as const;
 export type ErrorCode = (typeof errorCodes)[number];
@@ -385,6 +389,28 @@ export const docker = {
   composeUpdate: (
     hostId: string, project: string, workingDir: string, configFiles: string[], sudo: boolean, onOutput: OutputHandler,
   ) => call<string>("docker_compose_update", { hostId, project, workingDir, configFiles, sudo, onOutput: outputChannel(onOutput) }),
+};
+
+/**
+ * Sistema module (PLAN-1.1 §4): systemd services and saved log files. Unit
+ * actions run through sudo (prompt flow applies) and go to the action log.
+ * Live logs: `logs.start(hostId, { kind: "journal", unit, priority, sudo } | { kind: "file", path, sudo }, …)`.
+ */
+export const system = {
+  /** Every service (loaded with state + installed-but-not-loaded); `systemd_missing` without systemctl. */
+  units: (hostId: string) => call<SystemUnit[]>("system_units", { hostId }),
+  /** `systemctl status` text of a unit. */
+  unitStatus: (hostId: string, unit: string) => call<string>("system_unit_status", { hostId, unit }),
+  /**
+   * start/stop/restart/reload/enable/disable. For a `critical` unit, stop, restart and disable
+   * need `confirm` = the unit name typed by the user (else `confirm_required`).
+   */
+  unitAction: (hostId: string, unit: string, action: UnitAction, confirm: string | null) =>
+    call<void>("system_unit_action", { hostId, unit, action, confirm }),
+  /** Log files saved for a host (absolute paths). */
+  logFavorites: (hostId: string) => call<LogFavorite[]>("log_favorites", { hostId }),
+  saveLogFavorite: (hostId: string, input: LogFavoriteInput) => call<LogFavorite>("log_favorite_save", { hostId, input }),
+  deleteLogFavorite: (id: string) => call<void>("log_favorite_delete", { id }),
 };
 
 export const sftp = {

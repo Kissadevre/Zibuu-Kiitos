@@ -76,6 +76,7 @@ const EntityEditor=defineAsyncComponent(()=>import("./components/EntityEditor.vu
 import PromptDialog from "./components/PromptDialog.vue";
 const CommandPalette=defineAsyncComponent(()=>import("./components/CommandPalette.vue"));
 import UiButton from "./components/UiButton.vue";
+import BrandLogo from "./components/BrandLogo.vue";
 import Modal from "./components/Modal.vue";
 const o = useOperations();
 const b = useBackup();
@@ -313,7 +314,7 @@ onBeforeUnmount(() => {
 </script>
 <template>
   <div v-if="!s.ready" class="loading-screen" role="status">
-    <span class="brand-mark">K</span>
+    <BrandLogo variant="symbol" decorative />
     <p>{{ t("app.loading") }}</p>
   </div>
   <div
@@ -325,7 +326,7 @@ onBeforeUnmount(() => {
     :style="{ '--sidebar-width': collapsed ? '0px' : `${sidebarWidth}px` }"
   >
     <nav class="module-rail" :aria-label="t('app.brand')">
-      <div class="rail-brand" aria-hidden="true">K</div>
+      <div class="rail-brand" aria-hidden="true"><BrandLogo variant="small-symbol" decorative /></div>
       <button
         v-for="item in railModules"
         :key="item"

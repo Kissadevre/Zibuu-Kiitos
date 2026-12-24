@@ -17,6 +17,7 @@ import { useWorkspace } from "../stores/workspace";
 import { useBackup } from "../stores/backup";
 import { portable } from "../api";
 import UiButton from "../components/UiButton.vue";
+import BrandLogo from "../components/BrandLogo.vue";
 const emit = defineEmits<{ import: [] }>(),
   s = useWorkspace(),
   { t } = useI18n();
@@ -89,7 +90,7 @@ onBeforeUnmount(() => {
   <main class="vault-screen" data-testid="vault-screen">
     <section class="vault-card">
       <div class="brand">
-        <span class="brand-mark">K</span><span>Kiitos</span>
+        <BrandLogo />
       </div>
       <template v-if="!s.vault.unlocked"
         >

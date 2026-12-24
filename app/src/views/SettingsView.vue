@@ -21,6 +21,7 @@ import { useOperations } from "../stores/operations";
 import { app, vault, type AppSettings } from "../api";
 import { applyAppearance } from "../theme/tokens";
 import UiButton from "../components/UiButton.vue";
+import BrandLogo from "../components/BrandLogo.vue";
 import Modal from "../components/Modal.vue";
 import FieldGrid, { type Field } from "../components/FieldGrid.vue";
 const o = useOperations();
@@ -261,7 +262,7 @@ onBeforeUnmount(() => {
           <section class="card settings-card"><h2>{{ t('settings.updates') }}</h2><FieldGrid :fields="general.slice(3)" :model="draft as unknown as Record<string, unknown>" /><UiButton class="mt" :label="t('settings.updater')" :loading="updateBusy" @click="checkUpdates" /></section>
         </template>
         <template v-if="section === 'about'">
-          <section class="card settings-card"><div class="about-brand"><span class="brand-mark">K</span><h2>Kiitos</h2></div><p>{{ t('settings.zibuu') }}</p><UiButton :label="t('settings.diagnostics')" @click="diagnostics"><Copy :size="16" />{{ t('settings.diagnostics') }}</UiButton></section>
+          <section class="card settings-card"><div class="about-brand"><BrandLogo decorative /><h2 class="sr-only">Kiitos</h2></div><p>{{ t('settings.zibuu') }}</p><UiButton :label="t('settings.diagnostics')" @click="diagnostics"><Copy :size="16" />{{ t('settings.diagnostics') }}</UiButton></section>
           <section class="card settings-card">
 <h2>{{ t('settings.installation') }}</h2><dl class="about-info">
             <dt>{{ t('app.version') }}</dt><dd class="mono">{{ s.info?.version }}</dd>

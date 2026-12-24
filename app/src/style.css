@@ -503,12 +503,11 @@ svg.warning-text, .warning-text > svg, .state-degraded > svg, .state-pending > s
 }
 .module-rail::-webkit-scrollbar { width: 0; }
 .rail-brand {
-  font-size: var(--text-24);
-  font-weight: 700;
-  color: var(--link);
-  text-align: center;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
   padding: var(--space-4) 0;
-  letter-spacing: -1px;
 }
 .module-rail > button {
   background: transparent;
@@ -1105,29 +1104,14 @@ tr.selected td:first-child {
   max-width: 100%;
   box-shadow: var(--shadow);
 }
+.vault-screen {
+  align-items: safe center;
+}
 .brand {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-12);
-  font-weight: 700;
-  font-size: var(--text-32);
-  letter-spacing: -1px;
   margin-bottom: var(--space-28);
-}
-.brand-mark {
-  background: var(--primary);
-  color: var(--primary-ink);
-  border-radius: 14px;
-  font-size: var(--text-32);
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 50px;
-  height: 50px;
-  letter-spacing: -3px;
-  padding-right: var(--space-4);
 }
 .vault-card h1 {
   display: block;
@@ -1501,12 +1485,7 @@ tr.selected td:first-child {
 .about-brand {
   display: flex;
   align-items: center;
-  gap: var(--space-16);
   margin-bottom: var(--space-20);
-}
-.about-brand h2 {
-  font-size: var(--text-24);
-  margin: 0;
 }
 .about-info {
   display: grid;
@@ -1818,9 +1797,6 @@ tr.selected td:first-child {
   }
   .module-rail > button > span:last-child {
     font-size: var(--text-11);
-  }
-  .rail-brand {
-    font-size: var(--text-18);
   }
   .page-scroll {
     padding: var(--space-20);

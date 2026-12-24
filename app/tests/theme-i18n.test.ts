@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest'
 import {readFileSync,readdirSync} from 'node:fs'
-import {resolve} from 'node:path'
+import {dirname,resolve} from 'node:path'
 import {colors,radii,fonts,terminalThemes} from '../src/theme/tokens'
 import {es} from '../src/locales/es'
 import {errorCodes} from '../src/api'
@@ -11,7 +11,7 @@ describe('design and translation invariants',()=>{
  it('keeps primary button and body text above AA contrast in both modes',()=>{expect(contrast(colors.ink,colors.primary[400])).toBeGreaterThan(4.5);expect(contrast(colors.ink,colors.primaryDark)).toBeGreaterThan(4.5);expect(contrast(colors.surface[500],colors.surface[0])).toBeGreaterThan(4.5);expect(contrast(colors.surface[400],colors.surface[950])).toBeGreaterThan(4.5)})
  it('centralizes literal colors, fonts, radii and terminal themes',()=>{
  const walk=(dir:string):string[]=>readdirSync(dir,{withFileTypes:true}).flatMap(p=>p.isDirectory()?walk(resolve(dir,p.name)):[resolve(dir,p.name)])
- const root=resolve('src');const violations=walk(root).filter(p=>!p.includes('/theme/')&&/\.(ts|vue|css|svg)$/.test(p)&&/#[\da-fA-F]{3}(?:[\da-fA-F]{3})?(?:[\da-fA-F]{2})?\b/.test(readFileSync(p,'utf8')))
+ const root=resolve('src'),brand=resolve('src/assets/brand');const violations=walk(root).filter(p=>!p.includes('/theme/')&&!(dirname(p)===brand&&p.endsWith('.svg'))&&/\.(ts|vue|css|svg)$/.test(p)&&/#[\da-fA-F]{3}(?:[\da-fA-F]{3})?(?:[\da-fA-F]{2})?\b/.test(readFileSync(p,'utf8')))
  expect(violations).toEqual([]);expect(radii.control).toBe('8px');expect(radii.card).toBe('12px');expect(fonts.ui).toContain('Nunito Sans');expect(Object.keys(terminalThemes).length).toBeGreaterThanOrEqual(3);expect(terminalThemes['zibuu-night']?.red).toBe(colors.danger)
  })
 })

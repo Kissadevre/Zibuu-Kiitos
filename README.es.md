@@ -1,5 +1,10 @@
 # Kiitos
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/marca/kiitos-banner-es-oscuro.png">
+  <img src="docs/marca/kiitos-banner-es-claro.png" alt="Kiitos: todos tus servidores, en un solo lugar" width="800">
+</picture>
+
 [English](README.md)
 
 Kiitos es una aplicación de escritorio multiplataforma para administrar

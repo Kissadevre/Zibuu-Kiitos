@@ -20,7 +20,8 @@
   vulnerabilidades (hola@zibuu.net). Issues, `CONTRIBUTING.md` y código de conducta se evalúan
   al publicar la 1.0.
 - Logo provisional (la "K" celeste de los mockups) hasta decidir el
-  definitivo antes de la 1.0.
+  definitivo. Sustituido en la 1.2.0 por la
+  [identidad de marca](../marca/README.md).
 - Toolchain fijado: Rust 1.99 como MSRV (`rust-toolchain.toml` y
   `rust-version`), Node 24 LTS (`.nvmrc`) y pnpm mediante corepack
   (`packageManager` en `package.json`).

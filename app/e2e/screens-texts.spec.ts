@@ -242,10 +242,11 @@ test('singular and plural text uses the actual Spanish translations', async ({ p
 test('inactive tabs leave the bottom border continuous beneath the strip', async ({ page }) => {
     await page.goto('/?scenario=workspace#/monitoring'); await settle(page);
     const bar = await page.locator('.workspace-tab-bar').boundingBox(), strip = await page.locator('.workspace-tabs').boundingBox();
-    expect(strip!.y + strip!.height).toBe(bar!.y + bar!.height - 1);
+    // Chrome may report fractions such as 47.996; a real 1px gap still fails.
+    expect(Math.abs(strip!.y + strip!.height - (bar!.y + bar!.height - 1))).toBeLessThan(0.05);
     for (const tab of await page.locator('.workspace-tab:not(.selected)').all()) {
         const box = await tab.boundingBox();
-        expect(box!.y + box!.height).toBeLessThanOrEqual(bar!.y + bar!.height - 1);
+        expect(box!.y + box!.height).toBeLessThan(bar!.y + bar!.height - 1 + 0.05);
     }
 });
 for (const viewport of [{ width: 768, height: 1024 }, { width: 390, height: 844 }]) {

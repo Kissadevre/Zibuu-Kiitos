@@ -31,6 +31,14 @@ componentes. Los mockups están en [mockups/](mockups/README.md).
 De `primary` y de la tinta azul marino se derivan escalas 50–950 (primario y
 superficies) para el preset de PrimeVue.
 
+### Logotipo dentro de la app
+
+El componente `BrandLogo` muestra el símbolo (columna de módulos y pantalla de
+carga) y el logotipo horizontal (bóveda y «Acerca de»), en su versión clara u
+oscura según el tema de la app. El gradiente del logo es solo para la marca:
+ningún botón, icono ni estado lo usa. Reglas y archivos en
+[Identidad de marca](marca/README.md).
+
 ### Reglas de contraste (WCAG AA)
 
 - El texto sobre `primary` va en `ink` oscuro `#08143b` (9.9:1), nunca en
@@ -213,7 +221,8 @@ corrige lo que el generador hizo de forma inconsistente:
    propios de `style.css` ganan sin subir la especificidad. Sin la capa,
    PrimeVue se inyecta después y se impone. `app/e2e/ui-foundation.spec.ts`
    comprueba las medidas reales en el navegador.
-2. **Lint**: no se permiten colores hex fuera de `app/src/theme/`.
+2. **Lint**: no se permiten colores hex fuera de `app/src/theme/`; solo los
+   SVG de marca de `app/src/assets/brand/` llevan los suyos.
 3. **Componentes propios** sobre PrimeVue para piezas repetidas: `StatusDot`,
    `UptimeBar`, `HostRow`, `SeverityBadge`, `KeyFingerprint`, `ModuleRail`,
    `StatusBar`.

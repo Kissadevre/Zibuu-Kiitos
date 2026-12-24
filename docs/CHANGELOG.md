@@ -2,6 +2,13 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## 26W52O-1.2.0-beta.5 (2026-12-23)
+
+- Identidad definitiva de Kiitos: icono de la app y de los instaladores, icono de
+  la bandeja (en macOS se adapta a la barra de menús), y símbolo y logotipo
+  dentro de la app en lugar de la «K» provisional. Los README llevan la nueva
+  cabecera. Ver [Identidad de marca](marca/README.md).
+
 ## 26W52N-1.2.0-beta.4 (2026-12-23)
 
 - Interfaz (rediseño 1.2.0, entrega 4). Ver [UI](UI.md):

@@ -176,6 +176,10 @@ impl AppState {
         self.settings.read().await.clone()
     }
 
+    pub async fn module_enabled(&self, module: &str) -> bool {
+        self.settings.read().await.module_enabled(module)
+    }
+
     /// The unlocked vault or `locked`.
     /// Does not count as user activity: polling must not defer auto-lock.
     pub async fn vault(&self) -> AppResult<Arc<UnlockedVault>> {

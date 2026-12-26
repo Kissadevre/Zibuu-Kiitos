@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
 import { useNavigation } from "../stores/navigation";
-import { settingsSections } from "../utils/navigation";
+import { settingsSections, optionalModules, backgroundModules, moduleIcons } from "../utils/navigation";
 const navigation = useNavigation();
 const { settingsSection: section } = storeToRefs(navigation);
 import ActionLog from "../components/ActionLog.vue";
@@ -37,6 +37,11 @@ const s = useWorkspace(),
   next = ref(""),
   repeat = ref(""),
   validation = ref("");
+draft.disabled_modules ||= [];
+function toggleModule(kind: string, enabled: boolean) {
+  if (!enabled && s.disableReason(kind)) return;
+  draft.disabled_modules = enabled ? draft.disabled_modules.filter(item => item !== kind) : [...draft.disabled_modules, kind];
+}
 // Pinia exposes proxies; create an editable snapshot without serializing secrets.
 const options = (items: string[], prefix = "settings") =>
   items.map((value) => ({ value, label: t(`${prefix}.${value}`) }));
@@ -252,6 +257,21 @@ onBeforeUnmount(() => {
         </template>
         <template v-if="section === 'appearance'">
           <section v-for="field in appearance" :key="field.key" class="card settings-card"><h2>{{ t(field.label) }}</h2><FieldGrid :fields="[field]" :model="draft as unknown as Record<string, unknown>" /></section>
+        </template>
+        <template v-if="section === 'modules'">
+          <section v-for="(group, index) in [optionalModules.filter(item => !backgroundModules.some(background => background === item)), backgroundModules]" :key="index" class="card settings-card">
+            <h2>{{ t(index ? 'moduleSettings.backgroundTitle' : 'moduleSettings.toolsTitle') }}</h2>
+            <p class="muted">{{ t(index ? 'moduleSettings.backgroundHint' : 'moduleSettings.kept') }}</p>
+            <div v-for="item in group" :key="item" class="module-setting">
+              <component :is="moduleIcons[item]" :size="20" aria-hidden="true" />
+              <label :for="`module-${item}`" class="module-setting-text">
+                <strong>{{ t(`modules.${item}`) }}</strong>
+                <small>{{ t(`moduleSettings.description.${item}`) }}</small>
+                <small v-if="s.disableReason(item)" :id="`module-${item}-reason`" class="warning-text">{{ s.disableReason(item) }}</small>
+              </label>
+              <input :id="`module-${item}`" type="checkbox" :checked="!draft.disabled_modules.includes(item)" :disabled="!!s.disableReason(item)" :aria-label="t(`modules.${item}`)" :aria-describedby="s.disableReason(item) ? `module-${item}-reason` : undefined" @change="toggleModule(item, ($event.target as HTMLInputElement).checked)" />
+            </div>
+          </section>
         </template>
         <template v-if="section === 'terminal'">
           <section class="card settings-card"><h2>{{ t('settings.terminalLook') }}</h2><FieldGrid :fields="terminalFields.filter(field => field.kind !== 'checkbox')" :model="draft.terminal as unknown as Record<string, unknown>" /></section>

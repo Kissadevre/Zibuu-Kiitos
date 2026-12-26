@@ -14,6 +14,7 @@ use tauri::Emitter;
 use tokio::sync::{Mutex, Semaphore};
 use ts_rs::TS;
 
+use crate::settings::MONITORING;
 use crate::state::AppState;
 
 /// Live state of one monitor (memory only).
@@ -116,6 +117,10 @@ pub async fn run_monitor(state: Arc<AppState>, m: Monitor) -> Option<CheckOutcom
     let timeout = Duration::from_secs(u64::try_from(m.timeout_secs.max(1)).unwrap_or(10));
     let runner = ssh_runner(state.clone());
     let outcome = kiitos_monitor::run_check(&cfg, timeout, Some(&runner)).await;
+    if !state.module_enabled(MONITORING).await {
+        // Turned off during the check: no result, no alert.
+        return skip(&state, &m.id).await;
+    }
     process(&state, &m, &outcome).await;
     Some(outcome)
 }
@@ -287,7 +292,8 @@ pub fn native(state: &AppState, title: &str, body: &str) {
 /// Starts the scheduler, the observed-time heartbeat and maintenance.
 pub fn spawn(state: Arc<AppState>) {
     tauri::async_runtime::spawn(async move {
-        let mut session = state.db.start_session().await.ok();
+        let mut session = None;
+        let mut was_on = false;
         let mut last_tick = now_ms();
         let mut last_heartbeat = 0;
         let mut last_maintenance = 0;
@@ -320,7 +326,20 @@ pub fn spawn(state: Arc<AppState>) {
         loop {
             tokio::time::sleep(Duration::from_secs(1)).await;
             let now = now_ms();
-            if now - last_tick > 120_000 {
+            let on = state.module_enabled(MONITORING).await;
+            if on && !was_on {
+                // First tick or turned on again: observed time starts here.
+                session = state.db.start_session().await.ok();
+                last_heartbeat = now;
+            } else if !on {
+                if let Some(s) = session.take() {
+                    let _ = state.db.heartbeat_session(&s).await;
+                }
+                state.engine.secrets.lock().await.clear();
+                state.engine.channel_secrets.lock().await.clear();
+            }
+            was_on = on;
+            if on && now - last_tick > 120_000 {
                 // Suspended: close the observed interval and start a new one.
                 session = state.db.start_session().await.ok();
                 let mut live = state.engine.live.lock().await;
@@ -346,6 +365,13 @@ pub fn spawn(state: Arc<AppState>) {
                     .await;
                 last_maintenance = now;
             }
+            if !on {
+                if last_tooltip != "Kiitos" {
+                    crate::tray::set_tooltip(&state.app, "Kiitos");
+                    last_tooltip = "Kiitos".into();
+                }
+                continue;
+            }
             let Ok(monitors) = state.db.list_monitors().await else {
                 continue;
             };
@@ -370,6 +396,11 @@ pub fn spawn(state: Arc<AppState>) {
                     tauri::async_runtime::spawn(async move {
                         let _permit = sem.acquire_owned().await;
                         let id = m.id.clone();
+                        // It may have been turned off while queued.
+                        if !st.module_enabled(MONITORING).await {
+                            skip(&st, &id).await;
+                            return;
+                        }
                         if run_monitor(st.clone(), m).await.is_none()
                             && let Some(l) = st.engine.live.lock().await.get_mut(&id)
                         {

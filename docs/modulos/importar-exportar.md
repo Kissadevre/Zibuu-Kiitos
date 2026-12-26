@@ -22,13 +22,21 @@ Mover la configuración entre equipos o respaldarla. Nunca incluye secretos. Hit
     "monitors": [],
     "snippets": [],
     "automations": [],
-    "zabbix_servers": []
+    "zabbix_servers": [],
+    "desktops": [],
+    "mosaics": [],
+    "minecraft_servers": []
   }
 }
 ```
 
 - Al exportar se **eligen las secciones**. Las referencias entre secciones
   (host → grupo, host → jump host) se resuelven por id interno del archivo.
+- **Escritorios** incluye sus mosaicos. De Minecraft no se exporta el historial
+  de comandos.
+- Lo que depende de un host (túneles, monitores, automatizaciones, escritorios y
+  servidores de Minecraft por SSH) necesita ese host en el destino: o se exporta
+  también «Hosts», o ya existe allí. Si falta, la importación lo avisa.
 - **Nunca** se exportan contraseñas, llaves privadas, passphrases, tokens de
   Zabbix ni secretos de canales de alerta. Una llave se exporta solo como
   referencia (nombre y fingerprint), para volver a enlazarla si ya existe en el
@@ -37,7 +45,9 @@ Mover la configuración entre equipos o respaldarla. Nunca incluye secretos. Hit
 ## Importar
 
 - **Kiitos JSON**: vista previa con lo que se creará, actualizará u omitirá;
-  conflictos por nombre + dirección (omitir, reemplazar o duplicar).
+  conflictos por nombre + dirección (omitir, reemplazar o duplicar). Un
+  escritorio o servidor de Minecraft con el mismo nombre y otro destino se crea
+  aparte: un archivo nunca redirige una contraseña guardada a otra dirección.
 - **`~/.ssh/config`**: `Host`, `HostName`, `Port`, `User`, `ProxyJump`,
   `IdentityFile`, `ForwardAgent`, `LocalForward`, `RemoteForward`,
   `DynamicForward`. Los patrones con comodines se ignoran (se avisa). Si hay

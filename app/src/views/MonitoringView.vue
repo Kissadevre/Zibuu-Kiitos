@@ -17,7 +17,7 @@ import ChannelsManager from '../components/ChannelsManager.vue';
 import Modal from '../components/Modal.vue';
 import UiButton from '../components/UiButton.vue';
 const systemState = useSystem();
-function viewLogs(hostId: string) { systemState.openLogs(hostId); s.go('system'); }
+function viewLogs(hostId: string) { if (!s.isEnabled('system')) return; systemState.openLogs(hostId); s.go('system'); }
 const o = useOperations(), s = useWorkspace(), { t } = useI18n(), selected = ref(''), days = ref(1), detail = ref<MonitorDetail>(), editing = ref(false), editMonitor = ref<Monitor>(), channelManager = ref(false), maintenance = ref(false), minutes = ref(60), deleting = ref(false), busy = ref(false);
 let ticket = 0;
 const rows = computed(() => o.monitors.filter(m => !o.monitorGroup || m.monitor.group_name === o.monitorGroup)), current = computed(() => o.monitors.find(m => m.monitor.id === selected.value));
@@ -65,10 +65,10 @@ const chart = computed(() => {
             number
         ] };
 });
-async function loadDetail() { const id = selected.value, request = ++ticket; if (!id || !s.vault.unlocked)
+async function loadDetail() { const id = selected.value, request = ++ticket; if (!id || !s.vault.unlocked || !s.isEnabled('monitoring'))
     return; try {
     const result = await monitors.detail(id, days.value);
-    if (request === ticket && s.vault.unlocked)
+    if (request === ticket && s.vault.unlocked && s.isEnabled('monitoring'))
         detail.value = result;
 }
 catch (e) {
@@ -205,7 +205,7 @@ onMounted(reload);
           </p>
         </section>
         <div class="actions">
-          <UiButton v-if="current.monitor.host_id" :label="t('system.viewLogs')" @click="viewLogs(current.monitor.host_id)" />
+          <UiButton v-if="s.isEnabled('system') && current.monitor.host_id" :label="t('system.viewLogs')" @click="viewLogs(current.monitor.host_id)" />
           <UiButton :label="t('monitoring.checkNow')" :loading="busy" @click="checkNow" />
           <UiButton :label="t(current.monitor.enabled?'monitoring.pause':'monitoring.resume')" @click="toggle" />
           <UiButton :label="t('monitoring.maintenance')" @click="maintenance=true">

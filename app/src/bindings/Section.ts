@@ -3,4 +3,4 @@
 /**
  * Sections the user can choose when exporting.
  */
-export type Section = "groups" | "hosts" | "identities" | "port_forwards" | "monitors" | "snippets" | "automations" | "zabbix_servers";
+export type Section = "groups" | "hosts" | "identities" | "port_forwards" | "monitors" | "snippets" | "automations" | "zabbix_servers" | "desktops" | "minecraft_servers";

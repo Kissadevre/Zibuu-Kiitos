@@ -194,7 +194,7 @@ async function deleteItem() {
 }
 function go(module: Module) {
   s.go(module);
-  void router.replace(`/${module}`);
+  void router.replace(`/${s.module}`);
 }
 function activity() {
   if (s.vault.unlocked && Date.now() - lastTouch > 30000) {
@@ -276,7 +276,7 @@ watch(
         "portable",
       ].includes(value)
     )
-      s.go(value as Module);
+      go(value as Module);
   },
 );
 onMounted(async () => {
@@ -296,7 +296,7 @@ onMounted(async () => {
       initial,
     )
   )
-    s.go(initial as Module);
+    go(initial as Module);
   poll = setInterval(() => {
     if (s.vault.unlocked)
       void s.run(async () => { const tunnels = await api.forwards.status(); if(s.vault.unlocked)s.tunnels=tunnels; });
@@ -328,7 +328,7 @@ onBeforeUnmount(() => {
     <nav class="module-rail" :aria-label="t('app.brand')">
       <div class="rail-brand" aria-hidden="true"><BrandLogo variant="small-symbol" decorative /></div>
       <button
-        v-for="item in railModules"
+        v-for="item in railModules.filter(s.isEnabled)"
         :key="item"
         :class="{ active: s.module === item }"
         :aria-label="t(`modules.${item}`)"
@@ -642,7 +642,7 @@ onBeforeUnmount(() => {
           t("tunnels.activeCount", { count: s.tunnels.length })
         }}
 </button
-      ><button @click="go('monitoring')"><Activity :size="15" :class="downMonitors > 0 ? 'danger-text' : o.up===o.monitors.length?'success-text':'warning-text'" />{{ t('monitoring.summary',{up:o.up,total:o.monitors.length}) }}<span v-if="downMonitors > 0" class="danger-text"> · {{ t('monitoring.downCount', { count: downMonitors }) }}</span></button><button @click="go('zabbix')"><TriangleAlert :size="15" :class="{'warning-text':o.problemCount>0}" />{{ t('zabbix.problemCount',{count:o.problemCount}) }}</button><button @click="go('sftp')"><ArrowLeftRight :size="15" />{{ t('sftp.activeCount',{count:o.activeTransfers}) }}</button><span class="status-version"
+      ><button v-if="s.isEnabled('monitoring')" @click="go('monitoring')"><Activity :size="15" :class="downMonitors > 0 ? 'danger-text' : o.up===o.monitors.length?'success-text':'warning-text'" />{{ t('monitoring.summary',{up:o.up,total:o.monitors.length}) }}<span v-if="downMonitors > 0" class="danger-text"> · {{ t('monitoring.downCount', { count: downMonitors }) }}</span></button><button v-if="s.isEnabled('zabbix')" @click="go('zabbix')"><TriangleAlert :size="15" :class="{'warning-text':o.problemCount>0}" />{{ t('zabbix.problemCount',{count:o.problemCount}) }}</button><button v-if="s.isEnabled('sftp')" @click="go('sftp')"><ArrowLeftRight :size="15" />{{ t('sftp.activeCount',{count:o.activeTransfers}) }}</button><span class="status-version"
         ><Info :size="15" />{{ s.info?.version }}</span
       >
     </footer>

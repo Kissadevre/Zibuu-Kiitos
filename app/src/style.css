@@ -2376,3 +2376,10 @@ progress::-moz-progress-bar { background:var(--primary); }
 .vnc-open-overlay:focus-visible { outline:2px solid var(--primary); outline-offset:-3px; }
 .vnc-tile .vnc-canvas-wrap { min-height:60px; }
 .vnc-tile-footer .p-button {max-width:100%; white-space:normal;}
+
+.module-setting { display: flex; align-items: center; gap: var(--space-12); padding-block: var(--space-16); border-bottom: 1px solid var(--border); }
+.module-setting:last-child { border-bottom: 0; }
+.module-setting > svg, .module-setting > input { flex-shrink: 0; }
+.module-setting-text { display: flex; flex: 1; flex-direction: column; gap: var(--space-4); min-width: 0; cursor: pointer; }
+.module-setting-text small { color: var(--muted); }
+.export-selection { margin-bottom: var(--space-16); }

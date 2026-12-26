@@ -2,6 +2,17 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## 26W52P-1.2.0-beta.6 (2026-12-25)
+
+- Ajustes → Módulos: activa solo lo que usas. Un módulo desactivado desaparece de
+  la interfaz y deja de trabajar en segundo plano, sin perder sus datos. Ver
+  [Aplicación](modulos/aplicacion.md#módulos-activos).
+- Exportar: se añaden Escritorios (con sus mosaicos) y Servidores de Minecraft, y
+  es más fácil elegir solo una parte. Ver
+  [Importar y exportar](modulos/importar-exportar.md).
+- Arreglo: una automatización interrumpida al cerrar Kiitos ya no queda «en
+  ejecución» para siempre en el historial; pasa a cancelada.
+
 ## 26W52O-1.2.0-beta.5 (2026-12-23)
 
 - Identidad definitiva de Kiitos: icono de la app y de los instaladores, icono de

@@ -10,6 +10,7 @@ export function createOperationsMock(context: {
     hosts: Host[];
     groups: Group[];
     unlocked: () => boolean;
+    enabled?: (module: string) => boolean;
     prompt: (event: string, data: object) => Promise<PromptAnswer>;
 }) {
     const localStyle = new URL(window.location.href).searchParams.get('localPaths');
@@ -89,14 +90,14 @@ export function createOperationsMock(context: {
         if (!context.unlocked()) return;
         tick++;
         const m = monitors[0];
-        if (m) {
+        if (m && context.enabled?.('monitoring') !== false) {
             const result = { monitor_id: m.monitor.id, ts_ms: Date.now(), status: tick % 8 === 0 ? 'pending' : 'up', latency_ms: tick % 8 === 0 ? null : 42 + (tick % 5), message: tick % 8 === 0 ? 'Esperando reintento' : 'HTTP 200' };
             m.status = result.status;
             m.last = { ...result };
             m.recent = [...m.recent.slice(-39), m.last];
             void emit('monitor://result', result);
         }
-        for (const p of problems) {
+        for (const p of context.enabled?.('zabbix') === false ? [] : problems) {
             p.fetched_at = Date.now();
             void emit('zabbix://problems', copy(p));
         }

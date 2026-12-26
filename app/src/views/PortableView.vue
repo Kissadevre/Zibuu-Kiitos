@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { ref, watch, computed } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   Upload,
@@ -18,7 +18,12 @@ import {
   type KnownHostsImport,
 } from "../api";
 import { useWorkspace } from "../stores/workspace";
+import { useOperations } from '../stores/operations';
+import { useVnc } from '../stores/vnc';
+import { useMinecraft } from '../stores/minecraft';
 import UiButton from "../components/UiButton.vue";
+const exportSections: Section[] = ['groups', 'hosts', 'identities', 'port_forwards', 'monitors', 'snippets', 'automations', 'zabbix_servers', 'desktops', 'minecraft_servers'];
+const operations = useOperations(), vnc = useVnc(), minecraft = useMinecraft();
 const props = defineProps<{ initial?: "ssh" | "json" | "csv" | "known" }>(),
   s = useWorkspace(),
   { t } = useI18n(),
@@ -35,7 +40,15 @@ const props = defineProps<{ initial?: "ssh" | "json" | "csv" | "known" }>(),
   importKeys = ref(false),
   busy = ref(false),
   done = ref(false),
-  sections = ref<Section[]>(["groups", "hosts", "identities", "port_forwards", "monitors", "snippets", "automations", "zabbix_servers"]);
+  sections = ref<Section[]>([...exportSections]);
+const needsHosts = computed(() => !sections.value.includes('hosts') && sections.value.some(section => ['port_forwards', 'monitors', 'automations', 'desktops', 'minecraft_servers'].includes(section)));
+const counts = computed<Partial<Record<Section, number>>>(() => ({
+  groups: s.groups.length, hosts: s.hosts.length, identities: s.identities.length, port_forwards: s.forwards.length,
+  ...(operations.monitorsLoaded ? { monitors: operations.monitors.length } : {}),
+  ...(operations.problemsLoaded ? { zabbix_servers: operations.problems.length } : {}),
+  ...(vnc.loaded ? { desktops: vnc.desktops.length + vnc.mosaics.length } : {}),
+  ...(minecraft.loaded ? { minecraft_servers: minecraft.servers.length } : {}),
+}));
 function reset() {
   text.value = "";
   filename.value = "";
@@ -369,20 +382,19 @@ watch(strategy, () => {
       <aside class="card export-panel">
         <h2><Upload :size="21" />{{ t("portable.export") }}</h2>
         <p class="muted">{{ t("portable.sections") }}</p>
+        <div class="actions export-selection">
+          <UiButton :label="t('portable.all')" @click="sections = [...exportSections]" />
+          <UiButton :label="t('portable.none')" @click="sections = []" />
+        </div>
         <label
-          v-for="section in [
-            'groups',
-            'hosts',
-            'identities',
-            'port_forwards',
-            'monitors', 'snippets', 'automations', 'zabbix_servers',
-          ] as Section[]"
+          v-for="section in exportSections"
           :key="section"
           class="check"
-          ><input v-model="sections" type="checkbox" :value="section" />{{
+          ><input v-model="sections" type="checkbox" :value="section" :aria-label="t(`portable.${section}`)" />{{
             t(`portable.${section}`)
-          }}</label
+          }}<span v-if="counts[section] !== undefined" class="count">{{ counts[section] }}</span></label
         >
+        <p v-if="needsHosts" class="callout" role="note">{{ t('portable.hostsHint') }}</p>
         <p class="callout">
           <ShieldCheck :size="20" /><span>{{ t("portable.noSecrets") }}</span>
         </p>

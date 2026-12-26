@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { Search, Server, Terminal, Settings, KeyRound, Container, Gamepad2, Monitor } from "lucide-vue-next";
-import { useWorkspace, type Module } from "../stores/workspace";
+import { Search, Server, Terminal } from "lucide-vue-next";
+import { useWorkspace } from "../stores/workspace";
+import { railModules, accessModules, moduleIcons } from "../utils/navigation";
 import Modal from "./Modal.vue";
 const emit = defineEmits<{ close: [] }>(),
   s = useWorkspace(),
@@ -25,24 +26,11 @@ const items = computed(() =>
       icon: Terminal,
       run: () => s.connect(null),
     },
-    ...(
-      [
-        "hosts",
-        "keys",
-        "docker",
-        "minecraft",
-        "desktops",
-        "tunnels",
-        "settings",
-        "portable",
-        "identities",
-        "known",
-      ] as Module[]
-    ).map((module) => ({
+    ...[...railModules, ...accessModules, 'settings' as const].filter(s.isEnabled).map((module) => ({
       id: module,
       label: t("palette.openModule", { name: t(`modules.${module}`) }),
       description: "",
-      icon: module === "desktops" ? Monitor : module === "minecraft" ? Gamepad2 : module === "docker" ? Container : module === "keys" ? KeyRound : Settings,
+      icon: moduleIcons[module],
       run: () => s.go(module),
     })),
   ].filter((i) =>

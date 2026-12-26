@@ -321,6 +321,15 @@ pub fn spawn_poller(state: Arc<AppState>) {
     tauri::async_runtime::spawn(async move {
         loop {
             tokio::time::sleep(Duration::from_secs(5)).await;
+            if !state.module_enabled(crate::settings::ZABBIX).await {
+                // Turned off: keep no token nor problems in memory. Without
+                // `known`, turning it on again does not notify old problems.
+                state.zabbix.tokens.lock().await.clear();
+                state.zabbix.known.lock().await.clear();
+                state.zabbix.last_poll.lock().await.clear();
+                state.zabbix.summary.lock().await.clear();
+                continue;
+            }
             if state.vault_if_unlocked().await.is_none()
                 && state.zabbix.tokens.lock().await.is_empty()
             {
@@ -352,6 +361,9 @@ pub fn spawn_poller(state: Arc<AppState>) {
                     .await
                     .insert(s.id.clone(), now);
                 let p = fetch_problems(&state, &s, &[]).await;
+                if !state.module_enabled(crate::settings::ZABBIX).await {
+                    break; // Turned off during the request.
+                }
                 if p.ok {
                     let ids: HashSet<String> =
                         p.problems.iter().map(|x| x.eventid.clone()).collect();

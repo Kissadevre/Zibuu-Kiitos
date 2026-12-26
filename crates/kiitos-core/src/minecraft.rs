@@ -66,6 +66,30 @@ pub struct MinecraftServerInput {
     pub log_sudo: bool,
 }
 
+impl MinecraftServerInput {
+    /// Checks everything that does not need the database.
+    pub fn validate(&self) -> Result<()> {
+        if self.name.trim().is_empty() {
+            return Err(CoreError::Invalid("name is required".into()));
+        }
+        if !matches!(self.mode.as_str(), "ssh" | "direct") {
+            return Err(CoreError::Invalid("mode must be ssh or direct".into()));
+        }
+        if self.mode == "ssh" && self.host_id.is_none() {
+            return Err(CoreError::Invalid("an SSH tunnel needs a host".into()));
+        }
+        if !(1..=65535).contains(&self.rcon_port) || self.rcon_host.trim().is_empty() {
+            return Err(CoreError::Invalid("invalid RCON address".into()));
+        }
+        for p in [&self.server_dir, &self.log_path] {
+            if !p.is_empty() && (!p.starts_with('/') || p.contains('\0')) {
+                return Err(CoreError::Invalid("paths must be absolute".into()));
+            }
+        }
+        Ok(())
+    }
+}
+
 /// Commands whose text may carry credentials: never kept in the history.
 pub fn looks_sensitive(command: &str) -> bool {
     let c = command.to_lowercase();
@@ -103,24 +127,8 @@ impl Db {
         id: Option<&str>,
         input: MinecraftServerInput,
     ) -> Result<MinecraftServer> {
+        input.validate()?;
         let name = input.name.trim();
-        if name.is_empty() {
-            return Err(CoreError::Invalid("name is required".into()));
-        }
-        if !matches!(input.mode.as_str(), "ssh" | "direct") {
-            return Err(CoreError::Invalid("mode must be ssh or direct".into()));
-        }
-        if input.mode == "ssh" && input.host_id.is_none() {
-            return Err(CoreError::Invalid("an SSH tunnel needs a host".into()));
-        }
-        if !(1..=65535).contains(&input.rcon_port) || input.rcon_host.trim().is_empty() {
-            return Err(CoreError::Invalid("invalid RCON address".into()));
-        }
-        for p in [&input.server_dir, &input.log_path] {
-            if !p.is_empty() && (!p.starts_with('/') || p.contains('\0')) {
-                return Err(CoreError::Invalid("paths must be absolute".into()));
-            }
-        }
         let existing = match id {
             Some(id) => Some(self.minecraft_server(id).await?),
             None => None,

@@ -30,6 +30,7 @@ import type {
 
 function clone<T>(value: T): T { return JSON.parse(JSON.stringify(value)) as T }
 const settings: AppSettings = {
+  disabled_modules: [],
   autolock_minutes: 15,
   lock_on_suspend: true,
   remember_on_device: false,
@@ -242,6 +243,8 @@ async function prompt(event: string, data: object) {
   return answer;
 }
 export async function installMock() {
+  settings.disabled_modules = [];
+  Object.assign(settings, JSON.parse(sessionStorage.getItem('kiitos-mock-settings') || '{}'));
   const scenario = new URL(window.location.href).searchParams.get("scenario");
   const empty = scenario === "empty";
   if (empty) for (const rows of [hosts, groups, keys, identities, forwards, known, tunnels]) rows.length = 0;
@@ -332,12 +335,15 @@ export async function installMock() {
   const minecraftMock = createMinecraftMock(editorMock.addAudit, empty);
   const vncMock = createVncMock(empty);
   const systemMock = createSystemMock(editorMock.checkSudo, editorMock.addAudit);
-  const operations=createOperationsMock({empty,hosts,groups,unlocked:()=>vault.unlocked,prompt});
+  const operations=createOperationsMock({empty,hosts,groups,unlocked:()=>vault.unlocked,enabled:module=>!settings.disabled_modules.includes(module),prompt});
+  const calls: { command: string; args: Record<string, unknown> }[] = [];
+  Object.assign(window, { __kiitosMockCalls: calls });
   mockIPC(
     async (cmd, payload) => {
       const a = (payload as Record<string, unknown>) || {},
         arg = <T>(name: string) => a[name] as T,
         id = arg<string>("id");
+      calls.push({ command: cmd, args: clone(a) });
       if (
         !vault.unlocked &&
         ![
@@ -420,6 +426,7 @@ export async function installMock() {
           return clone(settings);
         case "settings_save":
           Object.assign(settings, arg<AppSettings>("value"));
+          sessionStorage.setItem('kiitos-mock-settings', JSON.stringify(settings));
           return clone(settings);
         case "prompt_answer":
           pending.get(arg<string>("requestId"))?.(arg<PromptAnswer>("answer"));
@@ -725,8 +732,22 @@ export async function installMock() {
               public_key: "ssh-ed25519 DEMO agente",
             },
           ];
-        case "export_to_file":
+        case "export_to_file": {
+          const chosen = arg<string[]>('sections');
+          const data: Record<string, unknown> = {};
+          for (const section of chosen) {
+            if (section === 'desktops') {
+              data.desktops = await vncMock.call('vnc_list', {});
+              data.mosaics = await vncMock.call('vnc_mosaic_list', {});
+            } else if (section === 'minecraft_servers') data[section] = await minecraftMock.call('mc_list', {});
+            else if (section === 'monitors') data[section] = (await operations.call('monitors_list', {}) as import('../bindings').MonitorSummary[]).map(item => item.monitor);
+            else if (section === 'automations' || section === 'snippets') data[section] = await operations.call(section + '_list', {});
+            else if (section === 'zabbix_servers') data[section] = await operations.call('zabbix_servers_list', {});
+            else data[section] = clone(({ groups, hosts, identities, port_forwards: forwards } as Record<string, unknown>)[section] || []);
+          }
+          Object.assign(window, { __kiitosMockExport: { format: 'kiitos-export', schema: 1, sections: data } });
           return "/home/operador/kiitos.json";
+        }
         case "import_pick_file":
           return arg<string>("kind") === "csv"
             ? {

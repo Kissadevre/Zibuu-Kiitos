@@ -33,6 +33,33 @@ Barra lateral: Hosts, Terminal, SFTP, Llaves, Monitoreo, Zabbix,
 Automatizaciones, Ajustes. Paleta de comandos global (buscar hosts, acciones y
 ajustes). Atajos de teclado configurables.
 
+## Módulos activos
+
+En **Ajustes → Módulos** se apagan los que no se usan: Llaves, SFTP, Docker,
+Sistema, Minecraft, Escritorios, Monitoreo, Zabbix y Automatizaciones. Hosts,
+Ajustes, Túneles, Identidades, Hosts conocidos e Importar y exportar están
+siempre.
+
+Un módulo desactivado:
+
+- Desaparece de la columna de módulos, la búsqueda, la barra de estado y el
+  detalle del host, y se cierran sus pestañas. Su pantalla no se carga en
+  memoria.
+- Deja de trabajar en segundo plano:
+  - **Monitoreo:** no comprueba ni avisa, y ese tiempo no cuenta como observado
+    en la disponibilidad.
+  - **Zabbix:** no consulta los servidores y olvida el token que tenía en
+    memoria (sigue en la bóveda).
+  - **Automatizaciones:** no lanza nada programado. Al reactivarlo, la programación sigue desde ese momento: lo que
+    tocaba mientras estuvo apagado ni se ejecuta tarde ni se marca como perdido.
+- No se puede desactivar mientras tenga trabajo en curso: transferencias SFTP,
+  una actualización de Docker Compose o una automatización en ejecución.
+- **Conserva sus datos.** Al activarlo, todo sigue como estaba. No reduce el
+  tamaño de la instalación ni el de la base de datos.
+
+Se guarda como `disabled_modules` en los ajustes, así que un módulo nuevo llega
+activado. Un respaldo restaurado trae los módulos que tenía el equipo de origen.
+
 ## Apariencia e idioma
 
 - Tema claro u oscuro según el SO, con selector manual (PrimeVue Aura).

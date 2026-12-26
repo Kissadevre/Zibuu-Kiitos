@@ -414,6 +414,27 @@ impl Db {
         Ok(())
     }
 
+    /// Closes as cancelled the runs a previous execution of the app left
+    /// unfinished. Call it at startup, before any run begins.
+    pub async fn close_interrupted_runs(&self) -> Result<u64> {
+        let now = now_ms();
+        let mut tx = self.pool().begin().await?;
+        sqlx::query(
+            "UPDATE automation_run_host SET status = 'cancelled', finished_at = ? WHERE status = 'running'",
+        )
+        .bind(now)
+        .execute(&mut *tx)
+        .await?;
+        let runs = sqlx::query(
+            "UPDATE automation_run SET status = 'cancelled', finished_at = ? WHERE status = 'running'",
+        )
+        .bind(now)
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(runs.rows_affected())
+    }
+
     /// Records a run that did not happen (app closed at the scheduled time).
     pub async fn record_missed_run(&self, automation_id: &str, at: i64) -> Result<()> {
         sqlx::query(
@@ -618,6 +639,18 @@ mod tests {
             (hosts[0].status.as_str(), hosts[0].started_at),
             ("ok", Some(1))
         );
+
+        // A run cut by closing the app does not stay "running" for ever.
+        let cut = db.start_run(&a.id, "manual").await.unwrap();
+        db.upsert_run_host(&cut, &h1.id, "web-01", "running", None, "", Some(1), None)
+            .await
+            .unwrap();
+        assert_eq!(db.close_interrupted_runs().await.unwrap(), 1);
+        assert_eq!(db.run_hosts(&cut).await.unwrap()[0].status, "cancelled");
+        assert_eq!(db.run_hosts(&run).await.unwrap()[0].status, "ok");
+        let runs = db.list_runs(Some(&a.id), 10).await.unwrap();
+        assert!(runs.iter().all(|r| r.status != "running"));
+        assert_eq!(db.close_interrupted_runs().await.unwrap(), 0);
 
         let s = db
             .save_snippet(

@@ -91,6 +91,9 @@ pub fn run() {
                         restore_failed = Some(err);
                     }
                 }
+                if let Err(e) = db.close_interrupted_runs().await {
+                    tracing::warn!("could not close interrupted automation runs: {e}");
+                }
                 let state = Arc::new(AppState::new(handle, db, VERSION.to_string()).await);
                 state.try_unlock_from_keyring().await;
                 Ok::<_, kiitos_core::CoreError>(state)

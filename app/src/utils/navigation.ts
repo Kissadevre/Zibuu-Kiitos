@@ -12,7 +12,9 @@ export const moduleIcons: Record<WorkspaceTab['kind'], Component> = {
     terminal: Terminal, editor: FileCode, 'vnc-desktop': Monitor, 'vnc-mosaic': LayoutGrid,
 };
 export const railModules = ['hosts', 'keys', 'sftp', 'docker', 'system', 'minecraft', 'desktops', 'monitoring', 'zabbix', 'automations'] as const satisfies readonly Module[];
+export const optionalModules = railModules.filter((module): module is Exclude<typeof railModules[number], 'hosts'> => module !== 'hosts');
+export const backgroundModules = ['monitoring', 'zabbix', 'automations'] as const;
 export const accessModules = ['tunnels', 'identities', 'known', 'portable'] as const satisfies readonly Module[];
-export const settingsSections = ['security', 'backup', 'audit', 'appearance', 'terminal', 'general', 'about'] as const;
+export const settingsSections = ['security', 'backup', 'audit', 'appearance', 'modules', 'terminal', 'general', 'about'] as const;
 export type SettingsSection = typeof settingsSections[number];
 export function searchShortcut(userAgent: string) { return /Mac|iPhone|iPad|iPod/.test(userAgent) ? '⌘ K' : 'Ctrl K'; }

@@ -39,7 +39,7 @@ const configFields = computed<Field[]>(() => {
         case 'ssh_command': return [{ ...field('host_id', 'sshHost', 'select', true), options: [{ value: '', label: t('app.select') }, ...s.hosts.map(h => ({ value: h.id, label: h.name }))] }, field('command', 'command', 'textarea', true), field('expected_exit', 'expectedExit', 'number', true), field('expected_output', 'expectedOutput')];
         case 'udp': return [host, port, field('payload', 'payload', 'textarea'), expected];
         case 'snmp': return [host, port, field('community', 'community', 'password'), field('oid', 'oid', 'text', true), expected];
-        default: return [{ ...field('engine', 'engine', 'select'), options: [{ value: 'mysql', label: 'MariaDB / MySQL' }, { value: 'postgres', label: 'PostgreSQL' }, { value: 'redis', label: 'Redis' }] }, field('url', 'connectionUrl', 'text', true), field('password', 'dbPassword', 'password'), field('query', 'query', 'textarea')];
+        default: return [{ ...field('engine', 'engine', 'select'), options: [{ value: 'mysql', label: t('monitoring.mysql') }, { value: 'postgres', label: t('monitoring.postgres') }, { value: 'redis', label: t('monitoring.redis') }] }, field('url', 'connectionUrl', 'text', true), field('password', 'dbPassword', 'password'), field('query', 'query', 'textarea')];
     }
 });
 const timing: Field[] = [field('interval_secs', 'interval', 'number', true, 10), field('timeout_secs', 'timeout', 'number', true, 1), field('retries', 'retries', 'number', true, 0), field('retry_interval_secs', 'retryInterval', 'number', true, 1), field('reminder_minutes', 'reminder', 'number', false, 1)];

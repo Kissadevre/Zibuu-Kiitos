@@ -122,6 +122,8 @@ pub struct AppState {
     pub sudo_passwords: Mutex<HashMap<String, (String, zeroize::Zeroizing<String>)>>,
     /// Whether sudo needs a password, per host.
     pub sudo_modes: Mutex<HashMap<String, crate::remote::SudoMode>>,
+    /// Last reading of each host, to compare with the next one.
+    pub stats_samples: Mutex<HashMap<String, crate::commands::system::StatsSample>>,
     /// The interface holds unsaved editor text: quitting asks first.
     pub unsaved: std::sync::atomic::AtomicBool,
     /// Running log streams (abort handles).
@@ -162,6 +164,7 @@ impl AppState {
             pending_restore: Mutex::default(),
             sudo_passwords: Mutex::default(),
             sudo_modes: Mutex::default(),
+            stats_samples: Mutex::default(),
             log_streams: Mutex::default(),
             vnc_sessions: Mutex::default(),
             unsaved: std::sync::atomic::AtomicBool::new(false),

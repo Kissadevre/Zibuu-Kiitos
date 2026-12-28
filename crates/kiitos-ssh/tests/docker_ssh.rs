@@ -53,6 +53,32 @@ fn password() -> AuthCredential {
 
 #[tokio::test]
 #[ignore = "needs Docker (scripts/test-integration.sh)"]
+async fn server_overview_with_busybox() {
+    let (bh, bp, _, _) = env();
+    let seen = Arc::new(AtomicUsize::new(0));
+    let conn = connect_chain(vec![target(&bh, bp, password())], accept_all(seen.clone()))
+        .await
+        .unwrap();
+    let read = async |first| {
+        let quoted = kiitos_stats::command(first).replace('\'', r"'\''");
+        let out = conn
+            .exec(&format!("sh -c '{quoted}'"), 1 << 20)
+            .await
+            .unwrap();
+        out.stdout
+    };
+    let (stats, sample) = kiitos_stats::parse(&read(true).await, None).unwrap();
+    assert!(stats.os.unwrap().starts_with("Alpine"));
+    assert!(stats.cpu_percent.is_some() && stats.memory.is_some());
+    assert_eq!(stats.disks[0].mount, "/");
+    assert!(stats.top_memory.iter().any(|p| p.name.starts_with("sshd")));
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let (stats, _) = kiitos_stats::parse(&read(false).await, Some(&sample)).unwrap();
+    assert!(stats.cpu_percent.is_some() && !stats.network.is_empty());
+}
+
+#[tokio::test]
+#[ignore = "needs Docker (scripts/test-integration.sh)"]
 async fn password_exec_and_rejected_host_key() {
     let (bh, bp, _, _) = env();
     let seen = Arc::new(AtomicUsize::new(0));

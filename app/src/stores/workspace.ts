@@ -1,11 +1,15 @@
 import { optionalModules } from "../utils/navigation";
+import { MAX_TABS, layoutKey, restoreLayout, serializeLayout, shouldOfferSession, sessionSummary } from '../utils/workspaceLayout';
+import type { WorkspaceLayout, SavedWorkspace } from '../bindings';
 import { useOperations } from "./operations";
 import { useDocker } from "./docker";
 import { uiId } from "../utils/ui";
 import { computed, ref, watch } from "vue";
 import { defineStore } from "pinia";
 import * as api from "../api";
-import { i18n } from "../i18n";
+import { i18n, FALLBACK, setLanguage } from "../i18n";
+import { applyLanguage } from "../utils/language";
+import { lowerCase } from "../utils/locale";
 import { applyAppearance } from "../theme/tokens";
 import type {
   AppInfo,
@@ -43,6 +47,8 @@ export interface Pane {
   title: string;
 }
 export interface WorkspaceTab {
+  /** Restored views wait for their first activation before mounting. */
+  activated?: boolean;
   id: string;
   kind: Module | "terminal" | "detail" | "editor" | "vnc-desktop" | "vnc-mosaic";
   vncId?: string;
@@ -87,6 +93,111 @@ export const useWorkspace = defineStore("workspace", () => {
   const tabs = ref<WorkspaceTab[]>([]),
     activeId = ref("hosts"),
     module = ref<Module>("hosts");
+  const savedWorkspaces = ref<SavedWorkspace[]>([]), restoreQuestion = ref<WorkspaceLayout | null>(null), sessionChecking = ref(false);
+  const restoreSummary = ref({ tabs: 0, servers: 0 });
+  const workspaceAction = ref<{ kind: 'save' | 'rename' | 'update' | 'delete'; id?: string } | null>(null);
+  let sessionChecked = false, saveAllowed = false, dismissedTabs = '', persisted = '', saving = false, saveErrorShown = false, lockGeneration = 0;
+  let saveTimer: ReturnType<typeof setTimeout> | undefined;
+  const layoutJson = computed(() => layoutKey(serializeLayout(tabs.value, activeId.value)));
+  const tabIds = () => JSON.stringify(tabs.value.map(t => t.id).sort());
+  function scheduleSave(delay = 500) {
+    clearTimeout(saveTimer);
+    if (!vault.value.unlocked || !saveAllowed || sessionChecking.value || restoreQuestion.value) return;
+    saveTimer = setTimeout(() => { void saveSession(); }, delay);
+  }
+  async function saveSession() {
+    if (saving || !vault.value.unlocked || !saveAllowed || sessionChecking.value || restoreQuestion.value) return;
+    const json = layoutJson.value;
+    if (json === persisted) return;
+    saving = true;
+    let failed = false;
+    try { await api.session.save(JSON.parse(json) as WorkspaceLayout); persisted = json; }
+    catch { failed = true; if (!saveErrorShown && vault.value.unlocked) { saveErrorShown = true; notify(i18n.global.t('workspace.saveSessionFailed'), undefined, true); } }
+    finally { saving = false; if (layoutJson.value !== json) scheduleSave(); else if (failed) scheduleSave(30_000); }
+  }
+  watch(layoutJson, () => {
+    // Dismissing the question preserves the previous session until a tab is
+    // explicitly opened or closed; switching/reordering alone does not count.
+    if (!saveAllowed && dismissedTabs && tabIds() !== dismissedTabs) { saveAllowed = true; dismissedTabs = ''; }
+    scheduleSave();
+  }, { flush: 'sync' });
+  watch(activeId, id => {
+    const tab = tabs.value.find(t => t.id === id);
+    if (tab) tab.activated = true;
+  }, { flush: 'sync' });
+  async function checkSession() {
+    if (sessionChecked) { scheduleSave(); return; }
+    const generation = lockGeneration;
+    sessionChecked = true; sessionChecking.value = true;
+    try {
+      const [layout, saved] = await Promise.all([api.session.last(), api.workspaces.list()]);
+      if (!vault.value.unlocked || generation !== lockGeneration) return;
+      savedWorkspaces.value = saved;
+      persisted = layout ? layoutKey(layout) : '';
+      if (shouldOfferSession(layout) && layout) {
+        const hasVnc = isEnabled('desktops') && layout.tabs.some(t => t.kind === 'desktop' || t.kind === 'mosaic');
+        // Only for the count of servers: without it the question is the same.
+        const [desktops, mosaics] = hasVnc ? await Promise.all([api.vnc.list(), api.vnc.mosaics()]).catch(() => [[], []] as [[], []]) : [[], []];
+        if (!vault.value.unlocked || generation !== lockGeneration) return;
+        restoreSummary.value = sessionSummary(layout, desktops, mosaics);
+        restoreQuestion.value = layout;
+      }
+      else saveAllowed = true;
+    } catch (e) {
+      if (generation !== lockGeneration) return;
+      // Unknown previous session: keep it until a tab is opened or closed.
+      dismissedTabs = tabIds();
+      error(e);
+    }
+    finally { sessionChecking.value = false; scheduleSave(); }
+  }
+  async function materialize(layout: WorkspaceLayout, append = false) {
+    if (!vault.value.unlocked) return;
+    const generation = lockGeneration;
+    // Only metadata is read here. Connections and file reads belong to views.
+    const needsVnc = isEnabled('desktops') && layout.tabs.some(t => t.kind === 'desktop' || t.kind === 'mosaic');
+    const [desktops, mosaics] = needsVnc ? await Promise.all([api.vnc.list(), api.vnc.mosaics()]) : [[], []];
+    if (!vault.value.unlocked || generation !== lockGeneration) return;
+    const result = restoreLayout(layout, { hosts: hosts.value, desktops, mosaics, enabled: isEnabled, title: (key, params) => i18n.global.t(key, params || {}), id: uiId }, append ? tabs.value : []);
+    tabs.value = append ? [...tabs.value, ...result.tabs] : result.tabs;
+    if (result.activeId) activate(append ? result.tabs[0]?.id ?? result.activeId : result.activeId);
+    else if (!tabs.value.length) go('hosts');
+    if (result.skipped) notify(i18n.global.t('workspace.skipped', { count: result.skipped }));
+  }
+  async function answerSession(restore: boolean) {
+    const layout = restoreQuestion.value;
+    if (!layout || sessionChecking.value) return;
+    const generation = lockGeneration;
+    sessionChecking.value = true;
+    try {
+      if (restore) await materialize(layout);
+      else { tabs.value = []; go('hosts'); }
+      if (!vault.value.unlocked || generation !== lockGeneration) return;
+      restoreQuestion.value = null; saveAllowed = true; dismissedTabs = '';
+    } catch (e) { error(e); }
+    finally { sessionChecking.value = false; scheduleSave(); }
+  }
+  function dismissSession() {
+    restoreQuestion.value = null;
+    tabs.value = []; go('hosts');
+    saveAllowed = false; dismissedTabs = tabIds();
+    clearTimeout(saveTimer);
+  }
+  async function reloadWorkspaces() {
+    if (!vault.value.unlocked) return;
+    const generation = lockGeneration, saved = await api.workspaces.list();
+    if (vault.value.unlocked && generation === lockGeneration) savedWorkspaces.value = saved;
+  }
+  async function openWorkspace(saved: SavedWorkspace) { await materialize(saved.layout, true); }
+  async function saveWorkspace(id: string | null, name: string, layout = serializeLayout(tabs.value, activeId.value)) {
+    if (!vault.value.unlocked) return;
+    await api.workspaces.save(id, name, layout); await reloadWorkspaces();
+  }
+  async function deleteWorkspace(id: string) { if (!vault.value.unlocked) return; await api.workspaces.remove(id); await reloadWorkspaces(); }
+  function canAddTab() {
+    if (tabs.value.length < MAX_TABS) return true;
+    notify(i18n.global.t('workspace.tabLimit'), undefined, true); return false;
+  }
   // The backend asks before quitting while unsaved editor text exists.
   const quitRequested = ref(false);
   watch(
@@ -127,9 +238,9 @@ export const useWorkspace = defineStore("workspace", () => {
           });
       }
       const fields = [h.name,h.address,h.username,...h.tags,groups.value.find(g=>g.id===h.group_id)?.name];
-      const words=search.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+      const words=lowerCase(search.value.trim()).split(/\s+/).filter(Boolean);
       if(!words.every(word=>fields.some(value=>{
-        const hay=(value||'').toLocaleLowerCase();let position=0;
+        const hay=lowerCase(value||'');let position=0;
         for(const letter of word){position=hay.indexOf(letter,position);if(position<0)return false;position++}
         return true;
       })))return false;
@@ -140,6 +251,17 @@ export const useWorkspace = defineStore("workspace", () => {
       );
     }),
   );
+  watch(i18n.global.locale, () => {
+    for (const tab of tabs.value) {
+      if (tab.kind === 'terminal') {
+        for (const pane of tab.panes || []) {
+          if (pane.docker) pane.title = i18n.global.t('docker.shellTitle', { name: pane.docker.container });
+          else if (!pane.hostId) pane.title = i18n.global.t('app.local');
+        }
+        if (tab.panes?.[0]) tab.title = tab.panes[0].title;
+      } else if (!['detail', 'editor', 'vnc-desktop', 'vnc-mosaic'].includes(tab.kind)) tab.title = i18n.global.t(`modules.${tab.kind}`);
+    }
+  }, { flush: 'sync' });
   function notify(text: string, detail?: string, error = false) {
     const id = Date.now() + Math.random();
     notices.value.push({ id, text, detail, error });
@@ -215,6 +337,7 @@ export const useWorkspace = defineStore("workspace", () => {
     module.value = kind;
     let tab = tabs.value.find((t) => t.id === kind);
     if (!tab) {
+      if (!canAddTab()) return;
       tab = { id: kind, kind, title: i18n.global.t(`modules.${kind}`) };
       tabs.value.push(tab);
     }
@@ -225,22 +348,26 @@ export const useWorkspace = defineStore("workspace", () => {
     if (target && !tabEnabled(target)) { go("hosts"); return; }
     activeId.value = id;
     const tab = tabs.value.find((t) => t.id === id);
+    if (tab) tab.activated = true;
     if (tab?.kind === 'vnc-desktop' || tab?.kind === 'vnc-mosaic') { module.value = 'desktops'; return; }
     if (tab && tab.kind !== "terminal" && tab.kind !== "detail" && tab.kind !== "editor")
       module.value = tab.kind;
   }
   function detail(host: Host) {
     const id = `detail-${host.id}`;
-    if (!tabs.value.some((t) => t.id === id))
+    if (!tabs.value.some((t) => t.id === id)) {
+      if (!canAddTab()) return;
       tabs.value.push({
         id,
         kind: "detail",
         title: host.name,
         hostId: host.id,
       });
+    }
     activeId.value = id;
   }
   function connect(hostId: string | null) {
+    if (!canAddTab()) return;
     const host = hosts.value.find((h) => h.id === hostId);
     const id = uiId();
     tabs.value.push({
@@ -261,6 +388,7 @@ export const useWorkspace = defineStore("workspace", () => {
     activeId.value = id;
   }
   function openDocker(hostId: string, container: string, sudo: boolean) {
+    if (!canAddTab()) return;
     const id = uiId(), title = i18n.global.t("docker.shellTitle", { name: container });
     tabs.value.push({ id, kind: "terminal", title, panes: [{ id: uiId(), hostId, title, docker: { hostId, container, sudo } }], direction: "vertical", broadcast: false, included: [] });
     activeId.value = id;
@@ -268,18 +396,20 @@ export const useWorkspace = defineStore("workspace", () => {
   function openVnc(vncId: string, title: string, mosaic = false) {
     if (!isEnabled('desktops')) { go('hosts'); return; }
     const kind = mosaic ? 'vnc-mosaic' : 'vnc-desktop', id = `${kind}-${vncId}`;
-    if (!tabs.value.some(tab => tab.id === id)) tabs.value.push({ id, kind, title, vncId });
+    if (!tabs.value.some(tab => tab.id === id)) { if (!canAddTab()) return; tabs.value.push({ id, kind, title, vncId }); }
     module.value = 'desktops'; activeId.value = id;
   }
   function openEditor(endpointId: string, path: string) {
     let tab = tabs.value.find(tab => tab.kind === "editor" && tab.endpointId === endpointId && tab.path === path);
     if (!tab) {
+      if (!canAddTab()) return;
       tab = { id: uiId(), kind: "editor", title: path.replace(/\\/g, "/").split("/").pop() || path, endpointId, path, dirty: false };
       tabs.value.push(tab);
     }
     activeId.value = tab.id;
   }
   function closeTab(id: string, discard = false) {
+    if (tabs.value.length === 1 && tabs.value[0]?.kind === "hosts") return;
     if (!discard && tabs.value.find(tab => tab.id === id)?.dirty) { pendingCloseId.value = id; return; }
     pendingCloseId.value = "";
     tabs.value = tabs.value.filter((t) => t.id !== id);
@@ -309,8 +439,14 @@ export const useWorkspace = defineStore("workspace", () => {
     }
     settings.value = await api.app.saveSettings(value);
     applyAppearance(settings.value.theme, settings.value.density);
+    await applyLanguage(settings.value.language);
   }
   function locked() {
+    lockGeneration++;
+    // Locked before an answer: ask again after unlocking.
+    if (sessionChecking.value || restoreQuestion.value) { sessionChecked = false; restoreQuestion.value = null; }
+    clearTimeout(saveTimer);
+    workspaceAction.value = null;
     vault.value.unlocked = false;
     pendingCloseId.value = "";
     // Editor tabs stay: their text is kept in `editorState` (hidden while locked).
@@ -328,9 +464,10 @@ export const useWorkspace = defineStore("workspace", () => {
       vault.value = await (vault.value.exists
         ? api.vault.unlock(password, remember)
         : api.vault.create(password, remember));
-      settings.value = await api.app.getSettings();
+      await loadSettings();
       await refresh();
       if (!tabs.value.length) go("hosts");
+      await checkSession();
     } finally {
       busy.value = false;
     }
@@ -341,15 +478,24 @@ export const useWorkspace = defineStore("workspace", () => {
     await api.app.answerPrompt(prompt.request_id, answer);
     prompts.value.shift();
   }
+  async function loadSettings(reportFailure = false) {
+    try {
+      settings.value = await api.app.getSettings();
+      await applyLanguage(settings.value.language);
+    } catch (e) {
+      await setLanguage(FALLBACK);
+      if (reportFailure) throw e;
+    }
+  }
   async function initialize() {
     try {
       const result = await Promise.all([
         api.vault.status(),
         api.app.info(),
-        api.app.getSettings(),
+        loadSettings(),
       ]);
-      [vault.value, info.value, settings.value] = result;
-      applyAppearance(settings.value.theme, settings.value.density);
+      [vault.value, info.value] = result;
+      if (settings.value) applyAppearance(settings.value.theme, settings.value.density);
       await Promise.all([
         api.events.onVaultLocked(locked),
         api.events.onQuitRequested(() => { quitRequested.value = true; }),
@@ -366,6 +512,7 @@ export const useWorkspace = defineStore("workspace", () => {
       if (vault.value.unlocked) {
         await refresh();
         go("hosts");
+        await checkSession();
       }
     } catch (e) {
       error(e);
@@ -374,6 +521,8 @@ export const useWorkspace = defineStore("workspace", () => {
     }
   }
   return {
+    savedWorkspaces, restoreQuestion, restoreSummary, sessionChecking, workspaceAction,
+    reloadWorkspaces, answerSession, dismissSession, openWorkspace, saveWorkspace, deleteWorkspace,
     quitRequested,
     ready,
     busy,
@@ -423,5 +572,6 @@ export const useWorkspace = defineStore("workspace", () => {
     authenticated,
     answer,
     initialize,
+    loadSettings,
   };
 });

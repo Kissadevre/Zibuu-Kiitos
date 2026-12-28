@@ -19,6 +19,7 @@ import {
 import type { Host } from "../api";
 import { hosts } from "../api";
 import { useWorkspace } from "../stores/workspace";
+import HostServerStats from "./HostServerStats.vue";
 import HostZabbix from "./HostZabbix.vue";
 import UiButton from "./UiButton.vue";
 import StatusDot from "./StatusDot.vue";
@@ -132,6 +133,7 @@ async function test() {
         <span v-for="tag in host.tags" :key="tag" class="chip">{{ tag }}</span>
       </div>
     </div>
+    <HostServerStats v-if="s.isEnabled('system')" :host-id="host.id" />
     <HostZabbix :host-id="host.id" />
     <p v-if="host.notes" class="notes">{{ host.notes }}</p>
     <p class="detail-hint">

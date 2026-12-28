@@ -1,0 +1,9 @@
+{
+  "title": "Actualización disponible",
+  "available": "Kiitos {version} está disponible. Revisa los detalles en Ajustes → General.",
+  "current": "Ya tienes la versión más reciente.",
+  "restartHint": "Se instalará la actualización y Kiitos se reiniciará. Guarda tu trabajo antes de continuar.",
+  "noNotes": "Esta versión no incluye notas.",
+  "install": "Instalar y reiniciar",
+  "later": "Más tarde"
+}

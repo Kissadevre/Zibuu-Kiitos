@@ -59,8 +59,8 @@ onMounted(() => s.run(load));
         <label class="field">
           <span>{{ t('automations.shell') }}</span>
           <span class="select-control"><select v-model="draft.shell">
-            <option value="bash">bash</option>
-            <option value="sh">sh</option>
+            <option value="bash">{{ t("snippets.bash") }}</option>
+            <option value="sh">{{ t("snippets.sh") }}</option>
           </select></span>
         </label>
         <label class="field">

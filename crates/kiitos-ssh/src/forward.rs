@@ -197,8 +197,9 @@ pub async fn start_remote(
     {
         let mut map = conn.remote_targets.lock().await;
         if map.contains_key(&key) {
-            return Err(SshError::Other(format!(
-                "{bind}:{port} ya se reenvía en esta conexión"
+            return Err(SshError::Other(kiitos_i18n::t!(
+                "tunnel.duplicate",
+                address = format!("{bind}:{port}")
             )));
         }
         map.insert(key.clone(), (target_host, target_port, stop_rx));

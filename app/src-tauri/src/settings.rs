@@ -70,6 +70,7 @@ pub struct AppSettings {
     pub theme: String,
     /// `compact` or `comfortable`.
     pub density: String,
+    /// `system` or the code of a folder in `app/src/locales`.
     pub language: String,
     pub agent_path: Option<String>,
     /// `stable` or `beta`.
@@ -79,6 +80,8 @@ pub struct AppSettings {
     pub sftp_concurrency: u32,
     pub sftp_show_hidden: bool,
     pub monitor_concurrency: u32,
+    /// Seconds between readings of the server overview (2–60).
+    pub stats_interval_secs: u32,
     pub check_retention_days: u32,
     pub rollup_retention_days: u32,
     pub terminal: TerminalSettings,
@@ -104,6 +107,16 @@ impl AppSettings {
     }
 }
 
+/// Locale of the system, such as `es-MX`.
+pub fn system_locale() -> Option<String> {
+    sys_locale::get_locale()
+}
+
+/// Language of the texts written by Rust.
+pub fn apply_language(setting: &str) {
+    kiitos_i18n::set_language(setting, system_locale().as_deref());
+}
+
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
@@ -114,7 +127,7 @@ impl Default for AppSettings {
             start_with_system: false,
             theme: "system".into(),
             density: "compact".into(),
-            language: "es".into(),
+            language: "system".into(),
             agent_path: None,
             update_channel: "stable".into(),
             check_updates: true,
@@ -122,6 +135,7 @@ impl Default for AppSettings {
             sftp_concurrency: 3,
             sftp_show_hidden: false,
             monitor_concurrency: 16,
+            stats_interval_secs: 5,
             check_retention_days: 30,
             rollup_retention_days: 365,
             terminal: TerminalSettings::default(),

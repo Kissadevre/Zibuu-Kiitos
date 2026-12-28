@@ -523,9 +523,11 @@ pub async fn import(
             match keys_by_fp.get(&k.fingerprint) {
                 Some(id) => Some(id.clone()),
                 None => {
-                    report.warnings.push(format!(
-                        "{who}: falta la llave «{}» ({})",
-                        k.name, k.fingerprint
+                    report.warnings.push(kiitos_i18n::t!(
+                        "portable.key_missing",
+                        item = who,
+                        name = k.name,
+                        fingerprint = k.fingerprint
                     ));
                     None
                 }
@@ -566,11 +568,15 @@ pub async fn import(
             };
             match (found, strategy) {
                 (Some(e), ConflictStrategy::Skip) => {
-                    report.skipped.push(format!("identidad {}", i.name));
+                    report
+                        .skipped
+                        .push(kiitos_i18n::t!("portable.identity", name = i.name));
                     identity_map.insert(i.id.clone(), e.id.clone());
                 }
                 (Some(e), ConflictStrategy::Replace) => {
-                    report.updated.push(format!("identidad {}", i.name));
+                    report
+                        .updated
+                        .push(kiitos_i18n::t!("portable.identity", name = i.name));
                     if !dry_run {
                         db.save_identity(vault, Some(&e.id), input).await?;
                     }
@@ -578,9 +584,13 @@ pub async fn import(
                 }
                 (found, _) => {
                     if found.is_some() {
-                        report.conflicts.push(format!("identidad {}", i.name));
+                        report
+                            .conflicts
+                            .push(kiitos_i18n::t!("portable.identity", name = i.name));
                     }
-                    report.created.push(format!("identidad {}", i.name));
+                    report
+                        .created
+                        .push(kiitos_i18n::t!("portable.identity", name = i.name));
                     if !dry_run {
                         let new = db.save_identity(vault, None, input).await?;
                         identity_map.insert(i.id.clone(), new.id);
@@ -601,11 +611,15 @@ pub async fn import(
             if let Some(e) = found {
                 group_map.insert(g.id.clone(), e.id.clone());
                 if strategy != ConflictStrategy::Replace {
-                    report.skipped.push(format!("grupo {path}"));
+                    report
+                        .skipped
+                        .push(kiitos_i18n::t!("portable.group", name = path));
                     continue;
                 }
                 // Replace: restore the exported defaults, keep the position.
-                report.updated.push(format!("grupo {path}"));
+                report
+                    .updated
+                    .push(kiitos_i18n::t!("portable.group", name = path));
                 if !dry_run {
                     let current = db.get_group(&e.id).await?;
                     db.update_group(
@@ -631,7 +645,9 @@ pub async fn import(
                 }
                 continue;
             }
-            report.created.push(format!("grupo {path}"));
+            report
+                .created
+                .push(kiitos_i18n::t!("portable.group", name = path));
             if dry_run {
                 group_map.insert(g.id.clone(), format!("dry:{}", g.id));
                 continue;
@@ -746,7 +762,7 @@ pub async fn import(
                 if db.save_host(vault, Some(&host_id), input).await.is_err() {
                     report
                         .warnings
-                        .push(format!("jump host ignorado para {host_id}"));
+                        .push(kiitos_i18n::t!("portable.jump_ignored", host = host_id));
                 }
             }
         }
@@ -761,12 +777,16 @@ pub async fn import(
                 db.get_host(&f.host).await.ok().map(|h| h.id)
             };
             let Some(host_id) = host_map.get(&f.host).cloned().or(local) else {
-                report
-                    .warnings
-                    .push(format!("túnel {}:{} sin host", f.bind_address, f.bind_port));
+                report.warnings.push(kiitos_i18n::t!(
+                    "portable.tunnel_no_host",
+                    address = format!("{}:{}", f.bind_address, f.bind_port)
+                ));
                 continue;
             };
-            let label = format!("túnel {}:{}", f.bind_address, f.bind_port);
+            let label = kiitos_i18n::t!(
+                "portable.tunnel",
+                address = format!("{}:{}", f.bind_address, f.bind_port)
+            );
             // An existing tunnel is skipped, or updated with Replace.
             let mut existing_id = None;
             if !host_id.starts_with("dry:") {
@@ -874,7 +894,9 @@ async fn import_extra(
                 match map_host(&h) {
                     Some(new) => config["host_id"] = serde_json::Value::String(new),
                     None => {
-                        report.warnings.push(format!("{label}: host no encontrado"));
+                        report
+                            .warnings
+                            .push(kiitos_i18n::t!("portable.host_missing", item = label));
                         continue;
                     }
                 }
@@ -884,7 +906,7 @@ async fn import_extra(
             else {
                 report
                     .warnings
-                    .push(format!("{label}: configuración no válida"));
+                    .push(kiitos_i18n::t!("portable.invalid", item = label));
                 continue;
             };
             let id = match (found, strategy) {
@@ -976,7 +998,7 @@ async fn import_extra(
             let found = existing
                 .iter()
                 .find(|e| e.name.eq_ignore_ascii_case(&a.name));
-            let label = format!("automatización {}", a.name);
+            let label = kiitos_i18n::t!("portable.automation", name = a.name);
             let id = match (found, strategy) {
                 (Some(_), ConflictStrategy::Skip) => {
                     report.skipped.push(label);
@@ -1119,9 +1141,11 @@ async fn import_desktops(
     // Exported desktop id → local id, for the mosaics.
     let mut ids: HashMap<&str, String> = HashMap::new();
     for d in s.desktops.iter().flatten() {
-        let label = format!("escritorio {}", d.name);
+        let label = kiitos_i18n::t!("portable.desktop", name = d.name);
         let Ok(host_id) = item_host(d.host.as_deref(), &d.mode, map_host) else {
-            report.warnings.push(format!("{label}: host no encontrado"));
+            report
+                .warnings
+                .push(kiitos_i18n::t!("portable.host_missing", item = label));
             continue;
         };
         let input = VncDesktopInput {
@@ -1138,7 +1162,7 @@ async fn import_desktops(
         if input.validate().is_err() {
             report
                 .warnings
-                .push(format!("{label}: configuración no válida"));
+                .push(kiitos_i18n::t!("portable.invalid", item = label));
             continue;
         }
         let found = existing.iter().find(|e| {
@@ -1193,7 +1217,7 @@ async fn import_desktops(
         if input.validate().is_err() {
             report
                 .warnings
-                .push(format!("{label}: configuración no válida"));
+                .push(kiitos_i18n::t!("portable.invalid", item = label));
             continue;
         }
         let found = existing
@@ -1237,9 +1261,11 @@ async fn import_minecraft(
 ) -> Result<()> {
     let existing = db.minecraft_servers().await?;
     for m in s.minecraft_servers.iter().flatten() {
-        let label = format!("servidor de Minecraft {}", m.name);
+        let label = kiitos_i18n::t!("portable.minecraft", name = m.name);
         let Ok(host_id) = item_host(m.host.as_deref(), &m.mode, map_host) else {
-            report.warnings.push(format!("{label}: host no encontrado"));
+            report
+                .warnings
+                .push(kiitos_i18n::t!("portable.host_missing", item = label));
             continue;
         };
         let input = kiitos_core::minecraft::MinecraftServerInput {
@@ -1256,7 +1282,7 @@ async fn import_minecraft(
         if input.validate().is_err() {
             report
                 .warnings
-                .push(format!("{label}: configuración no válida"));
+                .push(kiitos_i18n::t!("portable.invalid", item = label));
             continue;
         }
         let found = existing.iter().find(|e| {

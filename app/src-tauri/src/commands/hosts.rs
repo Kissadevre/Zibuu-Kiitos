@@ -76,7 +76,7 @@ pub async fn host_duplicate(state: S<'_>, id: String) -> AppResult<Host> {
         None => None,
     };
     let mut input = kiitos_portable::export::host_to_input(h);
-    input.name = format!("{} (copia)", input.name);
+    input.name = kiitos_i18n::t!("hosts.copy", name = input.name);
     input.password = resolved_password;
     Ok(state.db.save_host(&v, None, input).await?)
 }

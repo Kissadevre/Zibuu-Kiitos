@@ -1,8 +1,34 @@
-# Sistema: servicios y logs
+# Sistema: resumen, servicios y logs
 
-Módulo de la barra lateral con dos pestañas, Servicios y Logs. Plan en
+Módulo de la barra lateral con tres pestañas: Resumen, Servicios y Logs. Planes
+en [PLAN-1.3 §2](../PLAN-1.3.md#2-panel-del-servidor) y
 [PLAN-1.1 §4](../PLAN-1.1.md#4-servicios-y-logs). Las bases (sudo, registro de
 acciones y logs en vivo) están en [acciones en servidores](acciones-servidor.md).
+
+## Resumen
+
+- **Datos:** sistema, CPU (total y por núcleo), carga, memoria, swap, discos
+  (espacio e inodos), red por interfaz y los 10 procesos que más CPU y memoria
+  usan. Es solo lectura.
+- **Lectura:** `system_stats` ejecuta un solo comando (`read.sh` del paquete
+  `kiitos-stats`) con `sh`, sin sudo ni nada instalado en el servidor. Lee
+  `/proc`, `df`, `ps` y `/etc/os-release`; funciona con herramientas GNU y
+  BusyBox.
+- **Porcentajes y tráfico:** salen de comparar dos lecturas. La primera toma dos
+  muestras con 1 s de diferencia; las siguientes usan la anterior si tiene
+  entre 1 y 90 s y es de la misma conexión.
+- **Frecuencia:** cada 5 s (de 2 a 60, `stats_interval_secs`) y solo mientras el
+  resumen se ve. Las gráficas guardan 10 minutos en memoria.
+- **Detalle del host:** una lectura con `only_connected`, que nunca abre una
+  conexión, y un botón para actualizar.
+- **Discos:** no salen los sistemas de archivos virtuales ni un mismo disco
+  montado en otro sitio. El porcentaje es el de `df`,
+  con 100 % como máximo. Aviso al 80 % y al 90 %.
+- **Procesos:** 100 % es un núcleo entero, como en `top`.
+- **Reinicio pendiente:** solo en Debian y derivados
+  (`/var/run/reboot-required`); en los demás, «No disponible».
+- **Errores:** `stats_unsupported` si no es Linux y `stats_failed` si el servidor
+  no deja ejecutar el comando o no responde en 30 s.
 
 ## Servicios (systemd)
 

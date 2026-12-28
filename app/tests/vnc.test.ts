@@ -13,9 +13,9 @@ describe('VNC layout, ordering and actionable errors', () => {
     expect(moveDesktop(ids, 0, -1)).toEqual(ids); expect(moveDesktop(ids, 2, 1)).toEqual(ids); expect(moveDesktop(ids, 0, 1)).toEqual(['b', 'a', 'c']);
   });
   it('maps every transport error and keeps the server refusal detail', () => {
-    for (const code of ['vnc_auth', 'vnc_password_required', 'vnc_unsupported_auth', 'vnc_timeout', 'vnc_io', 'vnc_refused', 'vnc_too_many', 'vnc_closed', 'vnc_protocol']) expect(vncError({ code }).key).toBe(`vnc.errors.${code}`);
+    for (const code of ['vnc_auth', 'vnc_password_required', 'vnc_unsupported_auth', 'vnc_timeout', 'vnc_io', 'vnc_refused', 'vnc_too_many', 'vnc_closed', 'vnc_protocol']) expect(vncError({ code }).key).toBe(`errors.${code}`);
     expect(vncError({ code: 'vnc_refused', detail: 'Maintenance' }).detail).toBe('Maintenance');
-    expect(vncError({ code: 'vnc_auth' }).editable).toBe(true); expect(vncError({ code: 'vnc_io' }).editable).toBe(false); expect(vncError(null).key).toBe('vnc.errors.vnc_protocol');
+    expect(vncError({ code: 'vnc_auth' }).editable).toBe(true); expect(vncError({ code: 'vnc_io' }).editable).toBe(false); expect(vncError(null).key).toBe('errors.vnc_protocol');
     expect(specialKeys.filter(k => /^f\d+$/.test(k.id))).toHaveLength(12);
   });
 });

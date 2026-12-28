@@ -1,0 +1,17 @@
+{
+  "minecraft": "Minecraft",
+  "desktops": "Desktops",
+  "system": "System",
+  "docker": "Docker",
+  "hosts": "Hosts",
+  "keys": "Keys",
+  "sftp": "SFTP",
+  "monitoring": "Monitoring",
+  "zabbix": "Zabbix",
+  "automations": "Automations",
+  "settings": "Settings",
+  "tunnels": "Tunnels",
+  "identities": "Identities",
+  "known": "Known hosts",
+  "portable": "Import and export"
+}

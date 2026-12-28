@@ -1,0 +1,16 @@
+{
+  "title": "Live logs",
+  "demo": "Demo of the shared component with sample data.",
+  "sudo": "Simulate source with sudo",
+  "pause": "Pause",
+  "resume": "Resume",
+  "search": "Search logs",
+  "export": "Export logs",
+  "content": "Log lines",
+  "empty": "No lines to show.",
+  "ended": "The stream ended (code {code}).",
+  "count": "{count} line | {count} lines",
+  "live": "Live",
+  "paused": "View paused · the buffer keeps receiving",
+  "limit": "Last 10,000 lines"
+}

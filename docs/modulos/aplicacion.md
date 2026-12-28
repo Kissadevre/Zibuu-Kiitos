@@ -31,7 +31,48 @@ minutos y bloqueo manual ([seguridad](../SEGURIDAD.md#bóveda)).
 
 Barra lateral: Hosts, Terminal, SFTP, Llaves, Monitoreo, Zabbix,
 Automatizaciones, Ajustes. Paleta de comandos global (buscar hosts, acciones y
-ajustes). Atajos de teclado configurables.
+ajustes).
+
+Atajos de teclado:
+
+| Acción | macOS | Linux y Windows |
+|---|---|---|
+| Buscar | `⌘ K` | `Ctrl K` |
+| Cerrar la pestaña activa | `⌘ W` | `Ctrl W` o `Ctrl Mayús W` |
+| Guardar en el editor | `⌘ S` | `Ctrl S` |
+
+En Linux y Windows, dentro de una terminal o un escritorio remoto `Ctrl W` llega
+al servidor (en la consola borra una palabra); ahí se usa `Ctrl Mayús W`. Cerrar
+un archivo con cambios sin guardar pide confirmación.
+
+## Sesión y espacios guardados
+
+Kiitos recuerda las pestañas abiertas. Al volver a abrirlo y desbloquear la
+bóveda pregunta **Restaurar** o **Empezar de cero**, con el número de pestañas y
+servidores. Si solo estaba abierta la pantalla de Hosts, no pregunta.
+
+- **Vuelven:** módulos, detalles de hosts, terminales con sus divisiones (también
+  las de contenedores), archivos del editor, escritorios y mosaicos, en su orden.
+- **No vuelven:** el contenido de las terminales, los programas que corrían en
+  ellas, el broadcast ni los cambios sin guardar del editor.
+- **Conexiones:** cada pestaña conecta o carga al entrar en ella, no todas de
+  golpe.
+- **Lo que falta:** se omiten los hosts, escritorios y mosaicos borrados y los
+  módulos desactivados, y un aviso dice cuántas pestañas no volvieron.
+- **Guardado:** se escribe poco después de cada cambio, así que también sirve tras
+  un cierre inesperado. Mientras la pregunta no se responde, la sesión anterior
+  no se toca. Bloquear la bóveda no cierra las pestañas y, una vez
+  respondida, no se vuelve a preguntar hasta el siguiente arranque.
+
+**Espacios guardados:** la disposición actual se guarda con un nombre
+(«Producción») y se abre desde la paleta de comandos o la barra lateral. Abrir
+uno añade sus pestañas y no cierra las que haya. Se pueden renombrar, actualizar
+con las pestañas actuales y borrar.
+
+**Datos:** solo identificadores, rutas, nombres de contenedores y disposición;
+nunca comandos, salida ni secretos. La última sesión se queda en el equipo; los
+espacios guardados entran en el [respaldo](respaldo.md). Comandos `session_last`,
+`session_save`, `workspace_list`, `workspace_save` y `workspace_delete`.
 
 ## Módulos activos
 
@@ -64,8 +105,8 @@ activado. Un respaldo restaurado trae los módulos que tenía el equipo de orige
 
 - Tema claro u oscuro según el SO, con selector manual (PrimeVue Aura).
 - Temas de terminal independientes del tema de la app.
-- Interfaz en **español**; todos los textos pasan por vue-i18n para añadir
-  inglés y otros idiomas más adelante.
+- Interfaz en **español** e **inglés**, elegible en los ajustes y en el primer
+  arranque. Cómo añadir otro: [Idiomas](../IDIOMAS.md).
 
 ## Actualizaciones
 
@@ -77,5 +118,7 @@ activado. Un respaldo restaurado trae los módulos que tenía el equipo de orige
 ## Diagnóstico
 
 - Versión completa visible en "Acerca de" (`26W52A-MAIN-0.1.0-abc1234`).
+- "Acerca de" indica que Kiitos es un producto de Zibuu Studios y enlaza a
+  [zibuu.net](https://zibuu.net/).
 - Botón "Copiar diagnóstico" para abrir issues.
 - Reportes de errores opt-in (servicio pendiente).

@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest'
 import {readFileSync,readdirSync} from 'node:fs'
 import {dirname,resolve} from 'node:path'
 import {colors,radii,fonts,terminalThemes} from '../src/theme/tokens'
-import {es} from '../src/locales/es'
+import {es} from '../src/locales'
 import {errorCodes} from '../src/api'
 function luminance(hex:string){const values=hex.slice(1).match(/../g)!.map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return values[0]!*.2126+values[1]!*.7152+values[2]!*.0722}
 function contrast(a:string,b:string){const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}

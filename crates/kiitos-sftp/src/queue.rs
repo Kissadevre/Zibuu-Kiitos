@@ -176,7 +176,10 @@ async fn walk(
     dirs: &mut Vec<Vec<String>>,
 ) -> Result<()> {
     let Some(e) = ep.stat(path).await? else {
-        return Err(SftpError::Other(format!("{path}: no existe")));
+        return Err(SftpError::Other(kiitos_i18n::t!(
+            "sftp.missing",
+            path = path
+        )));
     };
     let is_dir =
         e.kind == EntryKind::Dir || (e.kind == EntryKind::Symlink && e.target_is_dir && follow);
@@ -418,14 +421,17 @@ async fn run(
             .await?
             .is_some_and(|e| e.kind == EntryKind::Symlink)
     {
-        return Err(SftpError::Other(format!(
-            "{} es un enlace simbólico y no se sigue",
-            req.source_path
+        return Err(SftpError::Other(kiitos_i18n::t!(
+            "sftp.link",
+            path = req.source_path
         )));
     }
     let root_name = endpoint::file_name(&req.source_path);
     if !safe_name(&root_name) {
-        return Err(SftpError::Other(format!("nombre no válido: {root_name}")));
+        return Err(SftpError::Other(kiitos_i18n::t!(
+            "sftp.name",
+            name = root_name
+        )));
     }
     walk(
         &req.source,
@@ -544,8 +550,9 @@ async fn run(
             }
         }
         if same_file(&req.source, &f.src, &req.dest, &target).await {
-            return Err(SftpError::Other(format!(
-                "origen y destino son el mismo archivo: {target}"
+            return Err(SftpError::Other(kiitos_i18n::t!(
+                "sftp.same",
+                path = target
             )));
         }
         let key = reserve_key(&req.dest, &target);

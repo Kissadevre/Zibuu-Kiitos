@@ -19,7 +19,7 @@ finally {
 } }
 </script>
 <template>
-  <Modal v-if="o.showUpdate && o.update && s.vault.unlocked" :title="t('updates.title')" @close="!busy && (o.showUpdate=false)">
+  <Modal v-if="o.showUpdate && o.update && s.vault.unlocked && s.settings?.onboarding_done && !s.sessionChecking && !s.restoreQuestion && !s.prompts.length && !s.workspaceAction" :title="t('updates.title')" @close="!busy && (o.showUpdate=false)">
     <p class="update-version">
       {{ o.update.current_version }}
       →

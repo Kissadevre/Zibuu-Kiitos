@@ -1,0 +1,12 @@
+{
+  "title": "Snippets",
+  "hint": "Save commands with variables to insert them in the terminal.",
+  "new": "New snippet",
+  "insertTitle": "Insert snippet in the terminal",
+  "target": "Target panel: {name}",
+  "broadcastTarget": "Broadcast active from {name}: it will be sent to all included panels.",
+  "render": "Resolve variables",
+  "insert": "Insert in terminal",
+  "bash": "bash",
+  "sh": "sh"
+}

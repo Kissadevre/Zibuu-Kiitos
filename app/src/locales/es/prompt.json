@@ -1,0 +1,18 @@
+{
+  "hostKey": "Verifica la identidad del servidor",
+  "hostKeyDescription": "Es la primera vez que conectas con este servidor. Verifica la huella por un canal de confianza.",
+  "changed": "La llave del servidor cambió",
+  "changedWarning": "La identidad no coincide con la guardada. Podría tratarse de una suplantación. Rechaza la conexión hasta verificar el cambio.",
+  "previous": "Huella anterior",
+  "current": "Huella presentada",
+  "fingerprint": "Huella SHA-256",
+  "reject": "Rechazar",
+  "once": "Aceptar una vez",
+  "always": "Confiar siempre",
+  "password": "Contraseña de SSH",
+  "passphrase": "Passphrase de la llave",
+  "credentialDescription": "Autentícate como {username} en {host}.",
+  "remember": "Guardar en la bóveda",
+  "connect": "Conectar",
+  "queue": "Solicitud {position} en espera"
+}

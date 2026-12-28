@@ -133,6 +133,12 @@ pub async fn prompt_answer(
     Ok(())
 }
 
+/// For the interface to resolve the `system` language like Rust does.
+#[tauri::command]
+pub fn system_locale() -> Option<String> {
+    settings::system_locale()
+}
+
 #[tauri::command]
 pub async fn settings_get(state: S<'_>) -> AppResult<AppSettings> {
     Ok(state.settings().await)
@@ -145,6 +151,7 @@ pub async fn settings_save(
     mut value: AppSettings,
 ) -> AppResult<AppSettings> {
     value.normalize_modules();
+    value.stats_interval_secs = value.stats_interval_secs.clamp(2, 60);
     // Held until saved: runs are admitted under the read lock, so none can
     // start between this check and the module being off.
     let mut current = state.settings.write().await;
@@ -183,6 +190,12 @@ pub async fn settings_save(
     }
     state.db.set_setting(settings::KEY, &value).await?;
     *current = value.clone();
+    if previous.language != value.language {
+        settings::apply_language(&value.language);
+        if let Err(e) = crate::tray::translate(&app) {
+            tracing::warn!("could not translate the menus: {e}");
+        }
+    }
     Ok(value)
 }
 

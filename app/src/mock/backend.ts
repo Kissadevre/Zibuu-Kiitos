@@ -1,5 +1,7 @@
+import { createWorkspacesMock } from "./workspaces";
 import { createVncMock } from "./vnc";
 import { createMinecraftMock } from "./minecraft";
+import { createStatsMock } from "./stats";
 import { createSystemMock } from "./system";
 import { createDockerMock } from "./docker";
 import { createEditorMock } from "./editor";
@@ -30,6 +32,7 @@ import type {
 
 function clone<T>(value: T): T { return JSON.parse(JSON.stringify(value)) as T }
 const settings: AppSettings = {
+  stats_interval_secs: 5,
   disabled_modules: [],
   autolock_minutes: 15,
   lock_on_suspend: true,
@@ -244,16 +247,22 @@ async function prompt(event: string, data: object) {
 }
 export async function installMock() {
   settings.disabled_modules = [];
+  settings.language = "es";
   Object.assign(settings, JSON.parse(sessionStorage.getItem('kiitos-mock-settings') || '{}'));
-  const scenario = new URL(window.location.href).searchParams.get("scenario");
+  const params = new URL(window.location.href).searchParams;
+  if (!sessionStorage.getItem("kiitos-mock-settings") && params.has("language")) settings.language = params.get("language")!;
+  const scenario = params.get("scenario");
   const empty = scenario === "empty";
+  const workspacesMock = createWorkspacesMock(params.has('sessionRestore'));
+  const deletedHosts: string[] = JSON.parse(sessionStorage.getItem('kiitos-mock-deleted-hosts') || '[]');
+  for (const id of deletedHosts) { const index = hosts.findIndex(h => h.id === id); if (index >= 0) hosts.splice(index, 1); }
   if (empty) for (const rows of [hosts, groups, keys, identities, forwards, known, tunnels]) rows.length = 0;
   const vault = {
     exists:
       scenario === "locked" ||
       sessionStorage.getItem("kiitos-mock-created") === "1",
     unlocked: false,
-    keyring_available: true,
+    keyring_available: !new URL(window.location.href).searchParams.has('noKeyring'),
     remember_on_device: false,
   };
   settings.onboarding_done = vault.exists;
@@ -334,6 +343,7 @@ export async function installMock() {
   const dockerMock = createDockerMock(editorMock.checkSudo, editorMock.addAudit);
   const minecraftMock = createMinecraftMock(editorMock.addAudit, empty);
   const vncMock = createVncMock(empty);
+  const statsMock = createStatsMock();
   const systemMock = createSystemMock(editorMock.checkSudo, editorMock.addAudit);
   const operations=createOperationsMock({empty,hosts,groups,unlocked:()=>vault.unlocked,enabled:module=>!settings.disabled_modules.includes(module),prompt});
   const calls: { command: string; args: Record<string, unknown> }[] = [];
@@ -355,16 +365,19 @@ export async function installMock() {
           "app_quit",
           "log_stream_stop_all",
           "vnc_close", "vnc_close_all",
-          "settings_get",
+          "settings_get", "settings_save", "system_locale",
           "prompt_answer",
           "backup_pick", "backup_unlock", "backup_restore", "backup_cancel",
         ].includes(cmd)
       )
         fail("locked");
+      if (workspacesMock.handles(cmd)) return workspacesMock.call(cmd, a);
       if (backup.handles(cmd)) return backup.call(cmd, a);
       if(cmd === "key_forget_file"){pickedTokens.delete(arg<string>("token"));return}
       if(vncMock.handles(cmd)) return vncMock.call(cmd,a);
       if(minecraftMock.handles(cmd)) return minecraftMock.call(cmd,a);
+      statsMock.observe(cmd, a);
+      if (cmd === "system_stats") return statsMock.read(a);
       if(systemMock.handles(cmd)) return systemMock.call(cmd,a);
       if(dockerMock.handles(cmd,a)) return dockerMock.call(cmd,a);
       if(editorMock.handles(cmd)) return editorMock.call(cmd,a);
@@ -422,6 +435,9 @@ export async function installMock() {
           };
         case "app_diagnostics":
           return "Kiitos 0.1.0 · Linux x86_64 · Mock IPC · Sin secretos";
+        case "system_locale":
+          if (params.has("localeFailure")) throw new Error("Mock system locale failure");
+          return params.get("systemLocale") || "es-MX";
         case "settings_get":
           return clone(settings);
         case "settings_save":
@@ -456,6 +472,7 @@ export async function installMock() {
         }
         case "host_delete":
           remove(hosts, id);
+          deletedHosts.push(id); sessionStorage.setItem("kiitos-mock-deleted-hosts", JSON.stringify(deletedHosts));
           return;
         case "host_set_favorite":
           get(hosts, id).favorite = arg<boolean>("favorite");

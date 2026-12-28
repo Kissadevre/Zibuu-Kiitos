@@ -16,7 +16,7 @@ const { t } = useI18n(), workspace = useWorkspace(), target = ref<HTMLElement>()
 const clipboardOpen = ref(false), clipboardText = ref(''), special = ref('cad');
 const controlled = computed(() => !props.tile || props.control);
 let rfb: RFB | undefined, channel: VncChannel | undefined, generation = 0, disposed = false, timer: ReturnType<typeof setTimeout> | undefined;
-const message = computed(() => credentialsBug.value ? t('vnc.errors.credentials') : failure.value ? t(failure.value.key, { detail: failure.value.detail }) : '');
+const message = computed(() => credentialsBug.value ? t('errors.credentials') : failure.value ? t(failure.value.key, { detail: failure.value.detail }) : '');
 function stop() { generation++; clearTimeout(timer); rfb?.disconnect(); rfb = undefined; channel?.close(); channel = undefined; }
 async function connect() {
   stop(); if (disposed || document.hidden) return;

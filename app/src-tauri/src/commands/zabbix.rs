@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use kiitos_core::zabbix::{ZabbixLink, ZabbixServer, ZabbixServerInput};
-use kiitos_zabbix::{Client, ZHost, ZItem, ZPoint, ZProblem};
+use kiitos_zabbix::{Client, ZHost, ZItem, ZPoint, ZProblem, ZProblemUpdate, ZUpdateResult};
 use serde::Serialize;
 use tauri::{Emitter, State};
 use tokio::sync::Mutex;
@@ -194,22 +194,23 @@ pub async fn zabbix_host_problems(state: S<'_>, host_id: String) -> AppResult<Ve
     Ok(out)
 }
 
+/// Closes and/or acknowledges problems of one server.
 #[tauri::command]
-pub async fn zabbix_acknowledge(
+pub async fn zabbix_update_problems(
     state: S<'_>,
     server_id: String,
     eventids: Vec<String>,
-    message: Option<String>,
-) -> AppResult<()> {
+    update: ZProblemUpdate,
+) -> AppResult<ZUpdateResult> {
     state.vault().await?;
     let s = server(&state, &server_id).await?;
-    client(&state, &s)
+    let result = client(&state, &s)
         .await?
-        .acknowledge(&eventids, message.as_deref())
+        .update_problems(&eventids, &update)
         .await
         .map_err(zerr)?;
     state.zabbix.last_poll.lock().await.remove(&server_id);
-    Ok(())
+    Ok(result)
 }
 
 #[tauri::command]

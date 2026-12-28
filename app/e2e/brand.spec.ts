@@ -118,7 +118,10 @@ for (const theme of ['light', 'dark'] as const) {
                 await shot(page, `rail-${variant}`);
 
                 await rail.getByRole('button', { name: 'Ajustes', exact: true }).click();
-                if (viewport.width === 390) await page.getByRole('button', { name: 'Plegar barra lateral', exact: true }).click();
+                if (viewport.width === 390) {
+                    await page.getByRole('button', { name: 'Plegar barra lateral', exact: true }).click();
+                    await expect(page.getByRole('combobox', { name: 'Sección de ajustes', exact: true })).toBeVisible();
+                }
                 await section(page, 'about');
                 const about = page.locator('.about-brand');
                 await horizontal(about, theme, '');

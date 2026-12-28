@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { MAX_PANES } from "../utils/workspaceLayout";
 import { uiId } from "../utils/ui";
 import { ref, computed } from "vue";
 import { useI18n } from "vue-i18n";
@@ -25,7 +26,7 @@ const broadcastIds = computed(
       .map((p) => p.sessionId!) || [],
 );
 function add() {
-  if (!split.value) return;
+  if (!split.value || (props.tab.panes?.length || 0) >= MAX_PANES) return;
   props.tab.direction = split.value;
   props.tab.panes?.push({
     id: uiId(),
@@ -64,6 +65,7 @@ function close(id: string) {
         <TerminalSnippets :target-name="focusedPane?.title || ''" :disabled="!focusedPane?.sessionId" :broadcast="!!tab.broadcast && !!tab.included?.includes(focused) && broadcastIds.length>1" @insert="insertSnippet" />
         <UiButton
           :label="t('terminal.splitH')"
+          :disabled="(tab.panes?.length || 0) >= MAX_PANES"
           @click="
             split = 'horizontal';
             hostId = tab.panes?.[0]?.hostId || '';
@@ -73,6 +75,7 @@ function close(id: string) {
 </UiButton
         ><UiButton
           :label="t('terminal.splitV')"
+          :disabled="(tab.panes?.length || 0) >= MAX_PANES"
           @click="
             split = 'vertical';
             hostId = tab.panes?.[0]?.hostId || '';

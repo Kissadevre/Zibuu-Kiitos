@@ -9,6 +9,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+kiitos-i18n = { path = "../kiitos-i18n" }
 csv = "1.4.0"
 kiitos-core = { path = "../kiitos-core" }
 kiitos-monitor = { path = "../kiitos-monitor" }

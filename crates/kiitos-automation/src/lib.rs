@@ -114,9 +114,10 @@ pub fn describe(step: &Step, vars: &BTreeMap<String, String>) -> String {
             render(&cfg_str(step, "remote_path"), vars),
             render(&cfg_str(step, "local_dir"), vars)
         ),
-        "wait" => format!(
-            "esperar {} s",
-            step.config
+        "wait" => kiitos_i18n::t!(
+            "step.wait",
+            seconds = step
+                .config
                 .get("seconds")
                 .and_then(serde_json::Value::as_u64)
                 .unwrap_or(0)
@@ -127,7 +128,7 @@ pub fn describe(step: &Step, vars: &BTreeMap<String, String>) -> String {
             if cfg_str(step, "contains").is_empty() {
                 format!("= {}", cfg_str(step, "equals"))
             } else {
-                format!("contiene «{}»", cfg_str(step, "contains"))
+                kiitos_i18n::t!("step.contains", text = cfg_str(step, "contains"))
             },
             cfg_str(step, "else")
         ),
@@ -214,20 +215,20 @@ pub async fn run_steps(
                     last_code == Some(want)
                 };
                 if pass {
-                    log("condición cumplida\n");
+                    log(&format!("{}\n", kiitos_i18n::t!("step.met")));
                 } else {
                     match cfg_str(step, "else").as_str() {
                         "skip_next" => {
-                            log("condición no cumplida: se omite el siguiente paso\n");
+                            log(&format!("{}\n", kiitos_i18n::t!("step.skip")));
                             i += 2;
                             continue;
                         }
-                        "continue" => log("condición no cumplida: se continúa\n"),
+                        "continue" => log(&format!("{}\n", kiitos_i18n::t!("step.continue"))),
                         _ => {
                             return HostOutcome::Failed {
                                 exit_code: last_code,
                                 step: i,
-                                reason: "condición no cumplida".into(),
+                                reason: kiitos_i18n::t!("step.not_met"),
                             };
                         }
                     }
@@ -235,7 +236,7 @@ pub async fn run_steps(
                 i += 1;
                 continue;
             }
-            other => Err(format!("paso desconocido: {other}")),
+            other => Err(kiitos_i18n::t!("step.unknown", kind = other)),
         };
         match result {
             Ok(code) => {
@@ -251,9 +252,9 @@ pub async fn run_steps(
                     return HostOutcome::Failed {
                         exit_code: code,
                         step: i,
-                        reason: format!(
-                            "código de salida {}",
-                            code.map_or("?".into(), |c| c.to_string())
+                        reason: kiitos_i18n::t!(
+                            "step.exit",
+                            code = code.map_or("?".into(), |c| c.to_string())
                         ),
                     };
                 }
@@ -279,9 +280,7 @@ pub async fn run_steps(
 pub fn parse_cron(expr: &str) -> Result<croner::Cron, String> {
     let fields = expr.split_whitespace().count();
     if fields != 5 && !expr.trim().starts_with('@') {
-        return Err(format!(
-            "se esperan 5 campos (minuto hora día mes día-semana), hay {fields}"
-        ));
+        return Err(kiitos_i18n::t!("cron.fields", count = fields));
     }
     croner::Cron::from_str(expr.trim()).map_err(|e| e.to_string())
 }

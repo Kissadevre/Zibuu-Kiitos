@@ -3,6 +3,7 @@
 mod commands;
 mod connect;
 mod error;
+mod menu;
 mod monitoring;
 mod paths;
 mod remote;
@@ -95,6 +96,7 @@ pub fn run() {
                     tracing::warn!("could not close interrupted automation runs: {e}");
                 }
                 let state = Arc::new(AppState::new(handle, db, VERSION.to_string()).await);
+                settings::apply_language(&state.settings().await.language);
                 state.try_unlock_from_keyring().await;
                 Ok::<_, kiitos_core::CoreError>(state)
             })?;
@@ -104,13 +106,14 @@ pub fn run() {
             commands::automations::spawn_scheduler(state.clone());
             app.manage(state);
             tray::create(app.handle())?;
+            if cfg!(target_os = "macos") {
+                app.set_menu(menu::macos(app.handle())?)?;
+            }
             if let Some(err) = restore_failed {
                 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
                 app.dialog()
-                    .message(format!(
-                        "No se pudo restaurar el respaldo. Tu bóveda quedó como estaba.\n\nDetalle: {err}"
-                    ))
-                    .title("Restaurar respaldo")
+                    .message(kiitos_i18n::t!("restore.failed", error = err))
+                    .title(kiitos_i18n::t!("restore.title"))
                     .kind(MessageDialogKind::Error)
                     .show(|_| {});
             }
@@ -166,7 +169,13 @@ pub fn run() {
             commands::vnc::vnc_close,
             commands::vnc::vnc_close_all,
             commands::vnc::vnc_save_screenshot,
+            commands::workspace::session_last,
+            commands::workspace::session_save,
+            commands::workspace::workspace_list,
+            commands::workspace::workspace_save,
+            commands::workspace::workspace_delete,
             commands::system::system_units,
+            commands::system::system_stats,
             commands::system::system_unit_status,
             commands::system::system_unit_action,
             commands::system::log_favorites,
@@ -190,6 +199,7 @@ pub fn run() {
             commands::vault::prompt_answer,
             commands::vault::settings_get,
             commands::vault::settings_save,
+            commands::vault::system_locale,
             commands::vault::app_info,
             commands::vault::app_set_unsaved,
             commands::vault::app_quit,
@@ -283,7 +293,7 @@ pub fn run() {
             commands::zabbix::zabbix_server_delete,
             commands::zabbix::zabbix_problems,
             commands::zabbix::zabbix_host_problems,
-            commands::zabbix::zabbix_acknowledge,
+            commands::zabbix::zabbix_update_problems,
             commands::zabbix::zabbix_hosts,
             commands::zabbix::zabbix_items,
             commands::zabbix::zabbix_series,

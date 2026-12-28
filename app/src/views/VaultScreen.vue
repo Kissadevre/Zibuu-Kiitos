@@ -18,6 +18,15 @@ import { useBackup } from "../stores/backup";
 import { portable } from "../api";
 import UiButton from "../components/UiButton.vue";
 import BrandLogo from "../components/BrandLogo.vue";
+import LanguageSelect from "../components/LanguageSelect.vue";
+const languageBusy = ref(false);
+async function language(value: string) {
+  if (!s.settings || languageBusy.value) return;
+  languageBusy.value = true;
+  try { await s.saveSettings({ ...s.settings, language: value }); }
+  catch (e) { s.error(e); }
+  finally { languageBusy.value = false; }
+}
 const emit = defineEmits<{ import: [] }>(),
   s = useWorkspace(),
   { t } = useI18n();
@@ -42,11 +51,11 @@ const strength = computed(() =>
 async function submit() {
   validation.value = "";
   if (password.value.length < 8) {
-    validation.value = t("vault.minimum");
+    validation.value = "vault.minimum";
     return;
   }
   if (creating.value && password.value !== repeat.value) {
-    validation.value = t("vault.mismatch");
+    validation.value = "vault.mismatch";
     return;
   }
   const wasCreating = creating.value;
@@ -92,6 +101,7 @@ onBeforeUnmount(() => {
       <div class="brand">
         <BrandLogo />
       </div>
+      <LanguageSelect class="vault-language" v-if="creating && !s.vault.unlocked && s.settings" :model-value="s.settings.language" :disabled="languageBusy" @update:model-value="language" />
       <template v-if="!s.vault.unlocked"
         >
 <p v-if="creating" class="eyebrow">
@@ -166,7 +176,7 @@ onBeforeUnmount(() => {
             ></label
           >
           <p v-if="validation" role="alert" class="danger-text">
-            {{ validation }}
+            {{ t(validation) }}
           </p>
           <UiButton
             type="submit"

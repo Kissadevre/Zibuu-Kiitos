@@ -9,20 +9,19 @@ import { languageFor } from '../utils/editor';
 import { openSearchPanel, gotoLine } from '@codemirror/search';
 import { languageExtension } from '../editor/languages';
 import { editorTheme } from '../theme/editor';
-import { editorPhrases } from '../editor/phrases';
+import { editorPhrases, translateEditorPanels } from '../editor/phrases';
 import { useI18n } from 'vue-i18n';
 const props = defineProps<{ modelValue: string; path: string; readonly?: boolean; wrap: boolean; active: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [text: string]; save: [] }>();
-const { t } = useI18n(), root = ref<HTMLElement>();
+const { t, locale } = useI18n(), root = ref<HTMLElement>();
 const wrapping = new Compartment(), theme = new Compartment(), editable = new Compartment();
 let view: EditorView | undefined, disposed = false, observer: MutationObserver | undefined;
 onMounted(async () => {
   const language = await languageExtension(props.path);
   if (disposed || !root.value) return;
   view = new EditorView({ parent: root.value, state: EditorState.create({ doc: props.modelValue, extensions: [
-    basicSetup, language, EditorState.phrases.of(editorPhrases()),
+    basicSetup, language, EditorState.phrases.of(editorPhrases()), EditorView.contentAttributes.of(() => ({ 'aria-label': t('editor.content') })),
     ['nginx', 'shell', 'properties', 'toml', 'kotlin', 'dockerfile'].includes(languageFor(props.path)) ? foldService.of(indentationFold) : [],
-    EditorView.contentAttributes.of({ 'aria-label': t('editor.content') }),
     editable.of([EditorState.readOnly.of(!!props.readonly), EditorView.editable.of(!props.readonly)]),
     wrapping.of(props.wrap ? EditorView.lineWrapping : []),
     theme.of(editorTheme(document.documentElement.classList.contains('dark'))),
@@ -31,6 +30,11 @@ onMounted(async () => {
   ] }) });
   observer = new MutationObserver(() => view?.dispatch({ effects: theme.reconfigure(editorTheme(document.documentElement.classList.contains('dark'))) }));
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+});
+watch(locale, () => {
+  if (!view) return;
+  view.dispatch({});
+  translateEditorPanels(view);
 });
 watch(() => props.modelValue, text => { if (view && text !== view.state.doc.toString()) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }); });
 watch(() => props.readonly, value => view?.dispatch({ effects: editable.reconfigure([EditorState.readOnly.of(!!value), EditorView.editable.of(!value)]) }));

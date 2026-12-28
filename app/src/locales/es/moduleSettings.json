@@ -1,0 +1,20 @@
+{
+  "toolsTitle": "Herramientas",
+  "backgroundTitle": "Trabajo en segundo plano",
+  "kept": "Tus datos se conservan. Puedes volver a activar cada módulo cuando lo necesites.",
+  "backgroundHint": "Estos módulos trabajan aunque su vista esté cerrada. Apagarlos ahorra recursos y conserva tus datos.",
+  "transferBusy": "Espera a que terminen las transferencias o cancélalas antes de desactivar SFTP.",
+  "dockerBusy": "Espera a que termine la actualización de Docker Compose o detenla antes de desactivar Docker.",
+  "automationBusy": "Espera a que terminen las automatizaciones o cancélalas antes de desactivar el módulo.",
+  "description": {
+    "keys": "Guarda e importa llaves SSH para tus conexiones.",
+    "sftp": "Explora y transfiere archivos entre equipos.",
+    "docker": "Gestiona contenedores y proyectos Docker Compose.",
+    "system": "Consulta servicios, procesos y registros de tus hosts.",
+    "minecraft": "Administra tus servidores de Minecraft.",
+    "desktops": "Conecta a escritorios remotos y organízalos en mosaicos.",
+    "monitoring": "Comprueba servicios y avisa cuando hay fallos.",
+    "zabbix": "Consulta problemas y métricas de tus servidores Zabbix.",
+    "automations": "Ejecuta tareas y flujos programados en tus hosts."
+  }
+}

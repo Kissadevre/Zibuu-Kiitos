@@ -80,10 +80,10 @@ const title = computed(() =>
         ? t("modules.identities")
         : t(props.item ? "tunnels.edit" : "tunnels.new"),
 );
-const none = { value: "", label: t("app.none") },
-  inherit = { value: "", label: t("hosts.inherit") };
+const none = computed(() => ({ value: "", label: t("app.none") })),
+  inherit = computed(() => ({ value: "", label: t("hosts.inherit") }));
 const options = (items: { id: string; name: string }[]) => [
-  none,
+  none.value,
   ...items.map((x) => ({ value: x.id, label: x.name })),
 ];
 const auth = () =>
@@ -106,7 +106,7 @@ const fields = computed<Field[]>(() => {
       options:
         props.kind === "identity"
           ? auth().filter((a) => a.value !== "identity")
-          : [inherit, ...auth()],
+          : [inherit.value, ...auth()],
     },
     {
       key: "key_id",
@@ -248,7 +248,7 @@ const fields = computed<Field[]>(() => {
 });
 import { colors } from "../theme/tokens";
 const colorOptions = computed(() => [
-  none,
+  none.value,
   { value: colors.primary[400], label: t("hosts.blue") },
   { value: colors.secondary, label: t("hosts.pink") },
   { value: colors.accent, label: t("hosts.violet") },

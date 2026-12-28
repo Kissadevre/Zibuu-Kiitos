@@ -29,7 +29,7 @@ import {
 } from "lucide-vue-next";
 import { storeToRefs } from "pinia";
 import { useNavigation } from "./stores/navigation";
-import { moduleIcons, railModules, accessModules, settingsSections, searchShortcut } from "./utils/navigation";
+import { moduleIcons, railModules, accessModules, settingsSections, searchShortcut, closeShortcut, isCloseShortcut, isMacPlatform } from "./utils/navigation";
 import { useOperations } from "./stores/operations";
 import ConflictDialog from "./components/ConflictDialog.vue";
 import SudoDialog from "./components/SudoDialog.vue";
@@ -78,6 +78,8 @@ const CommandPalette=defineAsyncComponent(()=>import("./components/CommandPalett
 import UiButton from "./components/UiButton.vue";
 import BrandLogo from "./components/BrandLogo.vue";
 import Modal from "./components/Modal.vue";
+import WorkspaceDialogs from "./components/WorkspaceDialogs.vue";
+import SavedWorkspaces from "./components/SavedWorkspaces.vue";
 const o = useOperations();
 const b = useBackup();
 const monitorGroups=computed(()=>[...new Set(o.monitors.map(m=>m.monitor.group_name).filter((g):g is string=>!!g))]);
@@ -89,6 +91,7 @@ const navigation = useNavigation();
 const { collapsed } = storeToRefs(navigation);
 const automationView = ref<InstanceType<typeof AutomationsView>>();
 const shortcut = searchShortcut(navigator.userAgent);
+const tabShortcut = computed(() => closeShortcut(navigator.userAgent));
 const accessActive = computed(() => accessModules.some(module => module === s.module));
 const tabStrip = ref<HTMLElement>();
 async function revealActiveTab() {
@@ -204,7 +207,17 @@ function activity() {
 }
 function key(e: KeyboardEvent) {
   activity();
-  if (open.value && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+  if (isCloseShortcut(e, navigator.userAgent)) {
+    const target = e.target instanceof globalThis.Element ? e.target : document.activeElement;
+    const remoteFocus = target?.closest('.terminal-pane, .vnc-screen');
+    if (!isMacPlatform(navigator.userAgent) && !e.shiftKey && remoteFocus) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.repeat || !open.value || palette.value || s.prompts.length || sudo.current || s.pendingCloseId || s.quitRequested || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+    if (s.activeId) s.closeTab(s.activeId);
+    return;
+  }
+  if (open.value && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && (palette.value || !document.querySelector('[role="dialog"][aria-modal="true"]'))) {
     e.preventDefault();
     palette.value = !palette.value;
   }
@@ -280,7 +293,7 @@ watch(
   },
 );
 onMounted(async () => {
-  window.addEventListener("keydown", key);
+  window.addEventListener("keydown", key, true);
   window.addEventListener("resize", revealActiveTab);
   systemTheme.addEventListener("change",updateSystemTheme);
   window.addEventListener("mousemove", activity);
@@ -290,6 +303,7 @@ onMounted(async () => {
   await o.startupUpdate();
   const initial = route.params.module;
   if (
+    !s.restoreQuestion &&
     open.value &&
     typeof initial === "string" &&
     ["keys", "settings", "tunnels", "portable", "identities", "known", "sftp", "docker", "system", "minecraft", "desktops", "monitoring", "zabbix", "automations"].includes(
@@ -304,7 +318,7 @@ onMounted(async () => {
   }, 3000);
 });
 onBeforeUnmount(() => {
-  window.removeEventListener("keydown", key);
+  window.removeEventListener("keydown", key, true);
   window.removeEventListener("resize", revealActiveTab);
   systemTheme.removeEventListener("change",updateSystemTheme);
   window.removeEventListener("mousemove", activity);
@@ -336,7 +350,7 @@ onBeforeUnmount(() => {
         :title="t(`modules.${item}`)"
         @click="go(item)"
       >
-        <component :is="moduleIcons[item]" :size="22" /><span>{{ t(item === 'automations' ? 'rail.automations' : `modules.${item}`) }}</span>
+        <component :is="moduleIcons[item]" :size="22" /><span>{{ t(['automations', 'monitoring'].includes(item) ? `rail.${item}` : `modules.${item}`) }}</span>
 </button
       ><button
         class="rail-settings"
@@ -405,6 +419,7 @@ onBeforeUnmount(() => {
             s.hosts.filter((h) => h.favorite).length
           }}</span>
         </button>
+        <SavedWorkspaces />
         <div class="sidebar-section-title">
           <span>{{ t("hosts.tags") }}</span>
         </div>
@@ -547,6 +562,7 @@ onBeforeUnmount(() => {
           ><button
             class="plain close-tab"
             :aria-label="t('app.closeTab', { name: tab.title })"
+            :title="`${t('app.closeTab', { name: tab.title })} (${tabShortcut})`"
             @click="s.closeTab(tab.id)"
           >
             <X :size="14" />
@@ -566,7 +582,7 @@ onBeforeUnmount(() => {
         <template v-for="tab in s.tabs" :key="tab.id"
           >
 <div
-            v-if="tab.kind === 'terminal' || (tab.kind === 'editor' && open)"
+            v-if="tab.activated !== false && (tab.kind === 'terminal' || (tab.kind === 'editor' && open))"
             :id="`workspace-${tab.id}`"
             v-show="tab.id === s.activeId && !logStory"
             class="tab-panel"
@@ -647,7 +663,7 @@ onBeforeUnmount(() => {
       >
     </footer>
   </div>
-  <ConflictDialog /><UpdateDialog /><BackupDialog /><SudoDialog />
+  <WorkspaceDialogs :available="open && !onboardingImport && !s.prompts.length && !sudo.current" /><ConflictDialog /><UpdateDialog /><BackupDialog /><SudoDialog />
   <Modal v-if="s.quitRequested" :title="t('editor.quitTitle')" :blocking="quitting" @close="s.quitRequested = false">
     <p>{{ t('editor.quitDescription', { count: s.tabs.filter(tab => tab.kind === 'editor' && tab.dirty).length }) }}</p>
     <template #footer><UiButton :label="t('app.cancel')" :disabled="quitting" @click="s.quitRequested = false" /><UiButton danger :label="t('editor.quitDiscard')" :loading="quitting" :disabled="quitting" @click="quit" /></template>

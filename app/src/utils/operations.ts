@@ -1,9 +1,10 @@
 import type { CheckResultRow } from '../bindings/CheckResultRow';
 import type { ConflictPolicy } from '../bindings/ConflictPolicy';
 import type { PromptAnswer } from '../bindings/PromptAnswer';
-export const formatBytes = (n: number) => n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KiB` : n < 1073741824 ? `${(n / 1048576).toFixed(1)} MiB` : `${(n / 1073741824).toFixed(1)} GiB`;
-export const formatDate = (ms: number | null | undefined) => ms == null ? '—' : new Intl.DateTimeFormat('es', { dateStyle: 'short', timeStyle: 'short' }).format(ms);
-export const percent = (value: number | null | undefined) => value == null ? '—' : `${value.toFixed(1)} %`;
+import { formatSize, formatDateTime, formatPercentage } from './locale';
+export const formatBytes = formatSize;
+export const formatDate = (ms: number | null | undefined) => ms == null ? '—' : formatDateTime(ms);
+export const percent = (value: number | null | undefined) => value == null ? '—' : formatPercentage(value, 1);
 export function modeToRwx(mode: number | null) {
     if (mode == null)
         return '—';

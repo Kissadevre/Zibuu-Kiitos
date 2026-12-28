@@ -6,7 +6,7 @@ import { backup, hosts } from "../src/api";
 import { useBackup } from "../src/stores/backup";
 import { useWorkspace } from "../src/stores/workspace";
 import { useOperations } from "../src/stores/operations";
-import { es } from "../src/locales/es";
+import { es } from "../src/locales";
 // Fictitious fixture, split so secret scanners do not mistake it for a real one.
 const password = ["Ficticia", "Respaldo", "2026"].join("-");
 beforeEach(async () => {

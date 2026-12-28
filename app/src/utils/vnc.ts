@@ -12,7 +12,7 @@ export function moveDesktop(ids: string[], index: number, delta: number) {
 export function vncError(error: unknown) {
   const e = error as { code?: string; detail?: string; message?: string } | undefined;
   const code = e?.code || 'vnc_protocol';
-  return { key: `vnc.errors.${['vnc_auth', 'vnc_password_required', 'vnc_unsupported_auth', 'vnc_timeout', 'vnc_io', 'vnc_refused', 'vnc_too_many', 'vnc_closed', 'vnc_protocol'].includes(code) ? code : 'vnc_protocol'}`, detail: e?.detail || e?.message || '', editable: ['vnc_auth', 'vnc_password_required', 'vnc_unsupported_auth'].includes(code) };
+  return { key: `errors.${['vnc_auth', 'vnc_password_required', 'vnc_unsupported_auth', 'vnc_timeout', 'vnc_io', 'vnc_refused', 'vnc_too_many', 'vnc_closed', 'vnc_protocol'].includes(code) ? code : 'vnc_protocol'}`, detail: e?.detail || e?.message || '', editable: ['vnc_auth', 'vnc_password_required', 'vnc_unsupported_auth'].includes(code) };
 }
 export const specialKeys = [
   { id: 'cad', key: 0, modifiers: [] },

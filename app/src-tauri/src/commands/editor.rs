@@ -1067,7 +1067,7 @@ fn validation_command(
     path: &str,
     kind: ValidateKind,
     sudo: bool,
-) -> (String, Option<&'static str>, bool) {
+) -> (String, Option<String>, bool) {
     let p = sh_quote(path);
     match kind {
         // A main file is checked as such; a site or include is checked as
@@ -1077,9 +1077,7 @@ fn validation_command(
         }
         ValidateKind::Nginx => (
             "nginx -t 2>&1".to_string(),
-            Some(
-                "nginx -t valida la configuración que nginx carga; este archivo cuenta solo si está incluido en ella.",
-            ),
+            Some(kiitos_i18n::t!("editor.nginx")),
             true,
         ),
         ValidateKind::Sshd => (format!("sshd -t -f {p} 2>&1"), None, true),

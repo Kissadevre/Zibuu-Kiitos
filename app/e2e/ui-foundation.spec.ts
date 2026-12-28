@@ -1,6 +1,10 @@
+import playwrightConfig from '../playwright.config';
 import { test, expect, type Locator } from '@playwright/test';
 import { resolve } from 'node:path';
 import { assertVisualSystem, visualViolations } from './visual-system';
+
+// Use the display supplied by xvfb-run even when the desktop session is Wayland.
+test.use({ launchOptions: { ...playwrightConfig.use?.launchOptions, args: [...(playwrightConfig.use?.launchOptions?.args || []), '--ozone-platform=x11'] } });
 
 const evidence = resolve('..', 'dev', 'evidence', 'ui-1.2-e2');
 const viewports = [{ width: 1440, height: 900 }, { width: 1100, height: 720 }];

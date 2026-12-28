@@ -1,0 +1,15 @@
+{
+  "up": "Up",
+  "down": "Down",
+  "degraded": "Degraded",
+  "paused": "Paused",
+  "pending": "Retrying",
+  "unknown": "No data",
+  "running": "Running",
+  "queued": "Queued",
+  "done": "Completed",
+  "ok": "Completed",
+  "failed": "Failed",
+  "cancelled": "Cancelled",
+  "missed": "Missed"
+}

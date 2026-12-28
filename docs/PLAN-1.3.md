@@ -1,16 +1,27 @@
 # Plan de la versión 1.3
 
-Tres funciones decididas el 2026-12-27. Cada una sale como beta propia
-(`1.3.0-beta.N`); la estable 1.3.0 sale cuando las tres están probadas y el
-dueño da el visto bueno. Se empieza después de publicar la 1.2.0 estable.
+Tres funciones decididas el 2026-12-27, más tres mejoras pedidas el
+2026-12-28. Cada bloque sale como beta propia
+(`1.3.0-beta.N`); la estable 1.3.0 sale cuando todo está probado y el dueño
+da el visto bueno.
 
 | Orden | Función | Beta | Dónde |
 |---|---|---|---|
-| 1 | [Idiomas](#1-idiomas) | 1.3.0-beta.1 | Ajustes → Apariencia |
-| 2 | [Panel del servidor](#2-panel-del-servidor) | 1.3.0-beta.2 | Sistema → Resumen |
-| 3 | [Restaurar la sesión](#3-restaurar-la-sesión) | 1.3.0-beta.3 | Al abrir la app |
+| 1 | [Mejoras rápidas](#mejoras-rápidas) | 1.3.0-beta.1 | Acerca de, Zabbix y pestañas |
+| 2 | [Idiomas](#1-idiomas) | 1.3.0-beta.2 | Ajustes → Apariencia y primer arranque |
+| 3 | [Panel del servidor](#2-panel-del-servidor) | 1.3.0-beta.3 | Sistema → Resumen |
+| 4 | [Restaurar la sesión](#3-restaurar-la-sesión) | 1.3.0-beta.4 | Al abrir la app |
 
-Los idiomas van primero para que las otras dos nazcan ya traducidas.
+Los idiomas van antes para que el panel y la sesión nazcan ya traducidos.
+
+## Mejoras rápidas
+
+- **Acerca de:** Kiitos es un producto de Zibuu Studios, con enlace a
+  <https://zibuu.net/>.
+- **Zabbix:** reconocer y cerrar varios problemas a la vez
+  ([zabbix](modulos/zabbix.md#funciones)).
+- **Pestañas:** cerrar la activa con `Ctrl W` o `⌘ W`
+  ([atajos](modulos/aplicacion.md#navegación)).
 
 ## 1. Idiomas
 
@@ -29,6 +40,8 @@ app/src/locales/
 - **Añadir un idioma** es crear su carpeta con los mismos archivos. Ajustes lo
   muestra solo, con su nombre propio («Español», «English»), definido en
   `app.json`.
+- **Primer arranque:** la primera pantalla deja elegir el idioma antes de crear
+  la contraseña maestra.
 - **Elección:** «Automático (idioma del sistema)» o uno concreto. Cambia al
   momento, sin reiniciar. Las instalaciones nuevas empiezan en automático; las
   que ya existen siguen en español. Si el sistema usa un idioma que no
@@ -40,10 +53,9 @@ app/src/locales/
 
 **Textos que hoy escribe Rust en español:**
 
-- Bandeja, notificaciones y mensajes de alerta: salen de `native.json`, el
-  mismo archivo que usa la interfaz, incluido al compilar.
-- Informe de importar: Rust devuelve código y datos, y la interfaz pone el
-  texto.
+- Bandeja, menú de macOS, notificaciones, resultados de los monitores e informe
+  de importar: salen de `native.json`, junto a los demás textos, incluido al
+  compilar. Ver [Idiomas](IDIOMAS.md).
 - El detalle técnico de los errores no se traduce; su mensaje principal sí.
 - No se traduce lo que viene de fuera: salida de comandos, logs, nombres ni
   problemas de Zabbix.

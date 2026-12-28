@@ -144,7 +144,7 @@ test('sudo open prompts, rejects incorrect password in dialog, retries and saves
 });
 test('large-file confirmation, binary rejection and non-UTF8 read-only banner', async ({ page }) => {
   await start(page); await openFile(page, 'large.log', 'Panel derecho', false);
-  await expect(page.getByRole('dialog', { name: 'Archivo grande' })).toContainText('6.0 MB'); await page.getByRole('button', { name: 'Abrir de todos modos', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Archivo grande' })).toContainText('6,0 MB'); await page.getByRole('button', { name: 'Abrir de todos modos', exact: true }).click();
   await expect(page.locator('.editor-view:visible .cm-content')).toBeVisible();
   await openFile(page, 'binary.bin', 'Panel derecho', false); await expect(page.locator('.editor-view:visible [role=alert]')).toContainText('Este archivo es binario');
   await openFile(page, 'readonly.ini'); await expect(page.locator('.editor-view:visible')).toContainText('solo lectura');

@@ -5,4 +5,8 @@ export type ZProblem = { eventid: string, objectid: string, name: string,
 /**
  * 0 not classified … 5 disaster.
  */
-severity: number, clock: number, acknowledged: boolean, suppressed: boolean, opdata: string, hosts: Array<ZProblemHost>, };
+severity: number, clock: number, acknowledged: boolean, suppressed: boolean, 
+/**
+ * Whether its trigger allows closing the problem by hand.
+ */
+can_close: boolean, opdata: string, hosts: Array<ZProblemHost>, };

@@ -12,6 +12,7 @@ authors.workspace = true
 workspace = true
 
 [dependencies]
+kiitos-i18n = { path = "../kiitos-i18n" }
 bytes = "1.12.2"
 getrandom = { version = "0.4", features = ["sys_rng"] }
 russh = { version = "0.66.2", default-features = false, features = ["flate2", "ring", "cipher-aes-cbc", "cipher-aes-ctr", "cipher-aes-gcm", "kex-dh", "kex-ecdh", "kex-mlkem", "key-ecdsa", "key-rsa", "key-encryption", "hash-sha1"] }
@@ -23,4 +24,5 @@ ts-rs = "12.0.1"
 zeroize = "1.9.2"
 
 [dev-dependencies]
+kiitos-stats = { path = "../kiitos-stats" }
 tokio = { version = "1.55.0", features = ["macros", "rt-multi-thread", "net", "io-util", "time"] }

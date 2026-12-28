@@ -9,6 +9,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+kiitos-i18n = { path = "../kiitos-i18n" }
 croner = { version = "5.1.0", default-features = false, features = ["std", "jiff"] }
 jiff = { version = "1.0.1", default-features = false, features = ["std", "alloc", "tz-system", "tzdb-zoneinfo", "tzdb-bundle-always"] }
 kiitos-core = { path = "../kiitos-core" }

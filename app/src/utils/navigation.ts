@@ -1,4 +1,5 @@
 import type { Component } from 'vue';
+import { i18n } from '../i18n';
 import { Server, KeyRound, Folder, Container, SlidersHorizontal, Gamepad2, Monitor, Activity, Workflow, Settings, Cable, UsersRound, ShieldCheck, ArrowLeftRight, Terminal, FileCode, LayoutGrid } from 'lucide-vue-next';
 import ZabbixIcon from '../components/ZabbixIcon.vue';
 import type { Module, WorkspaceTab } from '../stores/workspace';
@@ -17,4 +18,9 @@ export const backgroundModules = ['monitoring', 'zabbix', 'automations'] as cons
 export const accessModules = ['tunnels', 'identities', 'known', 'portable'] as const satisfies readonly Module[];
 export const settingsSections = ['security', 'backup', 'audit', 'appearance', 'modules', 'terminal', 'general', 'about'] as const;
 export type SettingsSection = typeof settingsSections[number];
-export function searchShortcut(userAgent: string) { return /Mac|iPhone|iPad|iPod/.test(userAgent) ? '⌘ K' : 'Ctrl K'; }
+export function isMacPlatform(userAgent: string) { return /Mac|iPhone|iPad|iPod/.test(userAgent); }
+export function searchShortcut(userAgent: string) { return isMacPlatform(userAgent) ? '⌘ K' : 'Ctrl K'; }
+export function closeShortcut(userAgent: string) { return isMacPlatform(userAgent) ? '⌘ W' : i18n.global.t('app.closeShortcut'); }
+export function isCloseShortcut(event: KeyboardEvent, userAgent: string) {
+    return event.key.toLowerCase() === 'w' && !event.altKey && (isMacPlatform(userAgent) ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey);
+}

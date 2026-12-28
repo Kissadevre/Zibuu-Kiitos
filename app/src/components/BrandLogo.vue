@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
+const { t } = useI18n();
 import horizontalLight from "../assets/brand/kiitos-horizontal-claro.svg?no-inline";
 import horizontalDark from "../assets/brand/kiitos-horizontal-oscuro.svg?no-inline";
 import symbol from "../assets/brand/kiitos-isotipo.svg?no-inline";
@@ -13,10 +15,10 @@ withDefaults(defineProps<{
 <template>
   <span class="brand-logo" :class="`brand-logo--${variant}`">
     <template v-if="variant === 'horizontal'">
-      <img class="brand-logo-light" :src="horizontalLight" :alt="decorative ? '' : 'Kiitos'" width="1500" height="460" />
-      <img class="brand-logo-dark" :src="horizontalDark" :alt="decorative ? '' : 'Kiitos'" width="1500" height="460" />
+      <img class="brand-logo-light" :src="horizontalLight" :alt="decorative ? '' : t('app.brand')" width="1500" height="460" />
+      <img class="brand-logo-dark" :src="horizontalDark" :alt="decorative ? '' : t('app.brand')" width="1500" height="460" />
     </template>
-    <img v-else :src="variant === 'small-symbol' ? smallSymbol : symbol" :alt="decorative ? '' : 'Kiitos'" width="512" height="512" />
+    <img v-else :src="variant === 'small-symbol' ? smallSymbol : symbol" :alt="decorative ? '' : t('app.brand')" width="512" height="512" />
   </span>
 </template>
 

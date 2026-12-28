@@ -13,11 +13,19 @@ theme: string,
 /**
  * `compact` or `comfortable`.
  */
-density: string, language: string, agent_path: string | null, 
+density: string, 
+/**
+ * `system` or the code of a folder in `app/src/locales`.
+ */
+language: string, agent_path: string | null, 
 /**
  * `stable` or `beta`.
  */
-update_channel: string, check_updates: boolean, crash_reports: boolean, sftp_concurrency: number, sftp_show_hidden: boolean, monitor_concurrency: number, check_retention_days: number, rollup_retention_days: number, terminal: TerminalSettings, onboarding_done: boolean, 
+update_channel: string, check_updates: boolean, crash_reports: boolean, sftp_concurrency: number, sftp_show_hidden: boolean, monitor_concurrency: number, 
+/**
+ * Seconds between readings of the server overview (2–60).
+ */
+stats_interval_secs: number, check_retention_days: number, rollup_retention_days: number, terminal: TerminalSettings, onboarding_done: boolean, 
 /**
  * Modules turned off by the user; their data is kept. Stored as the
  * disabled ones so that a new module starts enabled.

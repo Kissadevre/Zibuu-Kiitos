@@ -1,0 +1,178 @@
+@@time0
+10329.67 87539.77
+@@stat0
+cpu  2813614 848 620435 8753978 19877 0 16128 0 0 0
+cpu0 224616 105 53606 723209 2634 0 578 0 0 0
+cpu1 229640 69 45595 742232 1508 0 480 0 0 0
+cpu2 251635 103 56402 702467 2319 0 211 0 0 0
+cpu3 245988 87 44971 733218 1320 0 183 0 0 0
+cpu4 231828 65 53195 729599 2140 0 297 0 0 0
+cpu5 234473 58 51867 731880 1705 0 271 0 0 0
+cpu6 212973 65 50821 749706 1704 0 262 0 0 0
+cpu7 233273 59 49649 737656 1401 0 244 0 0 0
+cpu8 226477 72 64514 713194 1285 0 12795 0 0 0
+cpu9 240322 63 50724 729396 1479 0 277 0 0 0
+cpu10 239893 46 49693 731520 1232 0 267 0 0 0
+cpu11 242492 50 49393 729896 1145 0 258 0 0 0
+@@net0
+Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+  eth0:      90       1    0    0    0     0          0         0       42       1    0    0    0     0       0          0
+@@procs0
+1 (sh) S 0 1 1 0 -1 4194560 1232 287 0 0 4 1 0 0 20 0 1 0 1032954 1687552 276 18446744073709551615 97082210168832 97082210795980 140725506752288 0 0 0 0 4 65536 1 0 0 17 2 0 0 0 0 0 97082210940944 97082210955312 97082500292608 140725506760583 140725506760589 140725506760589 140725506760688 0
+10 (timeout) S 1 10 10 0 -1 4194368 13 0 0 0 0 0 0 0 20 0 1 0 1032967 1671168 151 18446744073709551615 102705331429376 102705332056524 140722067729104 0 0 0 0 0 0 1 0 0 17 5 0 0 0 0 0 102705332201488 102705332215856 102705547915264 140722067734366 140722067734381 140722067734381 140722067734503 0
+@@time
+10330.67 87549.07
+@@stat
+cpu  2813782 848 620509 8754908 19884 0 16130 0 0 0
+cpu0 224625 105 53611 723290 2635 0 579 0 0 0
+cpu1 229648 69 45598 742321 1508 0 480 0 0 0
+cpu2 251647 103 56407 702550 2319 0 211 0 0 0
+cpu3 246030 87 44973 733274 1320 0 183 0 0 0
+cpu4 231840 65 53204 729675 2141 0 297 0 0 0
+cpu5 234488 58 51878 731954 1705 0 271 0 0 0
+cpu6 212986 65 50832 749782 1704 0 262 0 0 0
+cpu7 233285 59 49658 737732 1402 0 244 0 0 0
+cpu8 226487 72 64520 713274 1286 0 12796 0 0 0
+cpu9 240333 63 50729 729477 1479 0 277 0 0 0
+cpu10 239907 46 49697 731598 1233 0 267 0 0 0
+cpu11 242503 50 49398 729977 1146 0 258 0 0 0
+@@net
+Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+  eth0:     308       4    0    0    0     0          0         0       84       2    0    0    0     0       0          0
+@@procs
+1 (sh) S 0 1 1 0 -1 4194560 1280 553 0 0 4 1 0 0 20 0 1 0 1032954 1687552 276 18446744073709551615 97082210168832 97082210795980 140725506752288 0 0 0 0 4 65536 1 0 0 17 8 0 0 0 0 0 97082210940944 97082210955312 97082500292608 140725506760583 140725506760589 140725506760589 140725506760688 0
+@@kernel
+7.0.0-56-generic
+x86_64
+test-server
+@@os
+NAME="Alpine Linux"
+ID=alpine
+VERSION_ID=3.22.8
+PRETTY_NAME="Alpine Linux v3.22"
+HOME_URL="https://alpinelinux.org/"
+BUG_REPORT_URL="https://gitlab.alpinelinux.org/alpine/aports/-/issues"
+@@load
+1.50 3.03 3.84 7/1469 24
+@@mem
+MemTotal:       23522016 kB
+MemFree:         5341440 kB
+MemAvailable:   18643308 kB
+Buffers:          185132 kB
+Cached:         13349360 kB
+SwapCached:        36272 kB
+SwapTotal:       4194300 kB
+SwapFree:        3330444 kB
+@@page
+4096
+@@reboot
+@@mounts
+overlay / overlay rw 0 0
+proc /proc proc rw 0 0
+tmpfs /dev tmpfs rw 0 0
+devpts /dev/pts devpts rw 0 0
+sysfs /sys sysfs rw 0 0
+cgroup /sys/fs/cgroup cgroup2 rw 0 0
+mqueue /dev/mqueue mqueue rw 0 0
+shm /dev/shm tmpfs rw 0 0
+/dev/nvme0n1p2 /etc/resolv.conf ext4 rw 0 0
+/dev/nvme0n1p2 /etc/hostname ext4 rw 0 0
+/dev/nvme0n1p2 /etc/hosts ext4 rw 0 0
+proc /proc/bus proc rw 0 0
+proc /proc/fs proc rw 0 0
+proc /proc/irq proc rw 0 0
+proc /proc/sys proc rw 0 0
+proc /proc/sysrq-trigger proc rw 0 0
+tmpfs /proc/acpi tmpfs rw 0 0
+tmpfs /proc/asound tmpfs rw 0 0
+tmpfs /proc/interrupts tmpfs rw 0 0
+tmpfs /proc/kcore tmpfs rw 0 0
+tmpfs /proc/keys tmpfs rw 0 0
+tmpfs /proc/latency_stats tmpfs rw 0 0
+tmpfs /proc/scsi tmpfs rw 0 0
+tmpfs /proc/timer_list tmpfs rw 0 0
+tmpfs /sys/devices/virtual/powercap tmpfs rw 0 0
+tmpfs /sys/firmware tmpfs rw 0 0
+tmpfs /sys/devices/system/cpu/cpu0/thermal_throttle tmpfs rw 0 0
+tmpfs /sys/devices/system/cpu/cpu1/thermal_throttle tmpfs rw 0 0
+tmpfs /sys/devices/system/cpu/cpu2/thermal_throttle tmpfs rw 0 0
+tmpfs /sys/devices/system/cpu/cpu3/thermal_throttle tmpfs rw 0 0
+tmpfs /sys/devices/system/cpu/cpu4/thermal_throttle tmpfs rw 0 0
+tmpfs /sys/devices/system/cpu/cpu5/thermal_throttle tmpfs rw 0 0
+tmpfs /sys/devices/system/cpu/cpu6/thermal_throttle tmpfs rw 0 0
+tmpfs /sys/devices/system/cpu/cpu7/thermal_throttle tmpfs rw 0 0
+tmpfs /sys/devices/system/cpu/cpu8/thermal_throttle tmpfs rw 0 0
+tmpfs /sys/devices/system/cpu/cpu9/thermal_throttle tmpfs rw 0 0
+tmpfs /sys/devices/system/cpu/cpu10/thermal_throttle tmpfs rw 0 0
+tmpfs /sys/devices/system/cpu/cpu11/thermal_throttle tmpfs rw 0 0
+@@df
+Filesystem           1024-blocks    Used Available Capacity Mounted on
+overlay              490048472 341975140 123106728  74% /
+tmpfs                    65536         0     65536   0% /dev
+shm                      65536         0     65536   0% /dev/shm
+/dev/nvme0n1p2       490048472 341975140 123106728  74% /etc/resolv.conf
+/dev/nvme0n1p2       490048472 341975140 123106728  74% /etc/hostname
+/dev/nvme0n1p2       490048472 341975140 123106728  74% /etc/hosts
+tmpfs                 11761008         0  11761008   0% /proc/acpi
+tmpfs                 11761008         0  11761008   0% /proc/asound
+tmpfs                    65536         0     65536   0% /proc/interrupts
+tmpfs                    65536         0     65536   0% /proc/kcore
+tmpfs                    65536         0     65536   0% /proc/keys
+tmpfs                    65536         0     65536   0% /proc/latency_stats
+tmpfs                 11761008         0  11761008   0% /proc/scsi
+tmpfs                    65536         0     65536   0% /proc/timer_list
+tmpfs                 11761008         0  11761008   0% /sys/devices/virtual/powercap
+tmpfs                 11761008         0  11761008   0% /sys/firmware
+tmpfs                 11761008         0  11761008   0% /sys/devices/system/cpu/cpu0/thermal_throttle
+tmpfs                 11761008         0  11761008   0% /sys/devices/system/cpu/cpu1/thermal_throttle
+tmpfs                 11761008         0  11761008   0% /sys/devices/system/cpu/cpu2/thermal_throttle
+tmpfs                 11761008         0  11761008   0% /sys/devices/system/cpu/cpu3/thermal_throttle
+tmpfs                 11761008         0  11761008   0% /sys/devices/system/cpu/cpu4/thermal_throttle
+tmpfs                 11761008         0  11761008   0% /sys/devices/system/cpu/cpu5/thermal_throttle
+tmpfs                 11761008         0  11761008   0% /sys/devices/system/cpu/cpu6/thermal_throttle
+tmpfs                 11761008         0  11761008   0% /sys/devices/system/cpu/cpu7/thermal_throttle
+tmpfs                 11761008         0  11761008   0% /sys/devices/system/cpu/cpu8/thermal_throttle
+tmpfs                 11761008         0  11761008   0% /sys/devices/system/cpu/cpu9/thermal_throttle
+tmpfs                 11761008         0  11761008   0% /sys/devices/system/cpu/cpu10/thermal_throttle
+tmpfs                 11761008         0  11761008   0% /sys/devices/system/cpu/cpu11/thermal_throttle
+@@dfi
+Filesystem              Inodes      Used Available Capacity Mounted on
+overlay               31195136   1927474  29267662   6% /
+tmpfs                  2940252        16   2940236   0% /dev
+shm                    2940252         1   2940251   0% /dev/shm
+/dev/nvme0n1p2        31195136   1927474  29267662   6% /etc/resolv.conf
+/dev/nvme0n1p2        31195136   1927474  29267662   6% /etc/hostname
+/dev/nvme0n1p2        31195136   1927474  29267662   6% /etc/hosts
+tmpfs                  2940252         1   2940251   0% /proc/acpi
+tmpfs                  2940252         1   2940251   0% /proc/asound
+tmpfs                  2940252        16   2940236   0% /proc/interrupts
+tmpfs                  2940252        16   2940236   0% /proc/kcore
+tmpfs                  2940252        16   2940236   0% /proc/keys
+tmpfs                  2940252        16   2940236   0% /proc/latency_stats
+tmpfs                  2940252         1   2940251   0% /proc/scsi
+tmpfs                  2940252        16   2940236   0% /proc/timer_list
+tmpfs                  2940252         1   2940251   0% /sys/devices/virtual/powercap
+tmpfs                  2940252         1   2940251   0% /sys/firmware
+tmpfs                  2940252         1   2940251   0% /sys/devices/system/cpu/cpu0/thermal_throttle
+tmpfs                  2940252         1   2940251   0% /sys/devices/system/cpu/cpu1/thermal_throttle
+tmpfs                  2940252         1   2940251   0% /sys/devices/system/cpu/cpu2/thermal_throttle
+tmpfs                  2940252         1   2940251   0% /sys/devices/system/cpu/cpu3/thermal_throttle
+tmpfs                  2940252         1   2940251   0% /sys/devices/system/cpu/cpu4/thermal_throttle
+tmpfs                  2940252         1   2940251   0% /sys/devices/system/cpu/cpu5/thermal_throttle
+tmpfs                  2940252         1   2940251   0% /sys/devices/system/cpu/cpu6/thermal_throttle
+tmpfs                  2940252         1   2940251   0% /sys/devices/system/cpu/cpu7/thermal_throttle
+tmpfs                  2940252         1   2940251   0% /sys/devices/system/cpu/cpu8/thermal_throttle
+tmpfs                  2940252         1   2940251   0% /sys/devices/system/cpu/cpu9/thermal_throttle
+tmpfs                  2940252         1   2940251   0% /sys/devices/system/cpu/cpu10/thermal_throttle
+tmpfs                  2940252         1   2940251   0% /sys/devices/system/cpu/cpu11/thermal_throttle
+@@users
+PID   USER
+    1 root
+   30 root
+   33 root
+   34 root
+@@end

@@ -176,6 +176,23 @@ pub async fn connect_fresh(state: &Arc<AppState>, host_id: &str) -> AppResult<Ss
     Ok(connect_chain(chain, verifier(state.clone())).await?)
 }
 
+fn same_destination(a: &[ResolvedHost], b: &[ResolvedHost]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).all(|(a, b)| !connection_changed(a, b))
+}
+
+/// The connection already open for the host with its current settings, if
+/// any. Never connects.
+pub async fn open_connection(
+    state: &AppState,
+    host_id: &str,
+) -> AppResult<Option<Arc<SshConnection>>> {
+    let current = resolve_chain(state, host_id).await?;
+    let pooled = state.connections.lock().await.get(host_id).cloned();
+    Ok(pooled
+        .filter(|(c, snapshot)| !c.is_closed() && same_destination(snapshot, &current))
+        .map(|(c, _)| c))
+}
+
 /// Returns a pooled connection for the host, opening it if needed.
 pub async fn connection(state: &Arc<AppState>, host_id: &str) -> AppResult<Arc<SshConnection>> {
     let lock = {
@@ -191,12 +208,7 @@ pub async fn connection(state: &Arc<AppState>, host_id: &str) -> AppResult<Arc<S
     let current = resolve_chain(state, host_id).await?;
     let pooled = state.connections.lock().await.get(host_id).cloned();
     if let Some((c, snapshot)) = pooled {
-        let same = snapshot.len() == current.len()
-            && snapshot
-                .iter()
-                .zip(&current)
-                .all(|(a, b)| !connection_changed(a, b));
-        if !c.is_closed() && same {
+        if !c.is_closed() && same_destination(&snapshot, &current) {
             return Ok(c);
         }
         disconnect(state, host_id).await;
@@ -286,6 +298,7 @@ pub fn connection_changed(a: &ResolvedHost, b: &ResolvedHost) -> bool {
 pub async fn disconnect(state: &AppState, host_id: &str) {
     // Another server or user may answer next time: learn sudo again.
     state.sudo_modes.lock().await.remove(host_id);
+    state.stats_samples.lock().await.remove(host_id);
     let stale: Vec<String> = state
         .forwards
         .lock()

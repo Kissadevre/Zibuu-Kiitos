@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { compareText } from '../utils/locale';
 import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Folder, File, Link, ChevronLeft, ChevronRight, ArrowUp, RefreshCw, FolderPlus, Star, Pencil, Trash2, Shield, Copy } from 'lucide-vue-next';
@@ -38,7 +39,7 @@ const visible = computed(() => entries.value.filter(e => props.hidden || !e.hidd
         return -1;
     if (b.kind === 'dir' && a.kind !== 'dir')
         return 1;
-    const value = sort.value === 'name' ? a.name.localeCompare(b.name) : Number(a[sort.value] ?? 0) - Number(b[sort.value] ?? 0);
+    const value = sort.value === 'name' ? compareText(a.name, b.name) : Number(a[sort.value] ?? 0) - Number(b[sort.value] ?? 0);
     return value * (ascending.value ? 1 : -1);
 }));
 const parsedPath = computed(() => splitEndpointPath(endpoint.value, path.value, s.info?.os));

@@ -3,8 +3,10 @@ import { createPinia } from "pinia";
 import { createRouter, createWebHashHistory } from "vue-router";
 import PrimeVue from "primevue/config";
 import App from "./App.vue";
-import { i18n } from "./i18n";
-import { preset } from "./theme/tokens";
+import { i18n, primeLocale } from "./i18n";
+import { watch } from "vue";
+import { useWorkspace } from "./stores/workspace";
+import { preset, applyAppearance } from "./theme/tokens";
 import "@fontsource/nunito-sans/latin-400.css";
 import "@fontsource/nunito-sans/latin-600.css";
 import "@fontsource/nunito-sans/latin-700.css";
@@ -15,26 +17,17 @@ import "./style.css";
 async function start() {
   if (import.meta.env.VITE_KIITOS_MOCK === "1")
     await (await import("./mock/backend")).installMock();
+  const pinia = createPinia();
+  const workspace = useWorkspace(pinia);
+  await workspace.loadSettings();
+  if (workspace.settings) applyAppearance(workspace.settings.theme, workspace.settings.density);
+  const prime = { locale: primeLocale(), theme: { preset, options: { darkModeSelector: ".dark", cssLayer: { name: "primevue", order: "theme, base, primevue, components, utilities" } } } };
   const router = createRouter({
     history: createWebHashHistory(),
     routes: [{ path: "/:module?", component: { template: "<span />" } }],
   });
-  createApp(App)
-    .use(createPinia())
-    .use(i18n)
-    .use(router)
-    .use(PrimeVue, {
-      theme: {
-        preset,
-        options: {
-          darkModeSelector: ".dark",
-          cssLayer: {
-            name: "primevue",
-            order: "theme, base, primevue, components, utilities",
-          },
-        },
-      },
-    })
-    .mount("#app");
+  const application = createApp(App).use(pinia).use(i18n).use(router).use(PrimeVue, prime);
+  watch(i18n.global.locale, () => { application.config.globalProperties.$primevue.config.locale = primeLocale(); }, { flush: 'sync' });
+  application.mount("#app");
 }
 void start();

@@ -11,6 +11,7 @@
  */
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { WorkspaceLayout, SavedWorkspace } from "../bindings";
 
 import type { AgentKey } from "../bindings/AgentKey";
 import type { AppInfo } from "../bindings/AppInfo";
@@ -24,6 +25,7 @@ import type { VncDesktopInput } from "../bindings/VncDesktopInput";
 import type { VncDesktopView } from "../bindings/VncDesktopView";
 import type { VncMosaic } from "../bindings/VncMosaic";
 import type { VncMosaicInput } from "../bindings/VncMosaicInput";
+import type { ServerStats } from "../bindings/ServerStats";
 import type { SystemUnit } from "../bindings/SystemUnit";
 import type { UnitAction } from "../bindings/UnitAction";
 import type { LogFavorite } from "../bindings/LogFavorite";
@@ -111,6 +113,7 @@ import type { ZabbixServer } from "../bindings/ZabbixServer";
 import type { ZabbixServerInput } from "../bindings/ZabbixServerInput";
 import type { ZHost } from "../bindings/ZHost";
 import type { ZItem } from "../bindings/ZItem";
+import type { ZProblemUpdate, ZUpdateResult } from "../bindings";
 import type { ZPoint } from "../bindings/ZPoint";
 
 export type * from "../bindings/index";
@@ -123,7 +126,7 @@ export const errorCodes = [
   "ssh_key", "ssh_io", "ssh_closed", "local_terminal", "io", "import", "too_large",
   "deploy_failed", "key", "sftp", "invalid_cron", "no_targets", "automation_busy", "channel_failed", "update",
   "zabbix_http", "zabbix_status", "zabbix_api", "zabbix_decode", "zabbix_version", "zabbix_token", "busy", "backup_invalid", "backup_newer", "unsaved_changes", "changed", "host_changed", "docker_missing", "docker_denied",
-  "docker_command", "docker_shell_needs_access", "systemd_missing", "system_command", "confirm_required", "rcon_io",
+  "docker_command", "docker_shell_needs_access", "stats_unsupported", "stats_failed", "systemd_missing", "system_command", "confirm_required", "rcon_io",
   "rcon_auth", "rcon_timeout", "rcon_protocol", "rcon_too_long", "rcon_password_required", "sudo_password_required", "sudo_wrong_password",
   "sudo_denied", "sudo_command", "permission_denied", "large_file", "binary_file",
   "vnc_io", "vnc_timeout", "vnc_protocol", "vnc_auth", "vnc_password_required", "vnc_unsupported_auth",
@@ -136,6 +139,16 @@ export function isBackendError(e: unknown): e is ErrorPayload {
 }
 
 const call = <T>(cmd: string, args?: Record<string, unknown>) => invoke<T>(cmd, args);
+
+export const session = {
+  last: () => call<WorkspaceLayout | null>('session_last'),
+  save: (layout: WorkspaceLayout) => call<void>('session_save', { layout }),
+};
+export const workspaces = {
+  list: () => call<SavedWorkspace[]>('workspace_list'),
+  save: (id: string | null, name: string, layout: WorkspaceLayout) => call<void>('workspace_save', { id, name, layout }),
+  remove: (id: string) => call<void>('workspace_delete', { id }),
+};
 
 // ------------------------------------------------------------------ vault & app
 
@@ -176,6 +189,7 @@ export const app = {
   /** Quit after the user confirmed discarding unsaved text. */
   quit: () => call<void>("app_quit"),
   diagnostics: () => call<string>("app_diagnostics"),
+  systemLocale: () => call<string | null>("system_locale"),
   getSettings: () => call<AppSettings>("settings_get"),
   saveSettings: (value: AppSettings) => call<AppSettings>("settings_save", { value }),
   /** Answer a prompt raised by `onHostKeyPrompt` or `onCredentialPrompt`. */
@@ -408,6 +422,7 @@ export const docker = {
  * Live logs: `logs.start(hostId, { kind: "journal", unit, priority, sudo } | { kind: "file", path, sudo }, …)`.
  */
 export const system = {
+  stats: (hostId: string, onlyConnected = false) => call<ServerStats | null>("system_stats", { hostId, onlyConnected }),
   /** Every service (loaded with state + installed-but-not-loaded); `systemd_missing` without systemctl. */
   units: (hostId: string) => call<SystemUnit[]>("system_units", { hostId }),
   /** `systemctl status` text of a unit. */
@@ -717,8 +732,8 @@ export const zabbix = {
   /** Problems per server; a failing server reports `ok = false` with `error`. */
   problems: (refresh: boolean) => call<ServerProblems[]>("zabbix_problems", { refresh }),
   hostProblems: (hostId: string) => call<ServerProblems[]>("zabbix_host_problems", { hostId }),
-  acknowledge: (serverId: string, eventids: string[], message: string | null) =>
-    call<void>("zabbix_acknowledge", { serverId, eventids, message }),
+  updateProblems: (serverId: string, eventids: string[], update: ZProblemUpdate) =>
+    call<ZUpdateResult>("zabbix_update_problems", { serverId, eventids, update }),
   hosts: (serverId: string) => call<ZHost[]>("zabbix_hosts", { serverId }),
   items: (serverId: string, hostid: string, search: string | null) => call<ZItem[]>("zabbix_items", { serverId, hostid, search }),
   /** `from`/`to` in Unix seconds; history up to 24 h, trends beyond. Only numeric items (value_type 0 or 3). */

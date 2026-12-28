@@ -15,4 +15,5 @@ pub mod tunnels;
 pub mod updates;
 pub mod vault;
 pub mod vnc;
+pub mod workspace;
 pub mod zabbix;

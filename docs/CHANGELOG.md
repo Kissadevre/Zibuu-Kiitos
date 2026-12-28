@@ -2,6 +2,65 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## 26W53H-1.3.0 (2026-12-28)
+
+Reúne las betas 1.3.0-beta.1 a beta.5:
+
+- Idiomas: Kiitos también en inglés, elegible en el primer arranque y en
+  Ajustes → Apariencia ([idiomas](IDIOMAS.md)).
+- Sistema → Resumen: CPU, memoria, discos, red y procesos de un servidor Linux,
+  sin instalar nada en él ([sistema](modulos/sistema.md#resumen)).
+- Restaurar la sesión: al abrir Kiitos se recuperan las pestañas de la última
+  vez, y se pueden guardar grupos de pestañas con nombre
+  ([aplicación](modulos/aplicacion.md#sesión-y-espacios-guardados)).
+- Zabbix: reconocer y cerrar varios problemas a la vez
+  ([zabbix](modulos/zabbix.md#funciones)).
+- Pestañas: `Ctrl W` (`⌘ W` en macOS) cierra la activa; dentro de una terminal, en
+  Linux y Windows es `Ctrl Mayús W`.
+- Acerca de: Kiitos es un producto de Zibuu Studios.
+- Arreglos:
+  - Los diálogos ya no quitan el foco al botón que se esté usando al abrirse.
+  - El botón «Desbloquear» queda separado del campo de la contraseña.
+
+Fallos conocidos, que se corrigen en la 1.3.1: no se abren los enlaces web (el de
+«Acerca de» y los de la terminal) y «Copiar diagnóstico» puede dar error. Otros
+límites en [PENDIENTES](PENDIENTES.md).
+
+## 26W53G-1.3.0-beta.5 (2026-12-28)
+
+- Bóveda: el botón «Desbloquear» ya no queda pegado al campo de la contraseña en
+  los equipos sin llavero del sistema.
+
+## 26W53F-1.3.0-beta.4 (2026-12-28)
+
+- Restaurar la sesión: al abrir Kiitos se pueden recuperar las pestañas de la
+  última vez, y guardar grupos de pestañas con nombre. Ver
+  [Aplicación](modulos/aplicacion.md#sesión-y-espacios-guardados).
+
+## 26W53E-1.3.0-beta.3 (2026-12-28)
+
+- Sistema: nueva pestaña Resumen con CPU, memoria, discos, red y procesos del
+  servidor, sin instalar nada en él. El detalle del host muestra lo principal.
+  Ver [Sistema](modulos/sistema.md#resumen).
+- Diálogos: al abrirse ya no quitan el foco al botón que se esté usando.
+
+## 26W53D-1.3.0-beta.2 (2026-12-28)
+
+- Idiomas: Kiitos también en inglés. Se elige en el primer arranque y en
+  Ajustes → Apariencia, y cambia sin reiniciar. Las instalaciones nuevas usan el
+  idioma del sistema; las que ya existen siguen en español. Ver
+  [Idiomas](IDIOMAS.md).
+
+## 26W53C-1.3.0-beta.1 (2026-12-28)
+
+- Zabbix: reconocer y cerrar varios problemas a la vez, con casillas, mensaje
+  común y el motivo de los que Zabbix no deja cerrar. Ver
+  [Zabbix](modulos/zabbix.md#funciones).
+- Pestañas: `Ctrl W` (`⌘ W` en macOS) cierra la activa. Dentro de una terminal o
+  un escritorio remoto, en Linux y Windows es `Ctrl Mayús W`. En macOS, `⌘ W` ya
+  no oculta la ventana. Ver [Aplicación](modulos/aplicacion.md#navegación).
+- Acerca de: Kiitos es un producto de Zibuu Studios, con enlace a zibuu.net.
+
 ## 26W53B-1.2.0 (2026-12-28)
 
 Reúne las betas 1.2.0-beta.1 a beta.7:

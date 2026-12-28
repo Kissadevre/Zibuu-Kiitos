@@ -174,7 +174,7 @@ async fn import_key_file(
         Err(_) => {
             report
                 .warnings
-                .push(format!("no se pudo leer la llave {path}"));
+                .push(kiitos_i18n::t!("portable.key_unreadable", path = path));
             return None;
         }
     };
@@ -193,7 +193,7 @@ async fn import_key_file(
             _ => {
                 report
                     .warnings
-                    .push(format!("llave {path} omitida (sin passphrase)"));
+                    .push(kiitos_i18n::t!("portable.key_skipped", path = path));
                 return None;
             }
         }
@@ -204,7 +204,10 @@ async fn import_key_file(
         match kiitos_ssh::keys::parse_private(&text, passphrase.as_ref().map(|p| p.as_str())) {
             Ok(k) => k,
             Err(e) => {
-                report.warnings.push(format!("llave {path}: {e}"));
+                report.warnings.push(format!(
+                    "{}: {e}",
+                    kiitos_i18n::t!("portable.key", name = path)
+                ));
                 return None;
             }
         };
@@ -239,11 +242,16 @@ async fn import_key_file(
         .await
     {
         Ok(k) => {
-            report.created.push(format!("llave {name}"));
+            report
+                .created
+                .push(kiitos_i18n::t!("portable.key", name = name));
             Some(k.id)
         }
         Err(e) => {
-            report.warnings.push(format!("llave {name}: {e}"));
+            report.warnings.push(format!(
+                "{}: {e}",
+                kiitos_i18n::t!("portable.key", name = name)
+            ));
             None
         }
     }
@@ -307,9 +315,10 @@ pub async fn import_ssh_config_apply(
                 || j.contains('@')
                 || j.split(',').next().is_some_and(|h| h.contains(':'))
             {
-                report.warnings.push(format!(
-                    "{}: ProxyJump «{j}» se importó solo con el primer salto y la configuración guardada de ese host",
-                    h.alias
+                report.warnings.push(kiitos_i18n::t!(
+                    "portable.jump_partial",
+                    host = h.alias,
+                    jump = j
                 ));
             }
             // Only the first hop of a ProxyJump list maps to Kiitos's model.
@@ -332,9 +341,11 @@ pub async fn import_ssh_config_apply(
                             .push(format!("{}: ProxyJump ignorado", h.alias));
                     }
                 }
-                None => report
-                    .warnings
-                    .push(format!("{}: ProxyJump «{j}» no encontrado", h.alias)),
+                None => report.warnings.push(kiitos_i18n::t!(
+                    "portable.jump_missing",
+                    host = h.alias,
+                    jump = j
+                )),
             }
         }
         for spec in &h.local_forwards {
@@ -441,7 +452,9 @@ pub async fn import_csv_apply(
                             ..Default::default()
                         })
                         .await?;
-                    report.created.push(format!("grupo {name}"));
+                    report
+                        .created
+                        .push(kiitos_i18n::t!("portable.group", name = name));
                     let id = g.id.clone();
                     groups.push(g);
                     id

@@ -333,14 +333,14 @@ pub async fn channel_test(state: S<'_>, id: String) -> AppResult<()> {
         .ok_or_else(|| AppError::coded("not_found", "channel"))?;
     let alert = notify::Alert {
         monitor: "Kiitos".into(),
-        target: "prueba".into(),
+        target: kiitos_i18n::t!("monitor.test_target"),
         status: "up".into(),
         previous: None,
-        message: "Notificación de prueba".into(),
+        message: kiitos_i18n::t!("monitor.test"),
         timestamp: String::new(),
     };
     if c.kind == "native" {
-        crate::monitoring::native(&state, "Kiitos", "Notificación de prueba");
+        crate::monitoring::native(&state, "Kiitos", &alert.message);
         return Ok(());
     }
     let secret = crate::monitoring::channel_secret(&state, &c.id)

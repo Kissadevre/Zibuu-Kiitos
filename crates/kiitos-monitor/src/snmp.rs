@@ -41,13 +41,18 @@ pub(crate) fn encode_oid(oid: &str) -> Result<Vec<u8>, String> {
     let parts: Vec<u64> = oid
         .trim_start_matches('.')
         .split('.')
-        .map(|p| p.parse::<u64>().map_err(|_| format!("OID inválido: {oid}")))
+        .map(|p| {
+            p.parse::<u64>()
+                .map_err(|_| kiitos_i18n::t!("snmp.oid", oid = oid))
+        })
         .collect::<Result<_, _>>()?;
     if parts.len() < 2 {
-        return Err(format!("OID inválido: {oid}"));
+        return Err(kiitos_i18n::t!("snmp.oid", oid = oid));
     }
-    let mut out =
-        vec![u8::try_from(parts[0] * 40 + parts[1]).map_err(|_| format!("OID inválido: {oid}"))?];
+    let mut out = vec![
+        u8::try_from(parts[0] * 40 + parts[1])
+            .map_err(|_| kiitos_i18n::t!("snmp.oid", oid = oid))?,
+    ];
     for &p in &parts[2..] {
         let mut stack = vec![u8::try_from(p & 0x7f).unwrap_or(0)];
         let mut v = p >> 7;
@@ -140,7 +145,7 @@ fn value_to_string(tag: u8, c: &[u8]) -> String {
 }
 
 pub(crate) fn parse_response(b: &[u8], request_id: i64) -> Result<String, String> {
-    let err = || "respuesta SNMP inválida".to_string();
+    let err = || kiitos_i18n::t!("snmp.invalid");
     let mut top = Reader { b, i: 0 };
     let (_, msg) = top.read().ok_or_else(err)?;
     let mut m = Reader { b: msg, i: 0 };
@@ -153,7 +158,7 @@ pub(crate) fn parse_response(b: &[u8], request_id: i64) -> Result<String, String
     let mut p = Reader { b: pdu, i: 0 };
     let (_, rid) = p.read().ok_or_else(err)?;
     if decode_int(rid) != request_id {
-        return Err("id de respuesta SNMP distinto".into());
+        return Err(kiitos_i18n::t!("snmp.id"));
     }
     let (_, status) = p.read().ok_or_else(err)?;
     let status = decode_int(status);
@@ -199,7 +204,7 @@ pub async fn get_v2c(
     let mut buf = vec![0u8; 65_535];
     let n = tokio::time::timeout(timeout, sock.recv(&mut buf))
         .await
-        .map_err(|_| "sin respuesta SNMP".to_string())?
+        .map_err(|_| kiitos_i18n::t!("snmp.none"))?
         .map_err(|e| format!("SNMP: {e}"))?;
     parse_response(&buf[..n], request_id)
 }

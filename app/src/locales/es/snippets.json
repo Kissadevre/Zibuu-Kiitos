@@ -1,0 +1,12 @@
+{
+  "title": "Snippets",
+  "hint": "Guarda comandos con variables para insertarlos en la terminal.",
+  "new": "Nuevo snippet",
+  "insertTitle": "Insertar snippet en la terminal",
+  "target": "Panel de destino: {name}",
+  "broadcastTarget": "Broadcast activo desde {name}: se enviará a todos los paneles incluidos.",
+  "render": "Resolver variables",
+  "insert": "Insertar en terminal",
+  "bash": "bash",
+  "sh": "sh"
+}

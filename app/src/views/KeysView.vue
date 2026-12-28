@@ -361,11 +361,11 @@ onBeforeUnmount(clear);
 <label class="field"
             ><span>{{ t("keys.algorithm") }}</span
             ><span class="select-control"><select v-model="algorithm">
-              <option value="ed25519">Ed25519</option>
-              <option value="rsa3072">RSA 3072</option>
-              <option value="rsa4096">RSA 4096</option>
-              <option value="ecdsa-p256">ECDSA P-256</option>
-              <option value="ecdsa-p384">ECDSA P-384</option>
+              <option value="ed25519">{{ t("keys.ed25519") }}</option>
+              <option value="rsa3072">{{ t("keys.rsa3072") }}</option>
+              <option value="rsa4096">{{ t("keys.rsa4096") }}</option>
+              <option value="ecdsa-p256">{{ t("keys.ecdsaP256") }}</option>
+              <option value="ecdsa-p384">{{ t("keys.ecdsaP384") }}</option>
             </select></span></label
           ><label class="field"
             ><span>{{ t("keys.comment") }}</span

@@ -17,12 +17,13 @@ y sirve para compartir hosts.
 - Monitores, canales de notificación y sus secretos.
 - Servidores Zabbix con sus tokens y vínculos con hosts.
 - Snippets, automatizaciones y ajustes.
+- Espacios de trabajo guardados.
 
 **No incluye:**
 
 - Historial de monitoreo (resultados, resúmenes por hora y eventos).
 - Historial de transferencias y de ejecuciones de automatizaciones.
-- Sesiones abiertas.
+- Sesiones abiertas ni las pestañas de la última sesión.
 
 ## Formato
 

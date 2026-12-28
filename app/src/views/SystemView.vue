@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { lowerCase } from '../utils/locale';
 import EmptyState from "../components/EmptyState.vue";
 import { useNavigation } from "../stores/navigation";
 const navigation = useNavigation();
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RefreshCw, CircleCheck, CircleX, CirclePause, ShieldAlert } from 'lucide-vue-next';
 import { system, isBackendError } from '../api';
@@ -14,6 +15,7 @@ import { filterUnits, unitCounts, unitActions, needsUnitConfirmation, canConfirm
 import UiButton from '../components/UiButton.vue';
 import Modal from '../components/Modal.vue';
 import SystemLogs from '../components/SystemLogs.vue';
+import ServerOverview from '../components/ServerOverview.vue';
 const { t, te } = useI18n(), workspace = useWorkspace(), state = useSystem(), sudo = useSudo();
 if (!workspace.hosts.some(h => h.id === state.hostId)) state.hostId = workspace.selectedHostId || workspace.hosts[0]?.id || '';
 const detailPanel = ref<HTMLElement>();
@@ -25,13 +27,15 @@ const current = computed(() => units.value.find(u => u.name === selected.value))
 const needsName = computed(() => confirmation.value && needsUnitConfirmation(confirmation.value.unit, confirmation.value.action));
 const canConfirm = computed(() => !!confirmation.value && canConfirmUnit(confirmation.value.unit, confirmation.value.action, typed.value));
 let generation = 0, statusGeneration = 0, disposed = false;
-function switchTab(tab: 'services' | 'logs') { state.tab = tab; void nextTick(() => document.getElementById(`system-${tab}-tab`)?.focus()); }
+const tabs = ['overview', 'services', 'logs'] as const;
+function switchTab(offset: number) { const tab = tabs[(tabs.indexOf(state.tab) + offset + tabs.length) % tabs.length]!; state.tab = tab; void nextTick(() => document.getElementById(`system-${tab}-tab`)?.focus()); }
 function message(e: unknown) { return isBackendError(e) ? e.code : 'io'; }
 async function refresh() {
   const host = state.hostId, ticket = ++generation;
+  if (state.tab !== 'services') return;
   if (!host) { units.value = []; loading.value = false; error.value = ''; errorDetail.value = ''; return; }
   loading.value = true; error.value = ''; errorDetail.value = '';
-  try { const result = await sudo.run(host, () => system.units(host)); if (!disposed && ticket === generation && host === state.hostId) { units.value = result; if (selected.value) await loadStatus(); } }
+  try { const result = await sudo.run(host, () => system.units(host)); if (!disposed && ticket === generation && host === state.hostId && state.tab === 'services') { units.value = result; if (selected.value) await loadStatus(); } }
   catch (e) { if (!disposed && ticket === generation) { error.value = message(e); errorDetail.value = isBackendError(e) ? e.detail : ''; units.value = []; } }
   finally { if (!disposed && ticket === generation) loading.value = false; }
 }
@@ -61,19 +65,24 @@ async function execute() {
 }
 function stateLabel(value: string) { return t(te(`system.states.${value}`) ? `system.states.${value}` : 'system.states.unknown'); }
 function fileLabel(value: string) { return t(te(`system.fileStates.${value}`) ? `system.fileStates.${value}` : 'system.fileStates.unknown'); }
-watch(() => state.hostId, () => { selected.value = ''; units.value = []; confirmation.value = undefined; query.value = ''; filter.value = 'all'; fileState.value = 'all'; void refresh(); }, { immediate: true });
+watch(() => state.hostId, () => { generation++; statusGeneration++; loading.value = false; selected.value = ''; units.value = []; confirmation.value = undefined; query.value = ''; filter.value = 'all'; fileState.value = 'all'; void refresh(); }, { immediate: true });
+watch(() => state.tab, tab => { generation++; statusGeneration++; loading.value = false; if (tab === 'services') void refresh(); });
 watch(selected, () => { void loadStatus(); if (selected.value) void nextTick(() => detailPanel.value?.scrollIntoView({ block: 'nearest' })); });
-onBeforeUnmount(() => { disposed = true; generation++; statusGeneration++; });
+const narrow = matchMedia('(max-width: 600px)');
+function fitNavigation() { if (narrow.matches) navigation.collapsed = true; }
+onMounted(() => { fitNavigation(); narrow.addEventListener('change', fitNavigation); });
+onBeforeUnmount(() => { narrow.removeEventListener('change', fitNavigation); disposed = true; generation++; statusGeneration++; });
 </script>
 <template>
   <section class="system-view page-scroll">
     <header class="view-header system-heading">
       <div><h1>{{ t('system.title') }}</h1><p>{{ t('system.subtitle') }}</p></div>
-      <div v-if="workspace.hosts.length" class="system-host-control"><label v-if="navigation.collapsed" class="field"><span>{{ t('system.host') }}</span><span class="select-control"><select v-model="state.hostId" :disabled="busy"><option value="">{{ t('system.chooseHost') }}</option><option v-for="host in workspace.hosts" :key="host.id" :value="host.id">{{ host.name }}</option></select></span></label><UiButton :label="t('system.refresh')" :disabled="loading || busy || !state.hostId" @click="refresh"><RefreshCw :size="16" />{{ t('system.refresh') }}</UiButton></div>
+      <div v-if="workspace.hosts.length" class="system-host-control"><label v-if="navigation.collapsed" class="field"><span>{{ t('system.host') }}</span><span class="select-control"><select v-model="state.hostId" :disabled="busy"><option value="">{{ t('system.chooseHost') }}</option><option v-for="host in workspace.hosts" :key="host.id" :value="host.id">{{ host.name }}</option></select></span></label><UiButton v-if="state.tab === 'services'" :label="t('system.refresh')" :disabled="loading || busy || !state.hostId" @click="refresh"><RefreshCw :size="16" />{{ t('system.refresh') }}</UiButton></div>
     </header>
-    <div v-if="workspace.hosts.length" class="system-tabs" role="tablist" :aria-label="t('system.title')"><button id="system-services-tab" role="tab" :aria-selected="state.tab === 'services'" aria-controls="system-services" :tabindex="state.tab === 'services' ? 0 : -1" @click="state.tab = 'services'" @keydown.right="switchTab('logs')" @keydown.left="switchTab('logs')">{{ t('system.services') }}</button><button id="system-logs-tab" role="tab" :aria-selected="state.tab === 'logs'" aria-controls="system-logs" :tabindex="state.tab === 'logs' ? 0 : -1" @click="state.tab = 'logs'" @keydown.right="switchTab('services')" @keydown.left="switchTab('services')">{{ t('system.logs') }}</button></div>
+    <div v-if="workspace.hosts.length" class="system-tabs" role="tablist" :aria-label="t('system.title')"><button v-for="tab in tabs" :id="`system-${tab}-tab`" :key="tab" role="tab" :aria-selected="state.tab === tab" :aria-controls="`system-${tab}`" :tabindex="state.tab === tab ? 0 : -1" @click="state.tab = tab" @keydown.right.prevent="switchTab(1)" @keydown.left.prevent="switchTab(-1)" @keydown.home.prevent="switchTab(-tabs.indexOf(state.tab))" @keydown.end.prevent="switchTab(2 - tabs.indexOf(state.tab))">{{ t(tab === 'overview' ? 'system.overview.title' : `system.${tab}`) }}</button></div>
     <EmptyState v-if="!workspace.hosts.length" module="system" :title="t('app.noHosts')"><UiButton primary :label="t('app.openHosts')" @click="workspace.go('hosts')" /></EmptyState>
     <p v-else-if="!state.hostId" class="empty-inline">{{ t('system.chooseHost') }}</p>
+    <div v-if="workspace.hosts.length && state.hostId" v-show="state.tab === 'overview'" id="system-overview" role="tabpanel" aria-labelledby="system-overview-tab"><ServerOverview /></div>
     <div v-if="workspace.hosts.length" v-show="state.tab === 'services'" id="system-services" role="tabpanel" aria-labelledby="system-services-tab">
       <p v-if="loading" class="empty-inline" role="status">{{ t('app.loading') }}</p>
       <EmptyState v-else-if="error === 'systemd_missing'" module="system" :title="t('system.noSystemd')" :hint="t('system.noSystemdHelp')"><UiButton :label="t('system.logs')" @click="state.tab = 'logs'" /></EmptyState>
@@ -90,7 +99,7 @@ onBeforeUnmount(() => { disposed = true; generation++; statusGeneration++; });
     </div>
     <div v-if="workspace.hosts.length" v-show="state.tab === 'logs'" id="system-logs" role="tabpanel" aria-labelledby="system-logs-tab"><SystemLogs v-if="state.hostId" :key="state.hostId" :hostId="state.hostId" /></div>
     <Modal v-if="confirmation" :title="t('system.actionTitle', { action: t(`system.${confirmation.action}`), name: confirmation.unit.name })" :blocking="busy" @close="confirmation = undefined">
-      <form id="system-action-form" @submit.prevent="execute"><p>{{ t('system.confirmAction', { action: t(`system.${confirmation.action}`).toLocaleLowerCase(), name: confirmation.unit.name, host: confirmation.hostName }) }}</p><template v-if="needsName"><p class="callout warning" role="alert"><ShieldAlert :size="20" />{{ t('system.criticalWarning') }}</p><label class="field"><span>{{ t('system.typeName', { name: confirmation.unit.name }) }}</span><input v-model="typed" autocomplete="off" spellcheck="false" :disabled="busy" /></label></template></form>
+      <form id="system-action-form" @submit.prevent="execute"><p>{{ t('system.confirmAction', { action: lowerCase(t(`system.${confirmation.action}`)), name: confirmation.unit.name, host: confirmation.hostName }) }}</p><template v-if="needsName"><p class="callout warning" role="alert"><ShieldAlert :size="20" />{{ t('system.criticalWarning') }}</p><label class="field"><span>{{ t('system.typeName', { name: confirmation.unit.name }) }}</span><input v-model="typed" autocomplete="off" spellcheck="false" :disabled="busy" /></label></template></form>
       <template #footer><UiButton :label="t('app.cancel')" :disabled="busy" @click="confirmation = undefined" /><UiButton primary :label="t('app.confirm')" form="system-action-form" type="submit" :disabled="!canConfirm" :loading="busy" /></template>
     </Modal>
   </section>

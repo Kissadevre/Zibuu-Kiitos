@@ -4,14 +4,20 @@ import { expect, type Page } from '@playwright/test';
 export async function visualViolations(page: Page) {
     return page.evaluate(() => {
         type RGB = [number, number, number, number];
+        // A page repeats a few colours thousands of times.
+        const parsed = new Map<string, RGB>();
         const parse = (value: string): RGB => {
+            const known = parsed.get(value);
+            if (known) return known;
             const canvas = document.createElement('canvas');
             canvas.width = canvas.height = 1;
             const context = canvas.getContext('2d')!;
             context.fillStyle = value;
             context.fillRect(0, 0, 1, 1);
             const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
-            return [r!, g!, b!, a! / 255];
+            const color: RGB = [r!, g!, b!, a! / 255];
+            parsed.set(value, color);
+            return color;
         };
         const over = (a: RGB, b: RGB): RGB => [
             a[0] * a[3] + b[0] * (1 - a[3]), a[1] * a[3] + b[1] * (1 - a[3]),

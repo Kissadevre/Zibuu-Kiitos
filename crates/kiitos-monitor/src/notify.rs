@@ -19,17 +19,22 @@ pub struct Alert {
 }
 
 impl Alert {
+    /// Name of the status in the current language.
+    pub fn label(&self) -> String {
+        match self.status.as_str() {
+            "up" => kiitos_i18n::t!("monitor.up"),
+            "degraded" => kiitos_i18n::t!("monitor.degraded"),
+            _ => kiitos_i18n::t!("monitor.down"),
+        }
+    }
+
     pub fn text(&self) -> String {
         let icon = match self.status.as_str() {
             "up" => "✅",
             "degraded" => "⚠️",
             _ => "🔴",
         };
-        let label = match self.status.as_str() {
-            "up" => "Arriba",
-            "degraded" => "Degradado",
-            _ => "Caído",
-        };
+        let label = self.label();
         format!(
             "{icon} {} — {label}\n{}\n{}",
             self.monitor, self.target, self.message

@@ -474,16 +474,12 @@ pub async fn start_run(
             _ => false,
         };
         if notify {
-            let label = match status {
-                "ok" => "completada",
-                "cancelled" => "cancelada",
-                _ => "con errores",
+            let text = match status {
+                "ok" => kiitos_i18n::t!("automation.ok", name = a.name),
+                "cancelled" => kiitos_i18n::t!("automation.cancelled", name = a.name),
+                _ => kiitos_i18n::t!("automation.failed", name = a.name),
             };
-            crate::monitoring::native(
-                &state,
-                "Kiitos",
-                &format!("Automatización «{}» {label}", a.name),
-            );
+            crate::monitoring::native(&state, "Kiitos", &text);
         }
     });
     Ok(run_id)

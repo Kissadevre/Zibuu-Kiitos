@@ -1,12 +1,13 @@
+import { lowerCase, compareText } from './locale';
 import type { SystemUnit, UnitAction } from '../bindings';
 export type UnitFilter = 'all' | 'running' | 'failed' | 'inactive';
 export type FileStateFilter = 'all' | 'enabled' | 'disabled';
 export function filterUnits(units: SystemUnit[], text = '', state: UnitFilter = 'all', fileState: FileStateFilter = 'all') {
-  const words = text.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-  return units.filter(unit => words.every(word => `${unit.name} ${unit.description}`.toLocaleLowerCase().includes(word))
+  const words = lowerCase(text.trim()).split(/\s+/).filter(Boolean);
+  return units.filter(unit => words.every(word => lowerCase(`${unit.name} ${unit.description}`).includes(word))
     && (state === 'all' || (state === 'running' ? unit.active === 'active' && unit.sub === 'running' : unit.active === state))
     && (fileState === 'all' || unit.unit_file_state === fileState || unit.unit_file_state === `${fileState}-runtime`))
-    .sort((a, b) => Number(b.active === 'failed') - Number(a.active === 'failed') || a.name.localeCompare(b.name));
+    .sort((a, b) => Number(b.active === 'failed') - Number(a.active === 'failed') || compareText(a.name, b.name));
 }
 export function unitCounts(units: SystemUnit[]) {
   return { total: units.length, failed: units.filter(u => u.active === 'failed').length, running: units.filter(u => u.active === 'active' && u.sub === 'running').length };

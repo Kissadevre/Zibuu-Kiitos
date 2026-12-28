@@ -9,6 +9,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+kiitos-i18n = { path = "../kiitos-i18n" }
 kiitos-ssh = { path = "../kiitos-ssh" }
 russh-sftp = "4.0.0"
 serde = { version = "1.0.230", features = ["derive"] }

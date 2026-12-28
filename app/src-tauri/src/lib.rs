@@ -96,6 +96,7 @@ pub fn run() {
                     tracing::warn!("could not close interrupted automation runs: {e}");
                 }
                 let state = Arc::new(AppState::new(handle, db, VERSION.to_string()).await);
+                settings::apply_language(&state.settings().await.language);
                 state.try_unlock_from_keyring().await;
                 Ok::<_, kiitos_core::CoreError>(state)
             })?;
@@ -111,10 +112,8 @@ pub fn run() {
             if let Some(err) = restore_failed {
                 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
                 app.dialog()
-                    .message(format!(
-                        "No se pudo restaurar el respaldo. Tu bóveda quedó como estaba.\n\nDetalle: {err}"
-                    ))
-                    .title("Restaurar respaldo")
+                    .message(kiitos_i18n::t!("restore.failed", error = err))
+                    .title(kiitos_i18n::t!("restore.title"))
                     .kind(MessageDialogKind::Error)
                     .show(|_| {});
             }
@@ -194,6 +193,7 @@ pub fn run() {
             commands::vault::prompt_answer,
             commands::vault::settings_get,
             commands::vault::settings_save,
+            commands::vault::system_locale,
             commands::vault::app_info,
             commands::vault::app_set_unsaved,
             commands::vault::app_quit,

@@ -177,6 +177,7 @@ export const app = {
   /** Quit after the user confirmed discarding unsaved text. */
   quit: () => call<void>("app_quit"),
   diagnostics: () => call<string>("app_diagnostics"),
+  systemLocale: () => call<string | null>("system_locale"),
   getSettings: () => call<AppSettings>("settings_get"),
   saveSettings: (value: AppSettings) => call<AppSettings>("settings_save", { value }),
   /** Answer a prompt raised by `onHostKeyPrompt` or `onCredentialPrompt`. */

@@ -1,0 +1,16 @@
+{
+  "title": "Logs en vivo",
+  "demo": "Demostración con datos ficticios del componente compartido.",
+  "sudo": "Simular fuente con sudo",
+  "pause": "Pausar",
+  "resume": "Reanudar",
+  "search": "Buscar en logs",
+  "export": "Exportar logs",
+  "content": "Líneas del log",
+  "empty": "No hay líneas para mostrar.",
+  "ended": "El flujo terminó (código {code}).",
+  "count": "{count} línea | {count} líneas",
+  "live": "En vivo",
+  "paused": "Vista pausada · el búfer sigue recibiendo",
+  "limit": "Últimas 10 000 líneas"
+}

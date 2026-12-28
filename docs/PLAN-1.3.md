@@ -53,10 +53,9 @@ app/src/locales/
 
 **Textos que hoy escribe Rust en español:**
 
-- Bandeja, notificaciones y mensajes de alerta: salen de `native.json`, el
-  mismo archivo que usa la interfaz, incluido al compilar.
-- Informe de importar: Rust devuelve código y datos, y la interfaz pone el
-  texto.
+- Bandeja, menú de macOS, notificaciones, resultados de los monitores e informe
+  de importar: salen de `native.json`, junto a los demás textos, incluido al
+  compilar. Ver [Idiomas](IDIOMAS.md).
 - El detalle técnico de los errores no se traduce; su mensaje principal sí.
 - No se traduce lo que viene de fuera: salida de comandos, logs, nombres ni
   problemas de Zabbix.

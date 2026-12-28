@@ -1,0 +1,7 @@
+{
+  "title": "Command palette",
+  "placeholder": "Search for a host or an action…",
+  "hint": "↑ ↓ to navigate · Enter to open · Esc to close",
+  "connect": "Connect to {name}",
+  "openModule": "Open {name}"
+}

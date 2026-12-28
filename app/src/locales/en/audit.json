@@ -1,0 +1,34 @@
+{
+  "actions": {
+    "compose_update": "Update Compose",
+    "compose_start": "Start project",
+    "compose_stop": "Stop project",
+    "compose_restart": "Restart project",
+    "save": "Save",
+    "restore_backup": "Restore copy",
+    "start": "Start",
+    "stop": "Stop",
+    "restart": "Restart",
+    "reload": "Reload",
+    "enable": "Enable",
+    "disable": "Disable"
+  },
+  "title": "Action log",
+  "description": "Local history of changes on your servers. It does not include passwords or file contents.",
+  "host": "Host",
+  "module": "Module",
+  "search": "Search actions",
+  "onlyErrors": "Errors only",
+  "date": "Date",
+  "action": "Action and target",
+  "result": "Result",
+  "ok": "✓ Success",
+  "failed": "✕ Error",
+  "empty": "No actions match these filters.",
+  "modules": {
+    "editor": "Editor",
+    "docker": "Docker",
+    "system": "System",
+    "minecraft": "Minecraft"
+  }
+}

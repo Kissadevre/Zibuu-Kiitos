@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { lowerCase } from '../utils/locale';
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { logs, events, isBackendError, type LogSource, type LogStreamEnd } from '../api';
@@ -8,7 +9,7 @@ import UiButton from './UiButton.vue';
 const props = defineProps<{ hostId: string; source: LogSource }>();
 const { t } = useI18n(), sudo = useSudo();
 const lines = ref<string[]>([]), paused = ref(false), query = ref(''), ended = ref(''), error = ref(''), starting = ref(false), viewport = ref<HTMLElement>(), scrollTop = ref(0), follow = ref(true);
-const filtered = computed(() => lines.value.filter(line => line.toLocaleLowerCase().includes(query.value.toLocaleLowerCase())));
+const filtered = computed(() => lines.value.filter(line => lowerCase(line).includes(lowerCase(query.value))));
 // Render only the visible window; retain/export all 10 000 buffered lines.
 const offset = computed(() => Math.max(0, Math.floor(scrollTop.value / 24) - 10));
 const visible = computed(() => filtered.value.slice(offset.value, offset.value + 100));

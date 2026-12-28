@@ -1,0 +1,7 @@
+{
+  "title": "Permisos de administrador",
+  "description": "Introduce la contraseña sudo de tu usuario en {host}.",
+  "password": "Contraseña sudo",
+  "remember": "Recordar en la bóveda",
+  "continue": "Continuar"
+}

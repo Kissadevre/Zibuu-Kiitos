@@ -1,0 +1,7 @@
+{
+  "title": "Administrator permissions",
+  "description": "Enter the sudo password of your user on {host}.",
+  "password": "Sudo password",
+  "remember": "Remember in the vault",
+  "continue": "Continue"
+}

@@ -1,0 +1,11 @@
+{
+  "native": "System notification",
+  "webhook": "Webhook",
+  "telegram": "Telegram",
+  "new": "New channel",
+  "url": "Webhook URL (secret)",
+  "token": "Bot token (secret)",
+  "chatId": "Chat ID",
+  "template": "JSON template (optional)",
+  "testSent": "Test notification sent"
+}

@@ -13,7 +13,11 @@ theme: string,
 /**
  * `compact` or `comfortable`.
  */
-density: string, language: string, agent_path: string | null, 
+density: string, 
+/**
+ * `system` or the code of a folder in `app/src/locales`.
+ */
+language: string, agent_path: string | null, 
 /**
  * `stable` or `beta`.
  */

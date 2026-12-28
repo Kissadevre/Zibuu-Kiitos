@@ -1483,6 +1483,7 @@ tr.selected td:first-child {
 }
 .settings-groups .form-grid { gap: var(--space-16); }
 .settings-appearance .field > span:first-child { display: none; }
+.settings-appearance .settings-interface .field > span:first-child { display: initial; }
 .settings-security .form-grid,
 .settings-appearance .form-grid,
 .settings-general .form-grid { grid-template-columns: minmax(0, 1fr); }
@@ -2405,3 +2406,5 @@ progress::-moz-progress-bar { background:var(--primary); }
 .zabbix-result ul,.zabbix-targets { padding-left:var(--space-20); }
 .zabbix-targets { max-height:160px; overflow:auto; overflow-wrap:anywhere; }
 .zabbix-update-form>p,.zabbix-update-form>.zabbix-targets { margin-block:0; }
+
+.vault-card .vault-language { margin-bottom: var(--space-24); }

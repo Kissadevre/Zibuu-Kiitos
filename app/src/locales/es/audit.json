@@ -1,0 +1,34 @@
+{
+  "actions": {
+    "compose_update": "Actualizar Compose",
+    "compose_start": "Iniciar proyecto",
+    "compose_stop": "Detener proyecto",
+    "compose_restart": "Reiniciar proyecto",
+    "save": "Guardar",
+    "restore_backup": "Restaurar copia",
+    "start": "Iniciar",
+    "stop": "Detener",
+    "restart": "Reiniciar",
+    "reload": "Recargar",
+    "enable": "Habilitar",
+    "disable": "Deshabilitar"
+  },
+  "title": "Registro de acciones",
+  "description": "Historial local de cambios en tus servidores. No incluye contraseñas ni contenido de archivos.",
+  "host": "Host",
+  "module": "Módulo",
+  "search": "Buscar en acciones",
+  "onlyErrors": "Solo errores",
+  "date": "Fecha",
+  "action": "Acción y objetivo",
+  "result": "Resultado",
+  "ok": "✓ Correcto",
+  "failed": "✕ Error",
+  "empty": "No hay acciones con estos filtros.",
+  "modules": {
+    "editor": "Editor",
+    "docker": "Docker",
+    "system": "Sistema",
+    "minecraft": "Minecraft"
+  }
+}

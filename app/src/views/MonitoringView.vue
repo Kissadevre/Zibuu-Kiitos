@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatNumber } from "../utils/locale";
 import EmptyState from "../components/EmptyState.vue";
 import { ref, computed, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -131,9 +132,9 @@ onMounted(reload);
                 <th>{{ t('monitoring.kind') }}</th>
                 <th>{{ t('monitoring.latency') }}</th>
                 <th>{{ t('monitoring.recent') }}</th>
-                <th>24 h</th>
-                <th>7 d</th>
-                <th>30 d</th>
+                <th>{{ t("monitoring.hoursShort", { count: 24 }) }}</th>
+                <th>{{ t("monitoring.daysShort", { count: 7 }) }}</th>
+                <th>{{ t("monitoring.daysShort", { count: 30 }) }}</th>
               </tr>
             </thead>
             <tbody>
@@ -147,8 +148,8 @@ onMounted(reload);
                 </td>
                 <td>{{ t(`monitoring.kind_${row.monitor.kind}`) }}</td>
                 <td class="mono monitor-latency">
-                  {{ row.last?.latency_ms??'—' }}
-                  <span v-if="row.last?.latency_ms!=null"> ms</span>
+                  {{ row.last?.latency_ms == null ? '—' : formatNumber(row.last.latency_ms) }}
+                  <span v-if="row.last?.latency_ms!=null"> {{ t('monitoring.milliseconds') }}</span>
                 </td>
                 <td>
                   <UptimeBar :rows="row.recent" :interval="row.monitor.interval_secs" />
@@ -181,20 +182,20 @@ onMounted(reload);
           <div class="section-heading">
             <h3>{{ t('monitoring.latency') }}</h3>
             <strong class="metric-number">
-              {{ current.last?.latency_ms??'—' }}
-              <small>ms</small>
+              {{ current.last?.latency_ms == null ? '—' : formatNumber(current.last.latency_ms) }}
+              <small>{{ t('monitoring.milliseconds') }}</small>
             </strong>
             <span class="select-control"><select v-model="days" :aria-label="t('monitoring.range')">
               <option v-for="d in [1,7,30,90,365]" :key="d" :value="d">{{ t('monitoring.days',{count:d}) }}</option>
             </select></span>
           </div>
-          <MetricChart :points="chart.points" :gaps="chart.gaps" :range="chart.range" :label="t('monitoring.latencyChart')" unit="ms" />
+          <MetricChart :points="chart.points" :gaps="chart.gaps" :range="chart.range" :label="t('monitoring.latencyChart')" :unit="t('monitoring.milliseconds')" />
         </section>
         <section class="card">
           <h3>{{ t('monitoring.availability') }}</h3>
           <div class="availability-grid">
             <div v-for="(uptime,i) in [current.uptime_24h,current.uptime_7d,current.uptime_30d]" :key="i">
-              <small>{{ ['24 h','7 d','30 d'][i] }}</small>
+              <small>{{ t(i ? 'monitoring.daysShort' : 'monitoring.hoursShort', { count: [24,7,30][i] }) }}</small>
               <strong>{{ percent(uptime.uptime) }}</strong>
             </div>
           </div>

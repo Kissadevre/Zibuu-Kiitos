@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { lowerCase } from "../utils/locale";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { Search, Server, Terminal } from "lucide-vue-next";
@@ -34,9 +35,7 @@ const items = computed(() =>
       run: () => s.go(module),
     })),
   ].filter((i) =>
-    (i.label + " " + i.description)
-      .toLowerCase()
-      .includes(query.value.toLowerCase()),
+    lowerCase(i.label + " " + i.description).includes(lowerCase(query.value)),
   ),
 );
 watch(query, () => (active.value = 0));

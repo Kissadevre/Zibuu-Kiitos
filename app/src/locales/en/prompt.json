@@ -1,0 +1,18 @@
+{
+  "hostKey": "Verify the server's identity",
+  "hostKeyDescription": "This is the first time you connect to this server. Verify the fingerprint through a trusted channel.",
+  "changed": "The server's key has changed",
+  "changedWarning": "The identity does not match the saved one. Someone could be impersonating the server. Reject the connection until you verify the change.",
+  "previous": "Previous fingerprint",
+  "current": "Presented fingerprint",
+  "fingerprint": "SHA-256 fingerprint",
+  "reject": "Reject",
+  "once": "Accept once",
+  "always": "Always trust",
+  "password": "SSH password",
+  "passphrase": "Key passphrase",
+  "credentialDescription": "Authenticate as {username} on {host}.",
+  "remember": "Save in the vault",
+  "connect": "Connect",
+  "queue": "Request {position} waiting"
+}

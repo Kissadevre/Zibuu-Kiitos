@@ -1,6 +1,6 @@
 import { computed, ref } from "vue";
 import { defineStore } from "pinia";
-import { app, backup, isBackendError } from "../api";
+import { backup, isBackendError } from "../api";
 import type { MergeReport, RestoreMode, RestorePreview } from "../api";
 import { i18n } from "../i18n";
 import { useWorkspace } from "./workspace";
@@ -142,7 +142,7 @@ export const useBackup = defineStore("backup", () => {
   async function reload() {
     validation.value = "";
     try {
-      await Promise.all([s.refresh(), o.refresh(), app.getSettings().then(value => { s.settings = value; })]);
+      await Promise.all([s.refresh(), o.refresh(), s.loadSettings(true)]);
     } catch { validation.value = t("backup.reloadFailed"); }
   }
   return { phase, busy, file, password, repeat, master, masterRepeat, validation, fresh, mode, preview, report, strength, create, pick, cancel, onLocked, save, unlock, choose, back, restore, reload };

@@ -2,6 +2,13 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## 26W53D-1.3.0-beta.2 (2026-12-28)
+
+- Idiomas: Kiitos también en inglés. Se elige en el primer arranque y en
+  Ajustes → Apariencia, y cambia sin reiniciar. Las instalaciones nuevas usan el
+  idioma del sistema; las que ya existen siguen en español. Ver
+  [Idiomas](IDIOMAS.md).
+
 ## 26W53C-1.3.0-beta.1 (2026-12-28)
 
 - Zabbix: reconocer y cerrar varios problemas a la vez, con casillas, mensaje

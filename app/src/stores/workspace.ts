@@ -5,7 +5,9 @@ import { uiId } from "../utils/ui";
 import { computed, ref, watch } from "vue";
 import { defineStore } from "pinia";
 import * as api from "../api";
-import { i18n } from "../i18n";
+import { i18n, FALLBACK, setLanguage } from "../i18n";
+import { applyLanguage } from "../utils/language";
+import { lowerCase } from "../utils/locale";
 import { applyAppearance } from "../theme/tokens";
 import type {
   AppInfo,
@@ -127,9 +129,9 @@ export const useWorkspace = defineStore("workspace", () => {
           });
       }
       const fields = [h.name,h.address,h.username,...h.tags,groups.value.find(g=>g.id===h.group_id)?.name];
-      const words=search.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+      const words=lowerCase(search.value.trim()).split(/\s+/).filter(Boolean);
       if(!words.every(word=>fields.some(value=>{
-        const hay=(value||'').toLocaleLowerCase();let position=0;
+        const hay=lowerCase(value||'');let position=0;
         for(const letter of word){position=hay.indexOf(letter,position);if(position<0)return false;position++}
         return true;
       })))return false;
@@ -140,6 +142,17 @@ export const useWorkspace = defineStore("workspace", () => {
       );
     }),
   );
+  watch(i18n.global.locale, () => {
+    for (const tab of tabs.value) {
+      if (tab.kind === 'terminal') {
+        for (const pane of tab.panes || []) {
+          if (pane.docker) pane.title = i18n.global.t('docker.shellTitle', { name: pane.docker.container });
+          else if (!pane.hostId) pane.title = i18n.global.t('app.local');
+        }
+        if (tab.panes?.[0]) tab.title = tab.panes[0].title;
+      } else if (!['detail', 'editor', 'vnc-desktop', 'vnc-mosaic'].includes(tab.kind)) tab.title = i18n.global.t(`modules.${tab.kind}`);
+    }
+  }, { flush: 'sync' });
   function notify(text: string, detail?: string, error = false) {
     const id = Date.now() + Math.random();
     notices.value.push({ id, text, detail, error });
@@ -310,6 +323,7 @@ export const useWorkspace = defineStore("workspace", () => {
     }
     settings.value = await api.app.saveSettings(value);
     applyAppearance(settings.value.theme, settings.value.density);
+    await applyLanguage(settings.value.language);
   }
   function locked() {
     vault.value.unlocked = false;
@@ -329,7 +343,7 @@ export const useWorkspace = defineStore("workspace", () => {
       vault.value = await (vault.value.exists
         ? api.vault.unlock(password, remember)
         : api.vault.create(password, remember));
-      settings.value = await api.app.getSettings();
+      await loadSettings();
       await refresh();
       if (!tabs.value.length) go("hosts");
     } finally {
@@ -342,15 +356,24 @@ export const useWorkspace = defineStore("workspace", () => {
     await api.app.answerPrompt(prompt.request_id, answer);
     prompts.value.shift();
   }
+  async function loadSettings(reportFailure = false) {
+    try {
+      settings.value = await api.app.getSettings();
+      await applyLanguage(settings.value.language);
+    } catch (e) {
+      await setLanguage(FALLBACK);
+      if (reportFailure) throw e;
+    }
+  }
   async function initialize() {
     try {
       const result = await Promise.all([
         api.vault.status(),
         api.app.info(),
-        api.app.getSettings(),
+        loadSettings(),
       ]);
-      [vault.value, info.value, settings.value] = result;
-      applyAppearance(settings.value.theme, settings.value.density);
+      [vault.value, info.value] = result;
+      if (settings.value) applyAppearance(settings.value.theme, settings.value.density);
       await Promise.all([
         api.events.onVaultLocked(locked),
         api.events.onQuitRequested(() => { quitRequested.value = true; }),
@@ -424,5 +447,6 @@ export const useWorkspace = defineStore("workspace", () => {
     authenticated,
     answer,
     initialize,
+    loadSettings,
   };
 });

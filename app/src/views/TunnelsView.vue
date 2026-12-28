@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatNumber } from "../utils/locale";
 import EmptyState from "../components/EmptyState.vue";
 import { ref,computed } from "vue";
 import { useI18n } from "vue-i18n";
@@ -80,13 +81,13 @@ function status(id: string) {
         <dl class="tunnel-stats">
           <div>
             <dt>{{ t("tunnels.connections") }}</dt>
-            <dd>{{ status(forward.id)?.connections || 0 }}</dd>
+            <dd>{{ formatNumber(status(forward.id)?.connections || 0) }}</dd>
           </div>
           <div>
             <dt>{{ t("tunnels.traffic") }}</dt>
             <dd class="mono">
-              {{ status(forward.id)?.bytes_in || 0 }} B /
-              {{ status(forward.id)?.bytes_out || 0 }} B
+              {{ formatNumber(status(forward.id)?.bytes_in || 0) }} B /
+              {{ formatNumber(status(forward.id)?.bytes_out || 0) }} B
             </dd>
           </div>
         </dl>

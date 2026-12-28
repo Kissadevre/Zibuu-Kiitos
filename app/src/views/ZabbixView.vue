@@ -1,9 +1,13 @@
 <script setup lang="ts">
+import { storeToRefs } from 'pinia';
+import { useZabbixProblemState } from '../stores/zabbixProblems';
+import { lowerCase } from '../utils/locale';
+const { viewTab: tab, severity, search, itemsSearch, hours, hostId, itemId } = storeToRefs(useZabbixProblemState());
 import { useZabbixProblems, problemKey } from '../composables/useZabbixProblems';
 import EmptyState from "../components/EmptyState.vue";
 import { useNavigation } from "../stores/navigation";
 const navigation = useNavigation();
-import { ref, reactive, computed, watch, onMounted } from 'vue';
+import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { TriangleAlert, Plus, RefreshCw, Server, Link, ChartNoAxesCombined, CircleX } from 'lucide-vue-next';
 import { zabbix } from '../api';
@@ -15,9 +19,9 @@ import SeverityBadge from '../components/SeverityBadge.vue';
 import MetricChart from '../components/MetricChart.vue';
 import Modal from '../components/Modal.vue';
 import UiButton from '../components/UiButton.vue';
-const o = useOperations(), s = useWorkspace(), { t } = useI18n(), servers = ref<ZabbixServer[]>([]), tab = ref('problems'), severity = ref(''), search = ref(''), itemsSearch = ref(''), hostList = ref<ZHost[]>([]), hostId = ref(''), itemList = ref<ZItem[]>([]), itemId = ref(''), hours = ref(1), series = ref<ZPoint[]>([]), editing = ref(false), editId = ref<string | null>(null), hasToken = ref(false), busy = ref(false), deleting = ref<ZabbixServer>(), manage = ref(false);
+const o = useOperations(), s = useWorkspace(), { t } = useI18n(), servers = ref<ZabbixServer[]>([]), hostList = ref<ZHost[]>([]), itemList = ref<ZItem[]>([]), series = ref<ZPoint[]>([]), editing = ref(false), editId = ref<string | null>(null), hasToken = ref(false), busy = ref(false), deleting = ref<ZabbixServer>(), manage = ref(false);
 const draft = reactive<ZabbixServerInput>({ name: '', url: '', token: null, verify_tls: true, poll_interval_secs: 30, min_severity_notify: 3 });
-const problems = computed(() => o.problems.flatMap(server => server.problems.map(problem => ({ server, problem }))).filter(({ server, problem }) => (!o.zabbixServer || server.server_id === o.zabbixServer) && (!severity.value || problem.severity === Number(severity.value)) && (!search.value || problem.hosts.some(h => h.name.toLowerCase().includes(search.value.toLowerCase())))));
+const problems = computed(() => o.problems.flatMap(server => server.problems.map(problem => ({ server, problem }))).filter(({ server, problem }) => (!o.zabbixServer || server.server_id === o.zabbixServer) && (!severity.value || problem.severity === Number(severity.value)) && (!search.value || problem.hosts.some(h => lowerCase(h.name).includes(lowerCase(search.value))))));
 const allProblems = computed(() => o.problems.flatMap(server => server.problems.map(problem => ({ server, problem }))));
 const bulk = useZabbixProblems(problems, allProblems, () => load(true));
 const { selectedRows, selected, closing, action, message, alsoAcknowledge, acknowledgeOthers, updating, result, dialogRows, closable, serverSummary, confirmLabel, allSelected, indeterminate, selectable } = bulk;
@@ -46,16 +50,30 @@ finally {
 async function remove() { if (!deleting.value)
     return; await s.run(async () => { await zabbix.removeServer(deleting.value!.id); if (o.zabbixServer === deleting.value!.id)
     o.zabbixServer = ''; deleting.value = undefined; await load(true); }); }
-async function loadHosts() { const request = ++hostTicket; hostList.value = []; hostId.value = ''; if (!activeServer.value)
-    return; await s.run(async () => { const result = await zabbix.hosts(activeServer.value); if (request === hostTicket) {
-    hostList.value = result;
-    hostId.value = result[0]?.hostid || '';
-} }); }
-async function loadItems() { const request = ++itemTicket; itemList.value = []; itemId.value = ''; if (!activeServer.value || !hostId.value)
-    return; await s.run(async () => { const result = await zabbix.items(activeServer.value, hostId.value, itemsSearch.value || null); if (request === itemTicket) {
-    itemList.value = result;
-    itemId.value = result.find(i => [0, 3].includes(i.value_type))?.itemid || result[0]?.itemid || '';
-} }); }
+async function loadHosts() {
+    const request = ++hostTicket; hostList.value = [];
+    if (!activeServer.value) { hostId.value = ''; itemId.value = ''; itemList.value = []; series.value = []; return; }
+    await s.run(async () => {
+        const result = await zabbix.hosts(activeServer.value);
+        if (request !== hostTicket) return;
+        hostList.value = result;
+        const next = result.find(host => host.hostid === hostId.value)?.hostid || result[0]?.hostid || '';
+        if (hostId.value === next) await loadItems();
+        else hostId.value = next;
+    });
+}
+async function loadItems() {
+    const request = ++itemTicket; itemList.value = []; series.value = [];
+    if (!activeServer.value || !hostId.value) { itemId.value = ''; return; }
+    await s.run(async () => {
+        const result = await zabbix.items(activeServer.value, hostId.value, itemsSearch.value || null);
+        if (request !== itemTicket) return;
+        itemList.value = result;
+        const next = result.find(i => i.itemid === itemId.value)?.itemid || result.find(i => [0, 3].includes(i.value_type))?.itemid || result[0]?.itemid || '';
+        if (itemId.value === next) await loadSeries();
+        else itemId.value = next;
+    });
+}
 async function loadSeries() { const request = ++seriesTicket; series.value = []; if (!item.value || !numeric.value)
     return; const to = Math.floor(Date.now() / 1000); await s.run(async () => { const result = await zabbix.series(activeServer.value, item.value!, to - hours.value * 3600, to); if (request === seriesTicket)
     series.value = result; }); }
@@ -64,6 +82,7 @@ watch(activeServer, loadHosts);
 watch(hostId, loadItems);
 watch([itemId, hours], loadSeries);
 onMounted(async () => { await load(); await loadHosts(); });
+onBeforeUnmount(() => { hostTicket++; itemTicket++; seriesTicket++; });
 </script>
 <template>
   <section class="page-scroll zabbix-view">
@@ -248,7 +267,7 @@ onMounted(async () => { await load(); await loadHosts(); });
           <span class="text-link">{{ item?.lastvalue }} {{ item?.units }}</span>
         </strong>
         <div class="segmented" :aria-label="t('monitoring.range')">
-          <button v-for="h in [1,6,24,168,720]" :key="h" :class="{selected:hours===h}" :aria-pressed="hours===h" @click="hours=h">{{ h<168?`${h} h`:`${h/24} d` }}</button>
+          <button v-for="h in [1,6,24,168,720]" :key="h" :class="{selected:hours===h}" :aria-pressed="hours===h" @click="hours=h">{{ t(h<168 ? 'monitoring.hoursShort' : 'monitoring.daysShort', { count: h<168 ? h : h/24 }) }}</button>
         </div>
       </div>
       <MetricChart v-if="numeric" :points="points" :label="item?.name||t('zabbix.metrics')" :unit="item?.units" />

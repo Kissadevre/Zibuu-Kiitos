@@ -9,8 +9,10 @@ import { useEditorSettings } from "../stores/editorSettings";
 const editorSettings = useEditorSettings();
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { copyText } from "../utils/ui";
-import { ref, reactive, onBeforeUnmount, watch } from "vue";
+import { computed, ref, reactive, onBeforeUnmount, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { languages } from "../i18n";
+import { applyLanguage } from "../utils/language";
 import {
   ShieldCheck,
   Copy,
@@ -47,7 +49,7 @@ function toggleModule(kind: string, enabled: boolean) {
 // Pinia exposes proxies; create an editable snapshot without serializing secrets.
 const options = (items: string[], prefix = "settings") =>
   items.map((value) => ({ value, label: t(`${prefix}.${value}`) }));
-const security: Field[] = [
+const security = computed<Field[]>(() => [
   {
     key: "autolock_minutes",
     label: "settings.autoLock",
@@ -70,8 +72,9 @@ const security: Field[] = [
         },
       ]
     : []),
-];
-const appearance: Field[] = [
+]);
+const appearance = computed<Field[]>(() => [
+  { key: "language", label: "settings.language", kind: "select", options: [{ value: "system", label: t("settings.automaticLanguage") }, ...languages.map(language => ({ value: language.code, label: language.name }))] },
   {
     key: "theme",
     label: "settings.theme",
@@ -84,15 +87,15 @@ const appearance: Field[] = [
     kind: "select",
     options: options(["compact", "comfortable"]),
   },
-];
-const terminalFields: Field[] = [
+]);
+const terminalFields = computed<Field[]>(() => [
   {
     key: "font_family",
     label: "settings.font",
     kind: "select",
     options: [
-      { value: "JetBrains Mono", label: "JetBrains Mono" },
-      { value: "monospace", label: "Monospace" },
+      { value: "JetBrains Mono", label: t("settings.jetbrains") },
+      { value: "monospace", label: t("settings.monospace") },
     ],
   },
   {
@@ -107,9 +110,9 @@ const terminalFields: Field[] = [
     label: "settings.terminalTheme",
     kind: "select",
     options: [
-      { value: "zibuu-night", label: "Zibuu Night" },
-      { value: "dracula", label: "Dracula" },
-      { value: "solarized", label: "Solarized Dark" },
+      { value: "zibuu-night", label: t("settings.zibuuNight") },
+      { value: "dracula", label: t("settings.dracula") },
+      { value: "solarized", label: t("settings.solarizedDark") },
       { value: "light", label: t("settings.light") },
     ],
   },
@@ -135,8 +138,8 @@ const terminalFields: Field[] = [
     kind: "checkbox",
   },
   { key: "auto_reconnect", label: "settings.autoReconnect", kind: "checkbox" },
-];
-const general: Field[] = [
+]);
+const general = computed<Field[]>(() => [
   { key: "close_to_tray", label: "settings.tray", kind: "checkbox" },
   { key: "start_with_system", label: "settings.startSystem", kind: "checkbox" },
   { key: "agent_path", label: "settings.agentPath" },
@@ -147,11 +150,12 @@ const general: Field[] = [
     options: options(["stable", "beta"]),
   },
   { key: "check_updates", label: "settings.checkUpdates", kind: "checkbox" },
-];
+]);
 watch(
   () => [draft.theme, draft.density],
   () => applyAppearance(draft.theme, draft.density),
 );
+watch(() => draft.language, value => { void applyLanguage(value); });
 async function save() {
   busy.value = true;
   try {
@@ -183,11 +187,11 @@ function close() {
 async function password() {
   validation.value = "";
   if (next.value.length < 8) {
-    validation.value = t("vault.minimum");
+    validation.value = "vault.minimum";
     return;
   }
   if (next.value !== repeat.value) {
-    validation.value = t("vault.mismatch");
+    validation.value = "vault.mismatch";
     return;
   }
   busy.value = true;
@@ -206,7 +210,7 @@ async function password() {
 }
 onBeforeUnmount(() => {
   close();
-  if (s.settings) applyAppearance(s.settings.theme, s.settings.density);
+  if (s.settings) { applyAppearance(s.settings.theme, s.settings.density); void applyLanguage(s.settings.language); }
 });
 </script>
 <template>
@@ -258,7 +262,8 @@ onBeforeUnmount(() => {
           </section>
         </template>
         <template v-if="section === 'appearance'">
-          <section v-for="field in appearance" :key="field.key" class="card settings-card"><h2>{{ t(field.label) }}</h2><FieldGrid :fields="[field]" :model="draft as unknown as Record<string, unknown>" /></section>
+          <section class="card settings-card settings-interface"><h2>{{ t('settings.appearance') }}</h2><FieldGrid :fields="appearance.filter(field => field.key !== 'density')" :model="draft as unknown as Record<string, unknown>" /></section>
+          <section class="card settings-card"><h2>{{ t('settings.density') }}</h2><FieldGrid :fields="appearance.filter(field => field.key === 'density')" :model="draft as unknown as Record<string, unknown>" /></section>
         </template>
         <template v-if="section === 'modules'">
           <section v-for="(group, index) in [optionalModules.filter(item => !backgroundModules.some(background => background === item)), backgroundModules]" :key="index" class="card settings-card">
@@ -284,7 +289,7 @@ onBeforeUnmount(() => {
           <section class="card settings-card"><h2>{{ t('settings.updates') }}</h2><FieldGrid :fields="general.slice(3)" :model="draft as unknown as Record<string, unknown>" /><UiButton class="mt" :label="t('settings.updater')" :loading="updateBusy" @click="checkUpdates" /></section>
         </template>
         <template v-if="section === 'about'">
-          <section class="card settings-card"><div class="about-brand"><BrandLogo decorative /><h2 class="sr-only">Kiitos</h2></div><p>{{ t('settings.product') }}</p><p><a href="https://zibuu.net/" class="text-link about-link" :aria-label="t('settings.openZibuu')" @click.prevent="s.run(() => openUrl('https://zibuu.net/'))">{{ t('settings.zibuuWebsite') }} <ExternalLink :size="16" aria-hidden="true" /></a></p><p>{{ t('settings.zibuu') }}</p><UiButton :label="t('settings.diagnostics')" @click="diagnostics"><Copy :size="16" />{{ t('settings.diagnostics') }}</UiButton></section>
+          <section class="card settings-card"><div class="about-brand"><BrandLogo decorative /><h2 class="sr-only">{{ t("app.brand") }}</h2></div><p>{{ t('settings.product') }}</p><p><a href="https://zibuu.net/" class="text-link about-link" :aria-label="t('settings.openZibuu')" @click.prevent="s.run(() => openUrl('https://zibuu.net/'))">{{ t('settings.zibuuWebsite') }} <ExternalLink :size="16" aria-hidden="true" /></a></p><p>{{ t('settings.zibuu') }}</p><UiButton :label="t('settings.diagnostics')" @click="diagnostics"><Copy :size="16" />{{ t('settings.diagnostics') }}</UiButton></section>
           <section class="card settings-card">
 <h2>{{ t('settings.installation') }}</h2><dl class="about-info">
             <dt>{{ t('app.version') }}</dt><dd class="mono">{{ s.info?.version }}</dd>
@@ -325,7 +330,7 @@ onBeforeUnmount(() => {
             autocomplete="new-password"
         /></label>
         <p v-if="validation" role="alert" class="danger-text">
-          {{ validation }}
+          {{ t(validation) }}
         </p>
       </form>
       <template #footer

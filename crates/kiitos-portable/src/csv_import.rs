@@ -44,7 +44,8 @@ pub fn parse(text: &str) -> Result<CsvParse> {
         let rec = match rec {
             Ok(r) => r,
             Err(e) => {
-                out.errors.push(format!("línea {line}: {e}"));
+                out.errors
+                    .push(kiitos_i18n::t!("csv.line", line = line, error = e));
                 continue;
             }
         };
@@ -54,8 +55,7 @@ pub fn parse(text: &str) -> Result<CsvParse> {
                 .filter(|s| !s.is_empty())
         };
         let (Some(name), Some(address)) = (get(ci_name), get(ci_addr)) else {
-            out.errors
-                .push(format!("línea {line}: faltan name o address"));
+            out.errors.push(kiitos_i18n::t!("csv.missing", line = line));
             continue;
         };
         let port = match get(col("port")) {
@@ -63,7 +63,7 @@ pub fn parse(text: &str) -> Result<CsvParse> {
                 Ok(v) if (1..=65535).contains(&v) => Some(v),
                 _ => {
                     out.errors
-                        .push(format!("línea {line}: puerto inválido «{p}»"));
+                        .push(kiitos_i18n::t!("csv.port", line = line, port = p));
                     continue;
                 }
             },

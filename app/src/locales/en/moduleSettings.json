@@ -1,0 +1,20 @@
+{
+  "toolsTitle": "Tools",
+  "backgroundTitle": "Background work",
+  "kept": "Your data is kept. You can turn each module back on whenever you need it.",
+  "backgroundHint": "These modules work even when their view is closed. Turning them off saves resources and keeps your data.",
+  "transferBusy": "Wait for the transfers to finish, or cancel them, before turning off SFTP.",
+  "dockerBusy": "Wait for the Docker Compose update to finish, or stop it, before turning off Docker.",
+  "automationBusy": "Wait for the automations to finish, or cancel them, before turning off the module.",
+  "description": {
+    "keys": "Store and import SSH keys for your connections.",
+    "sftp": "Browse and transfer files between computers.",
+    "docker": "Manage containers and Docker Compose projects.",
+    "system": "Check the services, processes and logs of your hosts.",
+    "minecraft": "Manage your Minecraft servers.",
+    "desktops": "Connect to remote desktops and arrange them in mosaics.",
+    "monitoring": "Check services and get alerts when something fails.",
+    "zabbix": "Check the problems and metrics of your Zabbix servers.",
+    "automations": "Run tasks and scheduled flows on your hosts."
+  }
+}

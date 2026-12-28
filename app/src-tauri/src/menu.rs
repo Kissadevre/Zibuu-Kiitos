@@ -38,7 +38,7 @@ pub fn macos(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             // Without it, copy and paste do not work in the text fields.
             &Submenu::with_items(
                 app,
-                "Edit",
+                kiitos_i18n::t!("menu.edit"),
                 true,
                 &[
                     &Item::undo(app, None)?,
@@ -50,15 +50,26 @@ pub fn macos(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
                     &Item::select_all(app, None)?,
                 ],
             )?,
-            &Submenu::with_items(app, "View", true, &[&Item::fullscreen(app, None)?])?,
+            &Submenu::with_items(
+                app,
+                kiitos_i18n::t!("menu.view"),
+                true,
+                &[&Item::fullscreen(app, None)?],
+            )?,
             &Submenu::with_id_and_items(
                 app,
                 WINDOW_SUBMENU_ID,
-                "Window",
+                kiitos_i18n::t!("menu.window"),
                 true,
                 &[&Item::minimize(app, None)?, &Item::maximize(app, None)?],
             )?,
-            &Submenu::with_id_and_items(app, HELP_SUBMENU_ID, "Help", true, &[])?,
+            &Submenu::with_id_and_items(
+                app,
+                HELP_SUBMENU_ID,
+                kiitos_i18n::t!("menu.help"),
+                true,
+                &[],
+            )?,
         ],
     )
 }

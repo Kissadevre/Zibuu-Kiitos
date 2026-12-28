@@ -6,6 +6,7 @@ import { useWorkspace } from './workspace';
  *  when another tab is active: an update in progress cannot be sent twice. */
 export const useZabbixProblemState = defineStore('zabbixProblems', () => {
     const s = useWorkspace();
+    const viewTab = ref('problems'), severity = ref(''), search = ref(''), itemsSearch = ref(''), hours = ref(1), hostId = ref(''), itemId = ref('');
     /** Keys of `problemKey`. */
     const selected = ref(new Set<string>());
     /** Accepted by Zabbix, still listed there: key → when to stop waiting. */
@@ -27,7 +28,8 @@ export const useZabbixProblemState = defineStore('zabbixProblems', () => {
     watch(() => s.vault.unlocked, unlocked => {
         if (unlocked) return;
         generation.value++; clearTimeout(retry);
+        viewTab.value = 'problems'; severity.value = ''; search.value = ''; itemsSearch.value = ''; hours.value = 1; hostId.value = ''; itemId.value = '';
         selected.value = new Set(); closing.value = new Map(); result.value = undefined;
     });
-    return { selected, closing, updating, result, generation, markClosing, refreshLater };
+    return { viewTab, severity, search, itemsSearch, hours, hostId, itemId, selected, closing, updating, result, generation, markClosing, refreshLater };
 });

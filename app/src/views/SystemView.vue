@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { lowerCase } from '../utils/locale';
 import EmptyState from "../components/EmptyState.vue";
 import { useNavigation } from "../stores/navigation";
 const navigation = useNavigation();
@@ -90,7 +91,7 @@ onBeforeUnmount(() => { disposed = true; generation++; statusGeneration++; });
     </div>
     <div v-if="workspace.hosts.length" v-show="state.tab === 'logs'" id="system-logs" role="tabpanel" aria-labelledby="system-logs-tab"><SystemLogs v-if="state.hostId" :key="state.hostId" :hostId="state.hostId" /></div>
     <Modal v-if="confirmation" :title="t('system.actionTitle', { action: t(`system.${confirmation.action}`), name: confirmation.unit.name })" :blocking="busy" @close="confirmation = undefined">
-      <form id="system-action-form" @submit.prevent="execute"><p>{{ t('system.confirmAction', { action: t(`system.${confirmation.action}`).toLocaleLowerCase(), name: confirmation.unit.name, host: confirmation.hostName }) }}</p><template v-if="needsName"><p class="callout warning" role="alert"><ShieldAlert :size="20" />{{ t('system.criticalWarning') }}</p><label class="field"><span>{{ t('system.typeName', { name: confirmation.unit.name }) }}</span><input v-model="typed" autocomplete="off" spellcheck="false" :disabled="busy" /></label></template></form>
+      <form id="system-action-form" @submit.prevent="execute"><p>{{ t('system.confirmAction', { action: lowerCase(t(`system.${confirmation.action}`)), name: confirmation.unit.name, host: confirmation.hostName }) }}</p><template v-if="needsName"><p class="callout warning" role="alert"><ShieldAlert :size="20" />{{ t('system.criticalWarning') }}</p><label class="field"><span>{{ t('system.typeName', { name: confirmation.unit.name }) }}</span><input v-model="typed" autocomplete="off" spellcheck="false" :disabled="busy" /></label></template></form>
       <template #footer><UiButton :label="t('app.cancel')" :disabled="busy" @click="confirmation = undefined" /><UiButton primary :label="t('app.confirm')" form="system-action-form" type="submit" :disabled="!canConfirm" :loading="busy" /></template>
     </Modal>
   </section>

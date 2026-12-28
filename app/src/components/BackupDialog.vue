@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTime } from '../utils/locale';
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { AlertTriangle, ShieldCheck, LoaderCircle } from "lucide-vue-next";
@@ -8,7 +9,7 @@ import UiButton from "./UiButton.vue";
 const b = useBackup(), { t, te } = useI18n();
 const title = computed(() => t(`backup.${({ create: "create", password: "restore", preview: "preview", confirm: "replace", report: "merged", restarting: "restarting", closed: "restore" })[b.phase]}`));
 const tableName = (id: string) => te(`backup.tables.${id}`) ? t(`backup.tables.${id}`) : t("backup.otherSection");
-const date = computed(() => b.preview ? new Intl.DateTimeFormat("es", { dateStyle: "long", timeStyle: "short" }).format(new Date(b.preview.info.created_at)) : "");
+const date = computed(() => b.preview ? formatDateTime(new Date(b.preview.info.created_at), { dateStyle: "long", timeStyle: "short" }) : "");
 </script>
 <template>
   <Modal v-if="b.phase !== 'closed'" :title="title" :wide="b.phase === 'preview' || b.phase === 'report'" :blocking="b.busy || b.phase === 'restarting'" @close="b.cancel">

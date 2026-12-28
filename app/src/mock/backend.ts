@@ -244,8 +244,11 @@ async function prompt(event: string, data: object) {
 }
 export async function installMock() {
   settings.disabled_modules = [];
+  settings.language = "es";
   Object.assign(settings, JSON.parse(sessionStorage.getItem('kiitos-mock-settings') || '{}'));
-  const scenario = new URL(window.location.href).searchParams.get("scenario");
+  const params = new URL(window.location.href).searchParams;
+  if (!sessionStorage.getItem("kiitos-mock-settings") && params.has("language")) settings.language = params.get("language")!;
+  const scenario = params.get("scenario");
   const empty = scenario === "empty";
   if (empty) for (const rows of [hosts, groups, keys, identities, forwards, known, tunnels]) rows.length = 0;
   const vault = {
@@ -355,7 +358,7 @@ export async function installMock() {
           "app_quit",
           "log_stream_stop_all",
           "vnc_close", "vnc_close_all",
-          "settings_get",
+          "settings_get", "settings_save", "system_locale",
           "prompt_answer",
           "backup_pick", "backup_unlock", "backup_restore", "backup_cancel",
         ].includes(cmd)
@@ -422,6 +425,9 @@ export async function installMock() {
           };
         case "app_diagnostics":
           return "Kiitos 0.1.0 · Linux x86_64 · Mock IPC · Sin secretos";
+        case "system_locale":
+          if (params.has("localeFailure")) throw new Error("Mock system locale failure");
+          return params.get("systemLocale") || "es-MX";
         case "settings_get":
           return clone(settings);
         case "settings_save":

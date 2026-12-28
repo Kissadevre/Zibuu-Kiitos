@@ -36,12 +36,45 @@ fn show(app: &AppHandle) {
     }
 }
 
-pub fn create(app: &AppHandle) -> tauri::Result<()> {
-    let show_i = MenuItem::with_id(app, "show", "Mostrar Kiitos", true, None::<&str>)?;
-    let lock_i = MenuItem::with_id(app, "lock", "Bloquear bóveda", true, None::<&str>)?;
-    let quit_i = MenuItem::with_id(app, "quit", "Salir", true, None::<&str>)?;
+fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let show_i = MenuItem::with_id(
+        app,
+        "show",
+        kiitos_i18n::t!("tray.show"),
+        true,
+        None::<&str>,
+    )?;
+    let lock_i = MenuItem::with_id(
+        app,
+        "lock",
+        kiitos_i18n::t!("tray.lock"),
+        true,
+        None::<&str>,
+    )?;
+    let quit_i = MenuItem::with_id(
+        app,
+        "quit",
+        kiitos_i18n::t!("tray.quit"),
+        true,
+        None::<&str>,
+    )?;
     let sep = PredefinedMenuItem::separator(app)?;
-    let menu = Menu::with_items(app, &[&show_i, &lock_i, &sep, &quit_i])?;
+    Menu::with_items(app, &[&show_i, &lock_i, &sep, &quit_i])
+}
+
+/// Writes the menus again after a change of language.
+pub fn translate(app: &AppHandle) -> tauri::Result<()> {
+    if let Some(tray) = app.tray_by_id("main") {
+        tray.set_menu(Some(menu(app)?))?;
+    }
+    if cfg!(target_os = "macos") {
+        app.set_menu(crate::menu::macos(app)?)?;
+    }
+    Ok(())
+}
+
+pub fn create(app: &AppHandle) -> tauri::Result<()> {
+    let menu = menu(app)?;
     let mut builder = TrayIconBuilder::with_id("main")
         .tooltip("Kiitos")
         .menu(&menu)

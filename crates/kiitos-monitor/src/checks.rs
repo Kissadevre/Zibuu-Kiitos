@@ -317,9 +317,9 @@ pub async fn run_check(
 ) -> CheckOutcome {
     match tokio::time::timeout(timeout, run_inner(cfg, timeout, ssh)).await {
         Ok(o) => o,
-        Err(_) => CheckOutcome::down(format!(
-            "tiempo de espera agotado ({} s)",
-            timeout.as_secs()
+        Err(_) => CheckOutcome::down(kiitos_i18n::t!(
+            "check.timeout",
+            seconds = timeout.as_secs()
         )),
     }
 }
@@ -343,7 +343,7 @@ async fn resolve(host: &str) -> Result<IpAddr, String> {
     addrs
         .next()
         .map(|a| a.ip())
-        .ok_or_else(|| format!("DNS: sin direcciones para {host}"))
+        .ok_or_else(|| kiitos_i18n::t!("check.dns_none", host = host))
 }
 
 async fn run_inner(cfg: &CheckConfig, timeout: Duration, ssh: Option<&SshRunner>) -> CheckOutcome {
@@ -359,13 +359,16 @@ async fn run_inner(cfg: &CheckConfig, timeout: Duration, ssh: Option<&SshRunner>
             };
             match crate::ping::ping(ip, (*count).max(1), timeout).await {
                 Ok(r) if r.received == 0 => {
-                    CheckOutcome::down(format!("sin respuesta ({} enviados)", r.sent))
+                    CheckOutcome::down(kiitos_i18n::t!("check.ping_none", sent = r.sent))
                 }
                 Ok(r) => {
                     let loss = 100 * (r.sent - r.received) / r.sent;
-                    let msg = format!("{} de {} respuestas", r.received, r.sent);
+                    let msg = kiitos_i18n::t!("check.ping", received = r.received, sent = r.sent);
                     if loss > 0 {
-                        CheckOutcome::degraded(Some(r.avg), format!("{msg}, {loss}% pérdida"))
+                        CheckOutcome::degraded(
+                            Some(r.avg),
+                            kiitos_i18n::t!("check.loss", replies = msg, loss = loss),
+                        )
                     } else {
                         latency_status(r.avg, *degraded_ms, msg)
                     }
@@ -383,9 +386,11 @@ async fn run_inner(cfg: &CheckConfig, timeout: Duration, ssh: Option<&SshRunner>
                 Ok(_) => latency_status(
                     start.elapsed(),
                     *degraded_ms,
-                    format!("puerto {port} abierto"),
+                    kiitos_i18n::t!("check.port_open", port = port),
                 ),
-                Err(e) => CheckOutcome::down(format!("puerto {port}: {e}")),
+                Err(e) => {
+                    CheckOutcome::down(kiitos_i18n::t!("check.port_error", port = port, error = e))
+                }
             }
         }
         CheckConfig::Http { .. } => http(cfg, timeout).await,
@@ -415,15 +420,16 @@ async fn run_inner(cfg: &CheckConfig, timeout: Duration, ssh: Option<&SshRunner>
                 Ok((code, out)) => {
                     let lat = start.elapsed();
                     if code != Some(*expected_exit) {
-                        return CheckOutcome::down(format!(
-                            "código de salida {} (esperado {expected_exit})",
-                            code.map_or("?".into(), |c| c.to_string())
+                        return CheckOutcome::down(kiitos_i18n::t!(
+                            "check.exit",
+                            code = code.map_or("?".into(), |c| c.to_string()),
+                            expected = expected_exit
                         ));
                     }
                     if let Some(want) = expected_output.as_deref().filter(|w| !w.is_empty())
                         && !out.contains(want)
                     {
-                        return CheckOutcome::down(format!("la salida no contiene «{want}»"));
+                        return CheckOutcome::down(kiitos_i18n::t!("check.output", text = want));
                     }
                     CheckOutcome::up(
                         lat,
@@ -457,7 +463,11 @@ async fn run_inner(cfg: &CheckConfig, timeout: Duration, ssh: Option<&SshRunner>
                     if let Some(want) = expected.as_deref().filter(|w| !w.is_empty())
                         && !v.contains(want)
                     {
-                        return CheckOutcome::down(format!("valor «{v}» no contiene «{want}»"));
+                        return CheckOutcome::down(kiitos_i18n::t!(
+                            "check.value",
+                            value = v,
+                            text = want
+                        ));
                     }
                     CheckOutcome::up(start.elapsed(), v)
                 }
@@ -561,9 +571,9 @@ async fn http(cfg: &CheckConfig, timeout: Duration) -> CheckOutcome {
         let found = text.contains(k);
         if found == *keyword_absent {
             return CheckOutcome::down(if *keyword_absent {
-                format!("HTTP {code}, contiene «{k}»")
+                kiitos_i18n::t!("check.http_contains", code = code, text = k)
             } else {
-                format!("HTTP {code}, falta «{k}»")
+                kiitos_i18n::t!("check.http_missing", code = code, text = k)
             });
         }
     }
@@ -583,7 +593,7 @@ pub(crate) async fn dns(
     let rtype: RecordType = match record_type.to_uppercase().parse() {
         Ok(t) => t,
         Err(_) => {
-            return CheckOutcome::down(format!("tipo de registro desconocido: {record_type}"));
+            return CheckOutcome::down(kiitos_i18n::t!("check.record", kind = record_type));
         }
     };
     let resolver = match server.map(str::trim).filter(|s| !s.is_empty()) {
@@ -592,7 +602,9 @@ pub(crate) async fn dns(
                 Ok(a) => a,
                 Err(_) => match s.parse::<IpAddr>() {
                     Ok(ip) => std::net::SocketAddr::new(ip, 53),
-                    Err(_) => return CheckOutcome::down(format!("servidor DNS inválido: {s}")),
+                    Err(_) => {
+                        return CheckOutcome::down(kiitos_i18n::t!("check.resolver", server = s));
+                    }
                 },
             };
             let mut cfg = ResolverConfig::default();
@@ -622,14 +634,18 @@ pub(crate) async fn dns(
                 .collect();
             let lat = start.elapsed();
             if values.is_empty() {
-                return CheckOutcome::down("sin registros");
+                return CheckOutcome::down(kiitos_i18n::t!("check.no_records"));
             }
             if let Some(want) = expected.filter(|w| !w.is_empty())
                 && !values
                     .iter()
                     .any(|v| v.trim_end_matches('.').contains(want.trim_end_matches('.')))
             {
-                return CheckOutcome::down(format!("respuesta {} sin «{want}»", values.join(", ")));
+                return CheckOutcome::down(kiitos_i18n::t!(
+                    "check.dns_answer",
+                    answer = values.join(", "),
+                    text = want
+                ));
             }
             CheckOutcome::up(lat, values.join(", "))
         }
@@ -650,21 +666,21 @@ async fn tls(host: &str, port: u16, sni: Option<&str>, warn_days: u32) -> CheckO
     let connector = tokio_rustls::TlsConnector::from(Arc::new(config));
     let name = sni.filter(|s| !s.is_empty()).unwrap_or(host).to_string();
     let Ok(server_name) = ServerName::try_from(name.clone()) else {
-        return CheckOutcome::down(format!("nombre inválido: {name}"));
+        return CheckOutcome::down(kiitos_i18n::t!("check.name", name = name));
     };
     let start = Instant::now();
     let tcp = match tokio::net::TcpStream::connect((host, port)).await {
         Ok(t) => t,
-        Err(e) => return CheckOutcome::down(format!("conexión: {e}")),
+        Err(e) => return CheckOutcome::down(kiitos_i18n::t!("check.connection", error = e)),
     };
     let stream = match connector.connect(server_name, tcp).await {
         Ok(s) => s,
-        Err(e) => return CheckOutcome::down(format!("certificado inválido: {e}")),
+        Err(e) => return CheckOutcome::down(kiitos_i18n::t!("check.cert_invalid", error = e)),
     };
     let lat = start.elapsed();
     let (_, conn) = stream.get_ref();
     let Some(cert) = conn.peer_certificates().and_then(|c| c.first()) else {
-        return CheckOutcome::down("sin certificado");
+        return CheckOutcome::down(kiitos_i18n::t!("check.cert_none"));
     };
     match x509_parser::parse_x509_certificate(cert.as_ref()) {
         Ok((_, x)) => {
@@ -674,9 +690,9 @@ async fn tls(host: &str, port: u16, sni: Option<&str>, warn_days: u32) -> CheckO
                 .map(|d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
                 .unwrap_or_default();
             let days = (not_after - now) / 86_400;
-            let msg = format!("vence en {days} días");
+            let msg = kiitos_i18n::t!("check.cert_expires", days = days);
             if days < 0 {
-                CheckOutcome::down("certificado vencido")
+                CheckOutcome::down(kiitos_i18n::t!("check.cert_expired"))
             } else if days < i64::from(warn_days) {
                 CheckOutcome::degraded(Some(lat), msg)
             } else {
@@ -774,11 +790,14 @@ async fn udp(host: &str, port: u16, payload: &str, expected: Option<&str>) -> Ch
             if let Some(want) = expected.filter(|w| !w.is_empty())
                 && !text.contains(want)
             {
-                return CheckOutcome::down(format!("respuesta sin «{want}»"));
+                return CheckOutcome::down(kiitos_i18n::t!("check.udp_answer", text = want));
             }
-            CheckOutcome::up(start.elapsed(), format!("{n} bytes recibidos"))
+            CheckOutcome::up(
+                start.elapsed(),
+                kiitos_i18n::t!("check.udp_bytes", count = n),
+            )
         }
-        Err(e) => CheckOutcome::down(format!("sin respuesta: {e}")),
+        Err(e) => CheckOutcome::down(kiitos_i18n::t!("check.udp_none", error = e)),
     }
 }
 
@@ -788,7 +807,7 @@ async fn db(engine: DbEngine, url: &str, password: &str, query: Option<&str>) ->
         DbEngine::Redis => {
             let mut info = match redis::IntoConnectionInfo::into_connection_info(url) {
                 Ok(i) => i,
-                Err(e) => return CheckOutcome::down(format!("URL inválida: {e}")),
+                Err(e) => return CheckOutcome::down(kiitos_i18n::t!("check.url", error = e)),
             };
             if !password.is_empty() {
                 let settings = info.redis_settings().clone().set_password(password);
@@ -810,7 +829,7 @@ async fn db(engine: DbEngine, url: &str, password: &str, query: Option<&str>) ->
             use sqlx::ConnectOptions;
             let opts = match url.parse::<sqlx::mysql::MySqlConnectOptions>() {
                 Ok(o) => o.password(password),
-                Err(e) => return CheckOutcome::down(format!("URL inválida: {e}")),
+                Err(e) => return CheckOutcome::down(kiitos_i18n::t!("check.url", error = e)),
             };
             match opts.connect().await {
                 Ok(mut c) => {
@@ -823,14 +842,14 @@ async fn db(engine: DbEngine, url: &str, password: &str, query: Option<&str>) ->
                         Err(e) => CheckOutcome::down(format!("consulta: {e}")),
                     }
                 }
-                Err(e) => CheckOutcome::down(format!("conexión: {e}")),
+                Err(e) => CheckOutcome::down(kiitos_i18n::t!("check.connection", error = e)),
             }
         }
         DbEngine::Postgres => {
             use sqlx::ConnectOptions;
             let opts = match url.parse::<sqlx::postgres::PgConnectOptions>() {
                 Ok(o) => o.password(password),
-                Err(e) => return CheckOutcome::down(format!("URL inválida: {e}")),
+                Err(e) => return CheckOutcome::down(kiitos_i18n::t!("check.url", error = e)),
             };
             match opts.connect().await {
                 Ok(mut c) => {
@@ -843,7 +862,7 @@ async fn db(engine: DbEngine, url: &str, password: &str, query: Option<&str>) ->
                         Err(e) => CheckOutcome::down(format!("consulta: {e}")),
                     }
                 }
-                Err(e) => CheckOutcome::down(format!("conexión: {e}")),
+                Err(e) => CheckOutcome::down(kiitos_i18n::t!("check.connection", error = e)),
             }
         }
     }

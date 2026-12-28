@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPercentage } from "../utils/locale";
 import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Upload, Download, ArrowLeftRight, Pause } from 'lucide-vue-next';
@@ -113,7 +114,7 @@ watch(() => queue.value.filter(t => t.state === 'done').length, () => { void lef
               </td>
               <td class="transfer-progress">
                 <progress :value="item.bytes_done" :max="item.bytes_total||1" :aria-label="`${t('sftp.progress')} ${item.name}`" />
-                <small>{{ Math.round(item.bytes_done/(item.bytes_total||1)*100) }} % · {{ formatBytes(item.bytes_done) }} / {{ formatBytes(item.bytes_total) }}</small>
+                <small>{{ formatPercentage(Math.round(item.bytes_done/(item.bytes_total||1)*100)) }} · {{ formatBytes(item.bytes_done) }} / {{ formatBytes(item.bytes_total) }}</small>
               </td>
               <td>{{ item.state==='running'?formatBytes(item.speed_bps)+'/s':'—' }}</td>
               <td>{{ item.state==='running'&&item.speed_bps?Math.ceil((item.bytes_total-item.bytes_done)/item.speed_bps)+' s':'—' }}</td>

@@ -1,0 +1,7 @@
+{
+  "title": "Paleta de comandos",
+  "placeholder": "Busca un host o una acción…",
+  "hint": "↑ ↓ para navegar · Intro para abrir · Esc para cerrar",
+  "connect": "Conectar a {name}",
+  "openModule": "Abrir {name}"
+}

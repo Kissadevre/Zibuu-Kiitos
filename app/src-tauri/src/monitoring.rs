@@ -235,7 +235,7 @@ async fn send_alert(state: &Arc<AppState>, m: &Monitor, alert: &Alert) {
     if selected.is_empty() || selected.iter().any(|c| c.kind == "native") {
         native(
             state,
-            &format!("{} — {}", alert.monitor, status_label(&alert.status)),
+            &format!("{} — {}", alert.monitor, alert.label()),
             &alert.message,
         );
     }
@@ -247,7 +247,7 @@ async fn send_alert(state: &Arc<AppState>, m: &Monitor, alert: &Alert) {
             ("telegram", Some(token)) => {
                 kiitos_monitor::notify::telegram(&token, &cfg, &alert.text()).await
             }
-            _ => Err("canal sin configurar o bóveda bloqueada".into()),
+            _ => Err("channel not configured or vault locked".into()),
         };
         if let Err(e) = res {
             tracing::warn!("alert channel {} failed: {e}", c.name);
@@ -268,14 +268,6 @@ pub async fn channel_secret(state: &AppState, id: &str) -> Option<String> {
         .await
         .insert(id.to_string(), s.clone());
     Some(s)
-}
-
-pub fn status_label(s: &str) -> &'static str {
-    match s {
-        "up" => "Arriba",
-        "degraded" => "Degradado",
-        _ => "Caído",
-    }
 }
 
 pub fn native(state: &AppState, title: &str, body: &str) {
@@ -422,7 +414,7 @@ pub fn spawn(state: Arc<AppState>) {
             let tip = if total == 0 {
                 "Kiitos".to_string()
             } else {
-                format!("Kiitos — {up}/{total} arriba")
+                kiitos_i18n::t!("tray.monitors", up = up, total = total)
             };
             if tip != last_tooltip {
                 crate::tray::set_tooltip(&state.app, &tip);

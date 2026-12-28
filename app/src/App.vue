@@ -89,7 +89,7 @@ const navigation = useNavigation();
 const { collapsed } = storeToRefs(navigation);
 const automationView = ref<InstanceType<typeof AutomationsView>>();
 const shortcut = searchShortcut(navigator.userAgent);
-const tabShortcut = closeShortcut(navigator.userAgent);
+const tabShortcut = computed(() => closeShortcut(navigator.userAgent));
 const accessActive = computed(() => accessModules.some(module => module === s.module));
 const tabStrip = ref<HTMLElement>();
 async function revealActiveTab() {
@@ -347,7 +347,7 @@ onBeforeUnmount(() => {
         :title="t(`modules.${item}`)"
         @click="go(item)"
       >
-        <component :is="moduleIcons[item]" :size="22" /><span>{{ t(item === 'automations' ? 'rail.automations' : `modules.${item}`) }}</span>
+        <component :is="moduleIcons[item]" :size="22" /><span>{{ t(['automations', 'monitoring'].includes(item) ? `rail.${item}` : `modules.${item}`) }}</span>
 </button
       ><button
         class="rail-settings"

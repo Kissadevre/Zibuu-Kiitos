@@ -70,6 +70,7 @@ pub struct AppSettings {
     pub theme: String,
     /// `compact` or `comfortable`.
     pub density: String,
+    /// `system` or the code of a folder in `app/src/locales`.
     pub language: String,
     pub agent_path: Option<String>,
     /// `stable` or `beta`.
@@ -104,6 +105,16 @@ impl AppSettings {
     }
 }
 
+/// Locale of the system, such as `es-MX`.
+pub fn system_locale() -> Option<String> {
+    sys_locale::get_locale()
+}
+
+/// Language of the texts written by Rust.
+pub fn apply_language(setting: &str) {
+    kiitos_i18n::set_language(setting, system_locale().as_deref());
+}
+
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
@@ -114,7 +125,7 @@ impl Default for AppSettings {
             start_with_system: false,
             theme: "system".into(),
             density: "compact".into(),
-            language: "es".into(),
+            language: "system".into(),
             agent_path: None,
             update_channel: "stable".into(),
             check_updates: true,

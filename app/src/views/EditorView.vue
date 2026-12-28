@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatNumber } from '../utils/locale';
 import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Save, Search, WrapText, ShieldCheck } from 'lucide-vue-next';
@@ -15,7 +16,7 @@ const props = defineProps<{ tab: WorkspaceTab; active: boolean }>();
 const s = useWorkspace(), sudo = useSudo(), settings = useEditorSettings(), { t } = useI18n();
 const file = ref<EditorFile>(), text = ref(''), baseline = ref(''), busy = ref(false), wrap = ref(false), failure = ref('');
 const code = ref<InstanceType<typeof CodeEditor>>(), conflict = ref<EditorConflict>(), result = ref<ValidationResult>(), backupPath = ref<string | null>(null);
-const dialog = ref<'' | 'large' | 'openSudo' | 'saveSudo' | 'localValidation' | 'restore'>(''), largeSize = ref(''), localError = ref('');
+const dialog = ref<'' | 'large' | 'openSudo' | 'saveSudo' | 'localValidation' | 'restore'>(''), largeSize = ref(0), localError = ref('');
 const endpoint = props.tab.endpointId!, path = props.tab.path!;
 const kind = endpoint === 'local' ? undefined : validationFor(path), dirty = computed(() => text.value !== baseline.value);
 let allowLarge = false, disposed = false, openSudo = false;
@@ -46,7 +47,7 @@ async function open(useSudo = false) {
     if (!disposed) { accept(value); result.value = undefined; backupPath.value = null; conflict.value = undefined; }
   } catch (e) {
     if (disposed) return;
-    if (isBackendError(e) && e.code === 'large_file') { largeSize.value = (Number(e.detail) / 1024 / 1024).toFixed(1); dialog.value = 'large'; }
+    if (isBackendError(e) && e.code === 'large_file') { largeSize.value = Number(e.detail) / 1024 / 1024; dialog.value = 'large'; }
     else if (isBackendError(e) && e.code === 'permission_denied' && endpoint !== 'local' && !useSudo) dialog.value = 'openSudo';
     else { failure.value = isBackendError(e) ? e.code : 'io'; report(e); }
   } finally { busy.value = false; }
@@ -127,7 +128,7 @@ onBeforeUnmount(() => { disposed = true; window.removeEventListener('keydown', k
       <template #footer><UiButton :label="t('app.cancel')" :disabled="busy" @click="conflict = undefined" /><UiButton :label="t('editor.reload')" :disabled="busy" @click="open(file?.sudo)" /><UiButton danger :label="t('editor.overwrite')" :loading="busy" @click="save(true, pendingSave.sudo)" /></template>
     </Modal>
     <Modal v-if="dialog" :title="t(`editor.dialogs.${dialog}`)" :blocking="busy" @close="dialog = ''">
-      <p v-if="dialog === 'large'">{{ t('editor.largeDescription', { size: largeSize }) }}</p>
+      <p v-if="dialog === 'large'">{{ t('editor.largeDescription', { size: formatNumber(largeSize, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }) }}</p>
       <template v-else-if="dialog === 'localValidation'">
 <p>{{ t('editor.localWarning') }}</p><pre class="validation-output">{{ localError }}</pre>
 </template>

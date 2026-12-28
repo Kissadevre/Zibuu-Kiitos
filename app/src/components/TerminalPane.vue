@@ -24,7 +24,13 @@ const props = defineProps<{
   }>(),
   emit = defineEmits<{ close: []; session: [string]; toggle: [] }>(),
   s = useWorkspace(),
-  { t } = useI18n();
+  { t, locale } = useI18n();
+function translateTerminal() {
+  Xterm.strings.promptLabel = t("terminal.promptLabel");
+  Xterm.strings.tooMuchOutput = t("terminal.tooMuchOutput");
+  term?.textarea?.setAttribute("aria-label", t("terminal.promptLabel"));
+}
+watch(locale, translateTerminal);
 const container = ref<HTMLElement>(),
   query = ref(""),
   searching = ref(false),
@@ -150,6 +156,7 @@ watch(
 );
 onMounted(async () => {
   if (!container.value) return;
+  translateTerminal();
   term = new Xterm({ ...options(), allowProposedApi: true });
   term.loadAddon(fit);
   term.loadAddon(search);

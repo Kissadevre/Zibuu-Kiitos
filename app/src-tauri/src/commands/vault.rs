@@ -133,6 +133,12 @@ pub async fn prompt_answer(
     Ok(())
 }
 
+/// For the interface to resolve the `system` language like Rust does.
+#[tauri::command]
+pub fn system_locale() -> Option<String> {
+    settings::system_locale()
+}
+
 #[tauri::command]
 pub async fn settings_get(state: S<'_>) -> AppResult<AppSettings> {
     Ok(state.settings().await)
@@ -183,6 +189,12 @@ pub async fn settings_save(
     }
     state.db.set_setting(settings::KEY, &value).await?;
     *current = value.clone();
+    if previous.language != value.language {
+        settings::apply_language(&value.language);
+        if let Err(e) = crate::tray::translate(&app) {
+            tracing::warn!("could not translate the menus: {e}");
+        }
+    }
     Ok(value)
 }
 

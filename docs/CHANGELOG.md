@@ -2,6 +2,11 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## Sin versión (2026-12-28)
+
+- Documentación: [plan de la 1.3](PLAN-1.3.md) (idiomas, panel del servidor y
+  restaurar la sesión).
+
 ## 26W52P-1.2.0-beta.6 (2026-12-25)
 
 - Ajustes → Módulos: activa solo lo que usas. Un módulo desactivado desaparece de

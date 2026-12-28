@@ -111,6 +111,7 @@ import type { ZabbixServer } from "../bindings/ZabbixServer";
 import type { ZabbixServerInput } from "../bindings/ZabbixServerInput";
 import type { ZHost } from "../bindings/ZHost";
 import type { ZItem } from "../bindings/ZItem";
+import type { ZProblemUpdate, ZUpdateResult } from "../bindings";
 import type { ZPoint } from "../bindings/ZPoint";
 
 export type * from "../bindings/index";
@@ -717,8 +718,8 @@ export const zabbix = {
   /** Problems per server; a failing server reports `ok = false` with `error`. */
   problems: (refresh: boolean) => call<ServerProblems[]>("zabbix_problems", { refresh }),
   hostProblems: (hostId: string) => call<ServerProblems[]>("zabbix_host_problems", { hostId }),
-  acknowledge: (serverId: string, eventids: string[], message: string | null) =>
-    call<void>("zabbix_acknowledge", { serverId, eventids, message }),
+  updateProblems: (serverId: string, eventids: string[], update: ZProblemUpdate) =>
+    call<ZUpdateResult>("zabbix_update_problems", { serverId, eventids, update }),
   hosts: (serverId: string) => call<ZHost[]>("zabbix_hosts", { serverId }),
   items: (serverId: string, hostid: string, search: string | null) => call<ZItem[]>("zabbix_items", { serverId, hostid, search }),
   /** `from`/`to` in Unix seconds; history up to 24 h, trends beyond. Only numeric items (value_type 0 or 3). */

@@ -2,6 +2,16 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## 26W53C-1.3.0-beta.1 (2026-12-28)
+
+- Zabbix: reconocer y cerrar varios problemas a la vez, con casillas, mensaje
+  común y el motivo de los que Zabbix no deja cerrar. Ver
+  [Zabbix](modulos/zabbix.md#funciones).
+- Pestañas: `Ctrl W` (`⌘ W` en macOS) cierra la activa. Dentro de una terminal o
+  un escritorio remoto, en Linux y Windows es `Ctrl Mayús W`. En macOS, `⌘ W` ya
+  no oculta la ventana. Ver [Aplicación](modulos/aplicacion.md#navegación).
+- Acerca de: Kiitos es un producto de Zibuu Studios, con enlace a zibuu.net.
+
 ## 26W53B-1.2.0 (2026-12-28)
 
 Reúne las betas 1.2.0-beta.1 a beta.7:

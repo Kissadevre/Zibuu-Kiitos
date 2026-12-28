@@ -280,6 +280,7 @@ export const useWorkspace = defineStore("workspace", () => {
     activeId.value = tab.id;
   }
   function closeTab(id: string, discard = false) {
+    if (tabs.value.length === 1 && tabs.value[0]?.kind === "hosts") return;
     if (!discard && tabs.value.find(tab => tab.id === id)?.dirty) { pendingCloseId.value = id; return; }
     pendingCloseId.value = "";
     tabs.value = tabs.value.filter((t) => t.id !== id);

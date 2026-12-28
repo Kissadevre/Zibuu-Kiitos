@@ -29,7 +29,7 @@ import {
 } from "lucide-vue-next";
 import { storeToRefs } from "pinia";
 import { useNavigation } from "./stores/navigation";
-import { moduleIcons, railModules, accessModules, settingsSections, searchShortcut } from "./utils/navigation";
+import { moduleIcons, railModules, accessModules, settingsSections, searchShortcut, closeShortcut, isCloseShortcut, isMacPlatform } from "./utils/navigation";
 import { useOperations } from "./stores/operations";
 import ConflictDialog from "./components/ConflictDialog.vue";
 import SudoDialog from "./components/SudoDialog.vue";
@@ -89,6 +89,7 @@ const navigation = useNavigation();
 const { collapsed } = storeToRefs(navigation);
 const automationView = ref<InstanceType<typeof AutomationsView>>();
 const shortcut = searchShortcut(navigator.userAgent);
+const tabShortcut = closeShortcut(navigator.userAgent);
 const accessActive = computed(() => accessModules.some(module => module === s.module));
 const tabStrip = ref<HTMLElement>();
 async function revealActiveTab() {
@@ -204,6 +205,16 @@ function activity() {
 }
 function key(e: KeyboardEvent) {
   activity();
+  if (isCloseShortcut(e, navigator.userAgent)) {
+    const target = e.target instanceof globalThis.Element ? e.target : document.activeElement;
+    const remoteFocus = target?.closest('.terminal-pane, .vnc-screen');
+    if (!isMacPlatform(navigator.userAgent) && !e.shiftKey && remoteFocus) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.repeat || !open.value || palette.value || s.prompts.length || sudo.current || s.pendingCloseId || s.quitRequested || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+    if (s.activeId) s.closeTab(s.activeId);
+    return;
+  }
   if (open.value && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
     palette.value = !palette.value;
@@ -280,7 +291,7 @@ watch(
   },
 );
 onMounted(async () => {
-  window.addEventListener("keydown", key);
+  window.addEventListener("keydown", key, true);
   window.addEventListener("resize", revealActiveTab);
   systemTheme.addEventListener("change",updateSystemTheme);
   window.addEventListener("mousemove", activity);
@@ -304,7 +315,7 @@ onMounted(async () => {
   }, 3000);
 });
 onBeforeUnmount(() => {
-  window.removeEventListener("keydown", key);
+  window.removeEventListener("keydown", key, true);
   window.removeEventListener("resize", revealActiveTab);
   systemTheme.removeEventListener("change",updateSystemTheme);
   window.removeEventListener("mousemove", activity);
@@ -547,6 +558,7 @@ onBeforeUnmount(() => {
           ><button
             class="plain close-tab"
             :aria-label="t('app.closeTab', { name: tab.title })"
+            :title="`${t('app.closeTab', { name: tab.title })} (${tabShortcut})`"
             @click="s.closeTab(tab.id)"
           >
             <X :size="14" />

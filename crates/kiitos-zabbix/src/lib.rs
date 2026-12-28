@@ -100,6 +100,8 @@ pub struct ZProblem {
     pub clock: i64,
     pub acknowledged: bool,
     pub suppressed: bool,
+    /// Whether its trigger allows closing the problem by hand.
+    pub can_close: bool,
     pub opdata: String,
     pub hosts: Vec<ZProblemHost>,
 }
@@ -109,6 +111,30 @@ pub struct ZProblem {
 pub struct ZProblemHost {
     pub hostid: String,
     pub name: String,
+}
+
+/// What to do with a set of problems.
+#[derive(Debug, Clone, Default, Deserialize, TS)]
+#[ts(export)]
+pub struct ZProblemUpdate {
+    pub acknowledge: bool,
+    pub close: bool,
+    pub message: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, TS)]
+#[ts(export)]
+pub struct ZUpdateResult {
+    /// Event ids Zabbix accepted. Closing finishes in the background there.
+    pub done: Vec<String>,
+    pub failed: Vec<ZUpdateFailure>,
+}
+
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export)]
+pub struct ZUpdateFailure {
+    pub eventid: String,
+    pub error: String,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
@@ -133,6 +159,26 @@ pub struct ZPoint {
     /// Trends only.
     pub min: Option<f64>,
     pub max: Option<f64>,
+}
+
+/// Events sent in one `event.acknowledge` call.
+const UPDATE_BATCH: usize = 200;
+
+/// Whether an error may be due to some of the events of a request. The API
+/// uses the same codes for a rejected token or a role that cannot call the
+/// method, where splitting the request is pointless: only the text differs
+/// (`CApiService` and `CUser` of Zabbix; the API does not translate it).
+fn about_events(e: &ZabbixError) -> bool {
+    let ZabbixError::Api { data, .. } = e else {
+        return false;
+    };
+    ![
+        "Not authorized",
+        "Session terminated",
+        "No permissions to call",
+    ]
+    .iter()
+    .any(|t| data.starts_with(t))
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -290,11 +336,12 @@ impl Client {
         let trigger_ids: Vec<String> = raw.iter().map(|p| s(&p["objectid"])).collect();
         let mut hosts_by_trigger: std::collections::HashMap<String, Vec<ZProblemHost>> =
             Default::default();
+        let mut closable = std::collections::HashSet::new();
         if !trigger_ids.is_empty() {
             let triggers: Vec<Value> = self
                 .call(
                     "trigger.get",
-                    json!({ "output": ["triggerid"], "triggerids": trigger_ids, "selectHosts": ["hostid", "name"] }),
+                    json!({ "output": ["triggerid", "manual_close"], "triggerids": trigger_ids, "selectHosts": ["hostid", "name"] }),
                     true,
                 )
                 .await?;
@@ -310,6 +357,9 @@ impl Client {
                             .collect()
                     })
                     .unwrap_or_default();
+                if s(&t["manual_close"]) == "1" {
+                    closable.insert(s(&t["triggerid"]));
+                }
                 hosts_by_trigger.insert(s(&t["triggerid"]), hosts);
             }
         }
@@ -323,6 +373,7 @@ impl Client {
                 clock: num(&p["clock"]),
                 acknowledged: s(&p["acknowledged"]) == "1",
                 suppressed: s(&p["suppressed"]) == "1",
+                can_close: closable.contains(&s(&p["objectid"])),
                 opdata: s(&p["opdata"]),
                 hosts: hosts_by_trigger
                     .get(&s(&p["objectid"]))
@@ -332,17 +383,68 @@ impl Client {
             .collect())
     }
 
-    /// Acknowledges events (action 2) with an optional message (action 4).
-    pub async fn acknowledge(&self, eventids: &[String], message: Option<&str>) -> Result<()> {
-        let mut action = 2;
-        let mut params = json!({ "eventids": eventids });
-        if let Some(m) = message.filter(|m| !m.trim().is_empty()) {
-            action |= 4;
-            params["message"] = json!(m);
+    /// Closes and/or acknowledges problems, with an optional message.
+    ///
+    /// Zabbix rejects a whole request when one event is not valid (already
+    /// resolved, no permission, closing not allowed), without changing any.
+    /// Rejected groups are split until the culprits are found, so the rest go
+    /// through. Errors that are not about the events (network, token, role)
+    /// stop the work: what was not sent is reported as failed.
+    pub async fn update_problems(
+        &self,
+        eventids: &[String],
+        update: &ZProblemUpdate,
+    ) -> Result<ZUpdateResult> {
+        let message = update.message.as_deref().map(str::trim).unwrap_or_default();
+        // Bitmask of event.acknowledge: 1 close, 2 acknowledge, 4 message.
+        let action = i64::from(update.close)
+            | (i64::from(update.acknowledge) << 1)
+            | (i64::from(!message.is_empty()) << 2);
+        let mut out = ZUpdateResult::default();
+        if action == 0 {
+            return Ok(out);
         }
-        params["action"] = json!(action);
-        let _: Value = self.call("event.acknowledge", params, true).await?;
-        Ok(())
+        let mut seen = std::collections::HashSet::new();
+        let ids: Vec<&String> = eventids.iter().filter(|id| seen.insert(*id)).collect();
+        // Last in, first out: chunks reversed to keep the given order.
+        let mut pending: Vec<&[&String]> = ids.chunks(UPDATE_BATCH).rev().collect();
+        while let Some(batch) = pending.pop() {
+            let mut params = json!({ "eventids": batch, "action": action });
+            if !message.is_empty() {
+                params["message"] = json!(message);
+            }
+            match self.call::<Value>("event.acknowledge", params, true).await {
+                Ok(_) => out.done.extend(batch.iter().map(ToString::to_string)),
+                Err(e) if batch.len() > 1 && about_events(&e) => {
+                    let (a, b) = batch.split_at(batch.len() / 2);
+                    pending.push(b);
+                    pending.push(a);
+                }
+                Err(e) => {
+                    let fatal = !about_events(&e);
+                    if fatal && out.done.is_empty() && out.failed.is_empty() {
+                        return Err(e);
+                    }
+                    let error = e.to_string();
+                    let rest = if fatal {
+                        std::mem::take(&mut pending)
+                    } else {
+                        Vec::new()
+                    };
+                    out.failed
+                        .extend(
+                            batch
+                                .iter()
+                                .chain(rest.into_iter().rev().flatten())
+                                .map(|id| ZUpdateFailure {
+                                    eventid: id.to_string(),
+                                    error: error.clone(),
+                                }),
+                        );
+                }
+            }
+        }
+        Ok(out)
     }
 
     pub async fn items(&self, hostid: &str, search: Option<&str>) -> Result<Vec<ZItem>> {
@@ -505,7 +607,7 @@ mod tests {
                         "clock": "1766300000", "acknowledged": "0", "suppressed": "0", "opdata": "92 %" }])
                     }
                     "trigger.get" => {
-                        json!([{ "triggerid": "900", "hosts": [{ "hostid": "10084", "name": "web-01" }] }])
+                        json!([{ "triggerid": "900", "manual_close": "1", "hosts": [{ "hostid": "10084", "name": "web-01" }] }])
                     }
                     "event.acknowledge" => json!({ "eventids": ["55"] }),
                     "item.get" => {
@@ -546,15 +648,155 @@ mod tests {
         );
         let p = c.problems(&[], 2).await.unwrap();
         assert_eq!((p[0].severity, p[0].hosts[0].name.as_str()), (4, "web-01"));
-        c.acknowledge(&["55".into()], Some("revisando"))
-            .await
-            .unwrap();
+        assert!(p[0].can_close);
+        let update = ZProblemUpdate {
+            acknowledge: true,
+            close: true,
+            message: Some(" revisando ".into()),
+        };
+        let r = c.update_problems(&["55".into()], &update).await.unwrap();
+        assert_eq!((r.done.len(), r.failed.len()), (1, 0));
         let items = c.items("10084", None).await.unwrap();
         let pts = c.series(&items[0], 0, 3600).await.unwrap();
         assert_eq!(pts.len(), 2);
         let seen = server.await.unwrap();
         assert!(seen[0].is_empty(), "apiinfo.version must not send auth");
         assert!(seen[1].contains("Bearer tok"));
+    }
+
+    /// Like Zabbix: one bad event rejects the whole request. Returns the url
+    /// and the accepted requests as (action, message, events).
+    type Accepted = std::sync::Arc<std::sync::Mutex<Vec<(i64, String, Vec<String>)>>>;
+    async fn fake_ack(
+        bad: fn(&str) -> Option<&'static str>,
+        break_after: usize,
+    ) -> (String, Accepted) {
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", l.local_addr().unwrap());
+        let accepted = Accepted::default();
+        let log = accepted.clone();
+        tokio::spawn(async move {
+            for n in 0..=usize::MAX {
+                let (mut s, _) = l.accept().await.unwrap();
+                let mut text = String::new();
+                let mut buf = vec![0u8; 65536];
+                let body: Value = loop {
+                    let n = s.read(&mut buf).await.unwrap();
+                    text.push_str(&String::from_utf8_lossy(&buf[..n]));
+                    if let Some(i) = text.find("\r\n\r\n")
+                        && let Ok(v) = serde_json::from_str(&text[i + 4..])
+                    {
+                        break v;
+                    }
+                };
+                let p = &body["params"];
+                let ids: Vec<String> = serde_json::from_value(p["eventids"].clone()).unwrap();
+                let (status, resp) = if n >= break_after {
+                    ("502 Bad Gateway", "<html>".to_string())
+                } else if let Some(why) = ids.iter().find_map(|i| bad(i)) {
+                    let e = json!({ "code": -32500, "message": "Application error.", "data": why });
+                    (
+                        "200 OK",
+                        json!({ "jsonrpc": "2.0", "error": e, "id": 1 }).to_string(),
+                    )
+                } else {
+                    log.lock().unwrap().push((
+                        p["action"].as_i64().unwrap(),
+                        p["message"].as_str().unwrap_or("").into(),
+                        ids.clone(),
+                    ));
+                    (
+                        "200 OK",
+                        json!({ "jsonrpc": "2.0", "result": { "eventids": ids }, "id": 1 })
+                            .to_string(),
+                    )
+                };
+                let _ = s.write_all(format!("HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{resp}", resp.len()).as_bytes()).await;
+            }
+        });
+        (url, accepted)
+    }
+
+    const LOCKED: &str = "Cannot close problem: trigger does not allow manual closing.";
+
+    fn ids(n: usize) -> Vec<String> {
+        (0..n).map(|i| i.to_string()).collect()
+    }
+
+    #[tokio::test]
+    async fn bulk_update_isolates_the_rejected_events() {
+        kiitos_monitor::init_crypto();
+        let (url, accepted) =
+            fake_ack(|i| (i == "3" || i == "250").then_some(LOCKED), usize::MAX).await;
+        let c = Client::new(&url, "tok", true, Duration::from_secs(5)).unwrap();
+        let close = ZProblemUpdate {
+            close: true,
+            ..Default::default()
+        };
+        let mut given = ids(260);
+        given.push("7".into()); // Repeated: sent once.
+        let r = c.update_problems(&given, &close).await.unwrap();
+        assert_eq!(r.done.len(), 258);
+        let failed: Vec<&str> = r.failed.iter().map(|f| f.eventid.as_str()).collect();
+        assert_eq!(failed, ["3", "250"]);
+        assert!(r.failed[0].error.contains("manual closing"));
+        let sent: usize = accepted.lock().unwrap().iter().map(|a| a.2.len()).sum();
+        assert_eq!(sent, 258);
+        assert!(
+            accepted
+                .lock()
+                .unwrap()
+                .iter()
+                .all(|a| a.0 == 1 && a.2.len() <= 200)
+        );
+
+        // Nothing to do: nothing sent.
+        let none = c.update_problems(&given, &ZProblemUpdate::default()).await;
+        assert!(none.unwrap().done.is_empty());
+    }
+
+    #[tokio::test]
+    async fn bulk_update_stops_on_refusals_and_broken_servers() {
+        kiitos_monitor::init_crypto();
+        let update = ZProblemUpdate {
+            acknowledge: true,
+            close: true,
+            message: Some("listo".into()),
+        };
+        // Token or role refused: an error, without trying every event.
+        for why in [
+            "Not authorized.",
+            "No permissions to call \"event.acknowledge\".",
+        ] {
+            let e = ZabbixError::Api {
+                code: -32602,
+                message: "Invalid params.".into(),
+                data: why.into(),
+            };
+            assert!(!about_events(&e), "{why}");
+        }
+        let (url, _) = fake_ack(|_| Some("Not authorized."), 1).await;
+        let c = Client::new(&url, "tok", true, Duration::from_secs(5)).unwrap();
+        let e = c.update_problems(&ids(500), &update).await.unwrap_err();
+        assert_eq!(e.code(), "zabbix_api"); // The second call would be a 502.
+        // Many equal rejections do not hide the valid ones after them.
+        let (url, _) = fake_ack(
+            |i| (i.parse::<usize>().unwrap() < 60).then_some(LOCKED),
+            usize::MAX,
+        )
+        .await;
+        let c = Client::new(&url, "tok", true, Duration::from_secs(5)).unwrap();
+        let r = c.update_problems(&ids(100), &update).await.unwrap();
+        assert_eq!((r.done.len(), r.failed.len()), (40, 60));
+        // The server breaks halfway: what went through is kept.
+        let (url, accepted) = fake_ack(|_| None, 1).await;
+        let c = Client::new(&url, "tok", true, Duration::from_secs(5)).unwrap();
+        let r = c.update_problems(&ids(500), &update).await.unwrap();
+        assert_eq!((r.done.len(), r.failed.len()), (200, 300));
+        assert_eq!(accepted.lock().unwrap()[0].0, 7);
+        assert_eq!(accepted.lock().unwrap()[0].1, "listo");
+        // Broken from the start: an error.
+        assert!(c.update_problems(&ids(2), &update).await.is_err());
     }
 
     #[tokio::test]

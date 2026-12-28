@@ -172,6 +172,7 @@ onMounted(async () => {
     /* The built-in DOM renderer remains available. */
   }
   term.attachCustomKeyEventHandler((e) => {
+    if (e.defaultPrevented) return false;
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "f") {
       if (e.type === "keydown") searching.value = !searching.value;
       return false;

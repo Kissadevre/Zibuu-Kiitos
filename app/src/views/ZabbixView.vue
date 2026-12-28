@@ -1,12 +1,13 @@
 <script setup lang="ts">
+import { useZabbixProblems, problemKey } from '../composables/useZabbixProblems';
 import EmptyState from "../components/EmptyState.vue";
 import { useNavigation } from "../stores/navigation";
 const navigation = useNavigation();
 import { ref, reactive, computed, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { TriangleAlert, Plus, RefreshCw, Server, Link, ChartNoAxesCombined } from 'lucide-vue-next';
+import { TriangleAlert, Plus, RefreshCw, Server, Link, ChartNoAxesCombined, CircleX } from 'lucide-vue-next';
 import { zabbix } from '../api';
-import type { ZabbixServer, ZabbixServerInput, ZHost, ZItem, ZPoint, ZProblem } from '../bindings';
+import type { ZabbixServer, ZabbixServerInput, ZHost, ZItem, ZPoint } from '../bindings';
 import { useOperations } from '../stores/operations';
 import { useWorkspace } from '../stores/workspace';
 import { formatDate } from '../utils/operations';
@@ -15,12 +16,11 @@ import MetricChart from '../components/MetricChart.vue';
 import Modal from '../components/Modal.vue';
 import UiButton from '../components/UiButton.vue';
 const o = useOperations(), s = useWorkspace(), { t } = useI18n(), servers = ref<ZabbixServer[]>([]), tab = ref('problems'), severity = ref(''), search = ref(''), itemsSearch = ref(''), hostList = ref<ZHost[]>([]), hostId = ref(''), itemList = ref<ZItem[]>([]), itemId = ref(''), hours = ref(1), series = ref<ZPoint[]>([]), editing = ref(false), editId = ref<string | null>(null), hasToken = ref(false), busy = ref(false), deleting = ref<ZabbixServer>(), manage = ref(false);
-const acknowledge = ref<{
-    serverId: string;
-    problem: ZProblem;
-}>(), message = ref('');
 const draft = reactive<ZabbixServerInput>({ name: '', url: '', token: null, verify_tls: true, poll_interval_secs: 30, min_severity_notify: 3 });
 const problems = computed(() => o.problems.flatMap(server => server.problems.map(problem => ({ server, problem }))).filter(({ server, problem }) => (!o.zabbixServer || server.server_id === o.zabbixServer) && (!severity.value || problem.severity === Number(severity.value)) && (!search.value || problem.hosts.some(h => h.name.toLowerCase().includes(search.value.toLowerCase())))));
+const allProblems = computed(() => o.problems.flatMap(server => server.problems.map(problem => ({ server, problem }))));
+const bulk = useZabbixProblems(problems, allProblems, () => load(true));
+const { selectedRows, selected, closing, action, message, alsoAcknowledge, acknowledgeOthers, updating, result, dialogRows, closable, serverSummary, confirmLabel, allSelected, indeterminate, selectable } = bulk;
 const activeServer = computed(() => o.zabbixServer || servers.value[0]?.id || '');
 const item = computed(() => itemList.value.find(i => i.itemid === itemId.value));
 const numeric = computed(() => item.value && [0, 3].includes(item.value.value_type));
@@ -29,7 +29,7 @@ const points = computed(() => series.value.map(p => [p.clock * 1000, p.value] as
     number | null
 ]));
 let hostTicket = 0, itemTicket = 0, seriesTicket = 0;
-async function load(refresh = false) { await s.run(async () => { servers.value = await zabbix.servers(); o.problems = await zabbix.problems(refresh); }); }
+async function load(refresh = false) { if (!s.vault.unlocked) return; await s.run(async () => { const list = await zabbix.servers(); const data = await zabbix.problems(refresh); if (s.vault.unlocked && s.isEnabled('zabbix')) { servers.value = list; o.problems = data; } }); }
 function edit(server?: ZabbixServer) { editId.value = server?.id ?? null; hasToken.value = !!server?.has_token; Object.assign(draft, { name: server?.name || '', url: server?.url || 'https://zabbix.example.com', token: null, verify_tls: server?.verify_tls ?? true, poll_interval_secs: server?.poll_interval_secs ?? 30, min_severity_notify: server?.min_severity_notify ?? 3 }); manage.value = false; editing.value = true; }
 async function save() { busy.value = true; try {
     await zabbix.saveServer(editId.value, { ...draft, token: draft.token || null });
@@ -46,19 +46,6 @@ finally {
 async function remove() { if (!deleting.value)
     return; await s.run(async () => { await zabbix.removeServer(deleting.value!.id); if (o.zabbixServer === deleting.value!.id)
     o.zabbixServer = ''; deleting.value = undefined; await load(true); }); }
-async function ack() { if (!acknowledge.value)
-    return; busy.value = true; try {
-    await zabbix.acknowledge(acknowledge.value.serverId, [acknowledge.value.problem.eventid], message.value || null);
-    acknowledge.value = undefined;
-    message.value = '';
-    await load(true);
-}
-catch (e) {
-    s.error(e);
-}
-finally {
-    busy.value = false;
-} }
 async function loadHosts() { const request = ++hostTicket; hostList.value = []; hostId.value = ''; if (!activeServer.value)
     return; await s.run(async () => { const result = await zabbix.hosts(activeServer.value); if (request === hostTicket) {
     hostList.value = result;
@@ -141,10 +128,23 @@ onMounted(async () => { await load(); await loadHosts(); });
       </span>
     </div>
     <template v-if="tab==='problems'">
+      <div class="zabbix-selection-slot">
+        <div class="zabbix-selection" :class="{ 'selection-hidden': !selectedRows.length }" :inert="!selectedRows.length || updating">
+          <strong role="status">{{ t('zabbix.selected', { count: selectedRows.length }) }}</strong>
+          <UiButton :label="t('zabbix.acknowledge')" :disabled="updating" @click="bulk.open('acknowledge')" />
+          <UiButton danger :label="t('zabbix.closeProblems')" :disabled="updating" @click="bulk.open('close')" />
+          <UiButton :label="t('zabbix.clearSelection')" :disabled="updating" @click="bulk.clear" />
+        </div>
+      </div>
+      <div v-if="result" class="callout zabbix-result" :class="{ danger: result.failed.length }" :role="result.failed.length ? 'alert' : 'status'">
+        <p>{{ t('zabbix.updateResult', { done: result.done, failed: result.failed.length }) }}</p>
+        <ul v-if="result.failed.length"><li v-for="failure in result.failed" :key="failure.key">{{ failure.name }} · {{ failure.server }}: {{ failure.error }}</li></ul>
+      </div>
       <section class="card zabbix-problems table-frame">
         <table>
           <thead>
             <tr>
+              <th class="zabbix-select"><input type="checkbox" :aria-label="t('zabbix.selectVisible')" :checked="allSelected" :indeterminate="indeterminate" :disabled="updating || !selectable.length" @change="bulk.toggleAll" /></th>
               <th>{{ t('zabbix.severity') }}</th>
               <th>{{ t('zabbix.problem') }}</th>
               <th>{{ t('zabbix.host') }}</th>
@@ -154,7 +154,8 @@ onMounted(async () => { await load(); await loadHosts(); });
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in problems" :key="row.server.server_id+row.problem.eventid">
+            <tr v-for="row in problems" :key="problemKey(row)" :class="{ selected: selected.has(problemKey(row)) }">
+              <td class="zabbix-select"><input type="checkbox" :aria-label="t('zabbix.selectProblem', { name: row.problem.name, host: row.problem.hosts.map(h=>h.name).join(', '), server: row.server.server_name })" :checked="selected.has(problemKey(row))" :disabled="updating || closing.has(problemKey(row))" @click="bulk.toggle(row, $event)" /></td>
               <td>
                 <SeverityBadge :severity="row.problem.severity" />
               </td>
@@ -167,8 +168,12 @@ onMounted(async () => { await load(); await loadHosts(); });
               <td>{{ row.server.server_name }}</td>
               <td :title="formatDate(row.problem.clock*1000)">{{ t('zabbix.minutes',{count:Math.max(0,Math.floor((Date.now()/1000-row.problem.clock)/60))}) }}</td>
               <td>
-                <span v-if="row.problem.acknowledged" class="success-text">✓ {{ t('zabbix.acknowledged') }}</span>
-                <UiButton v-else :label="t('zabbix.acknowledge')" @click="message='';acknowledge={serverId:row.server.server_id,problem:row.problem}" />
+                <span v-if="closing.has(problemKey(row))" role="status" class="muted">{{ t('zabbix.closing') }}</span>
+                <div v-else class="actions">
+                  <span v-if="row.problem.acknowledged" class="success-text">✓ {{ t('zabbix.acknowledged') }}</span>
+                  <UiButton v-else :label="t('zabbix.acknowledge')" :disabled="updating" @click="bulk.open('acknowledge', row)" />
+                  <UiButton danger iconOnly :aria-label="t('zabbix.closeProblem')" :title="t('zabbix.closeProblem')" :disabled="updating" @click="bulk.open('close', row)"><CircleX :size="16" aria-hidden="true" /></UiButton>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -300,17 +305,22 @@ onMounted(async () => { await load(); await loadHosts(); });
       </div>
       <p v-if="!servers.length">{{ t('app.empty') }}</p>
     </Modal>
-    <Modal v-if="acknowledge" :title="t('zabbix.acknowledge')" @close="!busy && (acknowledge=undefined)">
-      <p>{{ acknowledge.problem.name }}</p>
-      <form id="ack-form" @submit.prevent="ack">
-        <label class="field">
-          <span>{{ t('zabbix.message') }}</span>
-          <textarea v-model="message" rows="3" />
-        </label>
+    <Modal v-if="action" :title="t(action==='close'?'zabbix.closeProblems':'zabbix.acknowledge')" :blocking="updating" @close="!updating && (action='')">
+      <form id="problem-update-form" class="stack zabbix-update-form" @submit.prevent="bulk.submit">
+        <p>{{ t('zabbix.actionSummary', { count: dialogRows.length, servers: serverSummary }) }}</p>
+        <ul class="zabbix-targets"><li v-for="row in dialogRows" :key="problemKey(row)">{{ row.problem.name }} · {{ row.server.server_name }}</li></ul>
+        <template v-if="action==='close'">
+          <p>{{ t('zabbix.closeCount', { count: closable.length }) }}</p>
+          <p v-if="dialogRows.length>closable.length" class="callout">{{ t('zabbix.cannotClose', { count: dialogRows.length-closable.length }) }}</p>
+          <label class="check"><input v-model="alsoAcknowledge" type="checkbox" :disabled="updating" />{{ t('zabbix.alsoAcknowledge') }}</label>
+          <label v-if="dialogRows.length>closable.length" class="check"><input v-model="acknowledgeOthers" type="checkbox" :disabled="updating" />{{ t('zabbix.acknowledgeOthers') }}</label>
+          <p v-if="acknowledgeOthers">{{ t('zabbix.acknowledgeOtherCount', { count: dialogRows.length-closable.length }) }}</p>
+        </template>
+        <label class="field"><span>{{ t('zabbix.message') }}</span><textarea v-model="message" rows="3" :disabled="updating" /></label>
       </form>
       <template #footer>
-        <UiButton :label="t('app.cancel')" :disabled="busy" @click="acknowledge=undefined" />
-        <UiButton primary :label="t('zabbix.acknowledge')" :loading="busy" type="submit" form="ack-form" />
+        <UiButton :label="t('app.cancel')" :disabled="updating" @click="action=''" />
+        <UiButton :primary="action!=='close'" :danger="action==='close'" :label="confirmLabel" :disabled="!dialogRows.length || (action==='close' && !closable.length)" :loading="updating" type="submit" form="problem-update-form" />
       </template>
     </Modal>
     <Modal v-if="deleting" :title="t('app.deleteNamed',{name:deleting.name})" @close="deleting=undefined">

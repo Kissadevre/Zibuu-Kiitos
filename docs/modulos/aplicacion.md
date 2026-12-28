@@ -31,7 +31,19 @@ minutos y bloqueo manual ([seguridad](../SEGURIDAD.md#bóveda)).
 
 Barra lateral: Hosts, Terminal, SFTP, Llaves, Monitoreo, Zabbix,
 Automatizaciones, Ajustes. Paleta de comandos global (buscar hosts, acciones y
-ajustes). Atajos de teclado configurables.
+ajustes).
+
+Atajos de teclado:
+
+| Acción | macOS | Linux y Windows |
+|---|---|---|
+| Buscar | `⌘ K` | `Ctrl K` |
+| Cerrar la pestaña activa | `⌘ W` | `Ctrl W` o `Ctrl Mayús W` |
+| Guardar en el editor | `⌘ S` | `Ctrl S` |
+
+En Linux y Windows, dentro de una terminal o un escritorio remoto `Ctrl W` llega
+al servidor (en la consola borra una palabra); ahí se usa `Ctrl Mayús W`. Cerrar
+un archivo con cambios sin guardar pide confirmación.
 
 ## Módulos activos
 
@@ -77,5 +89,7 @@ activado. Un respaldo restaurado trae los módulos que tenía el equipo de orige
 ## Diagnóstico
 
 - Versión completa visible en "Acerca de" (`26W52A-MAIN-0.1.0-abc1234`).
+- "Acerca de" indica que Kiitos es un producto de Zibuu Studios y enlaza a
+  [zibuu.net](https://zibuu.net/).
 - Botón "Copiar diagnóstico" para abrir issues.
 - Reportes de errores opt-in (servicio pendiente).

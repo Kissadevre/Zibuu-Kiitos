@@ -7,12 +7,14 @@ const { settingsSection: section } = storeToRefs(navigation);
 import ActionLog from "../components/ActionLog.vue";
 import { useEditorSettings } from "../stores/editorSettings";
 const editorSettings = useEditorSettings();
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { copyText } from "../utils/ui";
 import { ref, reactive, onBeforeUnmount, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   ShieldCheck,
   Copy,
+  ExternalLink,
   LockKeyhole,
 } from "lucide-vue-next";
 import { useWorkspace } from "../stores/workspace";
@@ -282,7 +284,7 @@ onBeforeUnmount(() => {
           <section class="card settings-card"><h2>{{ t('settings.updates') }}</h2><FieldGrid :fields="general.slice(3)" :model="draft as unknown as Record<string, unknown>" /><UiButton class="mt" :label="t('settings.updater')" :loading="updateBusy" @click="checkUpdates" /></section>
         </template>
         <template v-if="section === 'about'">
-          <section class="card settings-card"><div class="about-brand"><BrandLogo decorative /><h2 class="sr-only">Kiitos</h2></div><p>{{ t('settings.zibuu') }}</p><UiButton :label="t('settings.diagnostics')" @click="diagnostics"><Copy :size="16" />{{ t('settings.diagnostics') }}</UiButton></section>
+          <section class="card settings-card"><div class="about-brand"><BrandLogo decorative /><h2 class="sr-only">Kiitos</h2></div><p>{{ t('settings.product') }}</p><p><a href="https://zibuu.net/" class="text-link about-link" :aria-label="t('settings.openZibuu')" @click.prevent="s.run(() => openUrl('https://zibuu.net/'))">{{ t('settings.zibuuWebsite') }} <ExternalLink :size="16" aria-hidden="true" /></a></p><p>{{ t('settings.zibuu') }}</p><UiButton :label="t('settings.diagnostics')" @click="diagnostics"><Copy :size="16" />{{ t('settings.diagnostics') }}</UiButton></section>
           <section class="card settings-card">
 <h2>{{ t('settings.installation') }}</h2><dl class="about-info">
             <dt>{{ t('app.version') }}</dt><dd class="mono">{{ s.info?.version }}</dd>

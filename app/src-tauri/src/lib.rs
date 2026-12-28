@@ -3,6 +3,7 @@
 mod commands;
 mod connect;
 mod error;
+mod menu;
 mod monitoring;
 mod paths;
 mod remote;
@@ -104,6 +105,9 @@ pub fn run() {
             commands::automations::spawn_scheduler(state.clone());
             app.manage(state);
             tray::create(app.handle())?;
+            if cfg!(target_os = "macos") {
+                app.set_menu(menu::macos(app.handle())?)?;
+            }
             if let Some(err) = restore_failed {
                 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
                 app.dialog()
@@ -283,7 +287,7 @@ pub fn run() {
             commands::zabbix::zabbix_server_delete,
             commands::zabbix::zabbix_problems,
             commands::zabbix::zabbix_host_problems,
-            commands::zabbix::zabbix_acknowledge,
+            commands::zabbix::zabbix_update_problems,
             commands::zabbix::zabbix_hosts,
             commands::zabbix::zabbix_items,
             commands::zabbix::zabbix_series,

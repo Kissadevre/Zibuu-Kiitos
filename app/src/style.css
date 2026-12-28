@@ -2392,3 +2392,16 @@ progress::-moz-progress-bar { background:var(--primary); }
 .module-setting-text { display: flex; flex: 1; flex-direction: column; gap: var(--space-4); min-width: 0; cursor: pointer; }
 .module-setting-text small { color: var(--muted); }
 .export-selection { margin-bottom: var(--space-16); }
+
+.about-link { display:inline-flex; align-items:center; gap:var(--space-8); text-decoration:underline; }
+.zabbix-selection-slot { min-height:52px; }
+.zabbix-selection { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8); padding-block:var(--space-8); }
+.zabbix-selection.selection-hidden { visibility:hidden; }
+.zabbix-select { width:40px; }
+.zabbix-select input[type="checkbox"] { margin:0; }
+.zabbix-problems .actions { flex-wrap:nowrap; }
+.zabbix-problems td:nth-child(4),.zabbix-problems td:nth-child(5),.zabbix-problems td:nth-child(6) { white-space:nowrap; }
+.zabbix-result { display:block; overflow-wrap:anywhere; }
+.zabbix-result ul,.zabbix-targets { padding-left:var(--space-20); }
+.zabbix-targets { max-height:160px; overflow:auto; overflow-wrap:anywhere; }
+.zabbix-update-form>p,.zabbix-update-form>.zabbix-targets { margin-block:0; }

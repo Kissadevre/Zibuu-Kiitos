@@ -2,7 +2,7 @@ import { emit } from '@tauri-apps/api/event';
 import { uiId } from '../utils/ui';
 import { joinEndpointPath as joinPath, parentEndpointPath as parentPath, endpointBasename as basename } from '../utils/paths';
 import { defaultCheck } from '../utils/operations';
-import type { Host, Group, PromptAnswer, Entry, Bookmark, TransferEvent, TransferLog, MonitorSummary, MonitorInput, MonitorDetail, NotificationChannel, ChannelInput, ZabbixServer, ZabbixServerInput, ServerProblems, ZHost, ZabbixLink, Automation, AutomationInput, AutomationRun, RunHost, Targets, Step, Snippet, SnippetInput, CheckConfig } from '../bindings';
+import type { Host, Group, PromptAnswer, Entry, Bookmark, TransferEvent, TransferLog, MonitorSummary, MonitorInput, MonitorDetail, NotificationChannel, ChannelInput, ZabbixServer, ZabbixServerInput, ServerProblems, ZHost, ZabbixLink, Automation, AutomationInput, AutomationRun, RunHost, Targets, Step, Snippet, SnippetInput, CheckConfig, ZProblemUpdate, ZUpdateResult } from '../bindings';
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 const error = (code: string, detail = ''): never => { throw { code, detail }; };
 export function createOperationsMock(context: {
@@ -31,7 +31,7 @@ export function createOperationsMock(context: {
     });
     const channels: NotificationChannel[] = [{ id: 'native', name: 'Este equipo', kind: 'native', config: { chat_id: '', template: null }, has_secret: false, enabled: true }, { id: 'telegram-demo', name: 'Equipo de operaciones', kind: 'telegram', config: { chat_id: '-100000001', template: null }, has_secret: true, enabled: true }];
     const servers: ZabbixServer[] = [{ id: 'zabbix-a', name: 'Zabbix A', url: 'https://zabbix-a.example.com', verify_tls: true, poll_interval_secs: 30, min_severity_notify: 3, api_version: '7.0.22', has_token: true }, { id: 'zabbix-b', name: 'Zabbix B', url: 'https://zabbix-b.example.com', verify_tls: true, poll_interval_secs: 30, min_severity_notify: 4, api_version: '7.4.1', has_token: true }];
-    const problems: ServerProblems[] = servers.map((server, serverIndex) => ({ server_id: server.id, server_name: server.name, ok: true, error: null, fetched_at: now, problems: Array.from({ length: 3 }, (_, i) => { const severity = serverIndex === 0 ? [4, 2, 0][i] : [5, 3, 1][i]; return { eventid: `${serverIndex}${i}`, objectid: `trigger-${serverIndex}${i}`, name: ['CPU elevada', 'Carga elevada', 'Agente reiniciado', 'Servicio sin respuesta', 'Poco espacio en disco', 'Nueva versión del agente'][serverIndex * 3 + i], severity, clock: Math.floor(now / 1000) - (i + 1) * 720, acknowledged: false, suppressed: false, opdata: i === 0 ? 'Último valor: 78 %' : '', hosts: [{ hostid: i === 0 ? '101' : '102', host: i === 0 ? 'web-01' : 'web-02', name: i === 0 ? 'web-01' : 'web-02' }] }; }) }));
+    const problems: ServerProblems[] = servers.map((server, serverIndex) => ({ server_id: server.id, server_name: server.name, ok: true, error: null, fetched_at: now, problems: Array.from({ length: 3 }, (_, i) => { const severity = serverIndex === 0 ? [4, 2, 0][i] : [5, 3, 1][i]; return { eventid: `${serverIndex}${i}`, objectid: `trigger-${serverIndex}${i}`, name: ['CPU elevada', 'Carga elevada', 'Agente reiniciado', 'Servicio sin respuesta', 'Poco espacio en disco', 'Nueva versión del agente'][serverIndex * 3 + i], severity, clock: Math.floor(now / 1000) - (i + 1) * 720, acknowledged: false, can_close: i !== 1, suppressed: false, opdata: i === 0 ? 'Último valor: 78 %' : '', hosts: [{ hostid: i === 0 ? '101' : '102', host: i === 0 ? 'web-01' : 'web-02', name: i === 0 ? 'web-01' : 'web-02' }] }; }) }));
     const zHosts: ZHost[] = [{ hostid: '101', host: 'web-01', name: 'web-01', status: 0, groups: ['Producción', 'Web'], addresses: ['10.0.1.10', 'web-01.example.com'] }, { hostid: '102', host: 'web-02', name: 'web-02', status: 0, groups: ['Producción', 'Web'], addresses: ['10.0.1.11', 'web-02.example.com'] }];
     if (context.empty) for (const rows of [monitors, servers, problems, zHosts]) rows.length = 0;
     const links: ZabbixLink[] = [{ host_id: 'web-01', zabbix_server_id: 'zabbix-a', zabbix_hostid: '101', match_kind: 'auto' }];
@@ -102,7 +102,7 @@ export function createOperationsMock(context: {
             void emit('zabbix://problems', copy(p));
         }
     }, 12000);
-    const commands = new Set(['sftp_home', 'sftp_list', 'sftp_stat', 'sftp_mkdir', 'sftp_rename', 'sftp_remove', 'sftp_chmod', 'sftp_transfer', 'sftp_pause', 'sftp_pause_all', 'sftp_cancel', 'sftp_active', 'sftp_close', 'sftp_history', 'bookmarks_list', 'bookmark_add', 'bookmark_delete', 'monitors_list', 'monitor_detail', 'monitor_save', 'monitor_delete', 'monitor_set_enabled', 'monitor_maintenance', 'monitor_check_now', 'monitor_test', 'monitor_events', 'channels_list', 'channel_save', 'channel_delete', 'channel_test', 'zabbix_servers_list', 'zabbix_server_save', 'zabbix_server_delete', 'zabbix_problems', 'zabbix_host_problems', 'zabbix_acknowledge', 'zabbix_hosts', 'zabbix_items', 'zabbix_series', 'zabbix_links_list', 'zabbix_link_set', 'zabbix_auto_link', 'automations_list', 'automation_save', 'automation_delete', 'cron_preview', 'automation_preview', 'automation_run', 'automation_cancel', 'automation_runs', 'automation_run_hosts', 'snippets_list', 'snippet_save', 'snippet_delete', 'snippet_render', 'update_check', 'update_install', 'key_forget_file']);
+    const commands = new Set(['sftp_home', 'sftp_list', 'sftp_stat', 'sftp_mkdir', 'sftp_rename', 'sftp_remove', 'sftp_chmod', 'sftp_transfer', 'sftp_pause', 'sftp_pause_all', 'sftp_cancel', 'sftp_active', 'sftp_close', 'sftp_history', 'bookmarks_list', 'bookmark_add', 'bookmark_delete', 'monitors_list', 'monitor_detail', 'monitor_save', 'monitor_delete', 'monitor_set_enabled', 'monitor_maintenance', 'monitor_check_now', 'monitor_test', 'monitor_events', 'channels_list', 'channel_save', 'channel_delete', 'channel_test', 'zabbix_servers_list', 'zabbix_server_save', 'zabbix_server_delete', 'zabbix_problems', 'zabbix_host_problems', 'zabbix_update_problems', 'zabbix_hosts', 'zabbix_items', 'zabbix_series', 'zabbix_links_list', 'zabbix_link_set', 'zabbix_auto_link', 'automations_list', 'automation_save', 'automation_delete', 'cron_preview', 'automation_preview', 'automation_run', 'automation_cancel', 'automation_runs', 'automation_run_hosts', 'snippets_list', 'snippet_save', 'snippet_delete', 'snippet_render', 'update_check', 'update_install', 'key_forget_file']);
     async function call(cmd: string, args: Record<string, unknown>) {
         const a = <T>(key: string) => args[key] as T, id = a<string>('id');
         switch (cmd) {
@@ -273,11 +273,25 @@ export function createOperationsMock(context: {
                 return;
             case 'zabbix_problems': return copy(problems);
             case 'zabbix_host_problems': return copy(problems.map(p => ({ ...p, problems: p.problems.filter(problem => links.some(l => l.host_id === a('hostId') && l.zabbix_server_id === p.server_id && problem.hosts.some(h => h.hostid === l.zabbix_hostid))) })));
-            case 'zabbix_acknowledge':
-                for (const p of problems.find(p => p.server_id === a('serverId'))?.problems || [])
-                    if (a<string[]>('eventids').includes(p.eventid))
-                        p.acknowledged = true;
-                return;
+            case 'zabbix_update_problems': {
+                const mode = new URL(window.location.href).searchParams.get('zabbixFailure');
+                if (mode === 'server' && a('serverId') === 'zabbix-b') error('zabbix_http', 'Zabbix B no responde');
+                const update = a<ZProblemUpdate>('update'), result: ZUpdateResult = { done: [], failed: [] };
+                const server = problems.find(p => p.server_id === a('serverId'));
+                for (const eventid of a<string[]>('eventids')) {
+                    const problem = server?.problems.find(p => p.eventid === eventid);
+                    if (!problem || (mode === 'partial' && eventid === '01') || (update.close && !problem.can_close)) {
+                        result.failed.push({ eventid, error: !problem ? 'No permissions to referred object or it does not exist!' : 'No permissions to acknowledge problem.' });
+                        continue;
+                    }
+                    if (update.acknowledge) problem.acknowledged = true;
+                    result.done.push(eventid);
+                    if (update.close) setTimeout(() => {
+                        if (server) { server.problems = server.problems.filter(p => p.eventid !== eventid); if (context.unlocked()) void emit('zabbix://problems', copy(server)); }
+                    }, 2500);
+                }
+                return result;
+            }
             case 'zabbix_hosts': return copy(zHosts);
             case 'zabbix_items': return copy([{ itemid: 'cpu', hostid: a('hostid'), name: 'CPU utilizada', key: 'system.cpu.util', lastvalue: '78', lastclock: Math.floor(Date.now() / 1000), units: '%', value_type: 0 }, { itemid: 'load', hostid: a('hostid'), name: 'Carga del sistema', key: 'system.cpu.load', lastvalue: '2.4', lastclock: Math.floor(Date.now() / 1000), units: '', value_type: 0 }, { itemid: 'version', hostid: a('hostid'), name: 'Versión del agente', key: 'agent.version', lastvalue: '7.0.22', lastclock: Math.floor(Date.now() / 1000), units: '', value_type: 1 }].filter(item => !a<string>('search') || item.name.toLowerCase().includes(a<string>('search').toLowerCase())));
             case 'zabbix_series': return Array.from({ length: 160 }, (_, i) => ({ clock: Math.round(a<number>('from') + (a<number>('to') - a<number>('from')) * i / 159), value: a<{

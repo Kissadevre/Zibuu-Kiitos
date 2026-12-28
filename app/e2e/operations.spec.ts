@@ -144,7 +144,7 @@ test('Zabbix: all severities, filtering, secondary acknowledge, hosts, graph ran
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Mensaje (opcional)', { exact: true }).fill('Revisando capacidad; datos ficticios.');
     await shot(page, 'zabbix-acknowledge');
-    await dialog.getByRole('button', { name: 'Reconocer', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Reconocer 1 problema', exact: true }).click();
     await expect(page.getByText('✓ Reconocido', { exact: true })).toBeVisible();
     await page.locator('.zabbix-filters').getByRole('combobox', { name: 'Severidad', exact: true }).selectOption('5');
     await expect(page.locator('.zabbix-problems tbody tr')).toHaveCount(1);

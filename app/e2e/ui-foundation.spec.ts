@@ -87,6 +87,8 @@ for (const colorScheme of ['dark', 'light'] as const) {
                 await expect(close).toHaveClass(/p-button-secondary/);
                 await expect(close).toHaveClass(/p-button-text/);
                 await expect(close).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+                // PrimeVue focuses the first field again when the opening ends.
+                await expect(dialog).not.toHaveClass(/p-dialog-enter/);
                 // Keyboard focus must remain visible after enabling the layer.
                 await page.keyboard.press('Tab');
                 await page.keyboard.press('Shift+Tab');
@@ -303,6 +305,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
             });
 
             test('all module views render without horizontal page overflow or browser errors', async ({ page }) => {
+                test.setTimeout(90_000); // Fifteen screens in one test.
                 const errors: string[] = [], failed: string[] = [];
                 page.on('pageerror', error => errors.push(error.message));
                 page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });

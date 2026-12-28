@@ -651,6 +651,7 @@ svg.warning-text, .warning-text > svg, .state-degraded > svg, .state-pending > s
   color: var(--muted);
 }
 .group-line {
+  position: relative;
   display: flex;
   align-items: center;
   border-radius: var(--radius-control);
@@ -663,7 +664,7 @@ svg.warning-text, .warning-text > svg, .state-degraded > svg, .state-pending > s
   min-width: 0;
   justify-content: flex-start;
   font-size: var(--text-13);
-  padding: var(--space-8) 2px;
+  padding: var(--space-8) var(--space-8) var(--space-8) 2px;
 }
 .group-label > span:not(.count) {
   white-space: nowrap;
@@ -676,12 +677,20 @@ svg.warning-text, .warning-text > svg, .state-degraded > svg, .state-pending > s
 .disclosure .rotated {
   transform: rotate(90deg);
 }
+/* Takes the place of the count while shown, so every count of the sidebar
+   stays on the same edge. */
 .edit-group {
+  position: absolute;
+  right: var(--space-8);
   opacity: 0;
 }
 .group-line:hover .edit-group,
 .edit-group:focus {
   opacity: 1;
+}
+.group-line:hover .count,
+.group-line:has(.edit-group:focus) .count {
+  visibility: hidden;
 }
 .sidebar-bottom {
   padding-top: var(--space-28);

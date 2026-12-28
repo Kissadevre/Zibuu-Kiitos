@@ -2,8 +2,17 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
-## Sin versión (2026-12-28)
+## 26W53A-1.2.0-beta.7 (2026-12-28)
 
+- Hosts: el número de hosts de cada grupo queda alineado con el de Favoritos y
+  el resto de la barra lateral. El lápiz para editar el grupo aparece en su
+  lugar al pasar el ratón o con el teclado.
+- Ajustes: «Importar y exportar» ya no lleva icono, como las demás secciones.
+- Arreglo: si se escribía en un campo mientras un diálogo terminaba de abrirse,
+  el texto podía acabar en el primer campo.
+- Seguridad: zbus 5.19.1 y 6.9.0 (RUSTSEC-2026-0724: en Linux, un mensaje de
+  D-Bus podía cortar la conexión de Kiitos con el escritorio) y field-offset
+  0.3.8 (la versión anterior fue retirada).
 - Documentación: [plan de la 1.3](PLAN-1.3.md) (idiomas, panel del servidor y
   restaurar la sesión).
 

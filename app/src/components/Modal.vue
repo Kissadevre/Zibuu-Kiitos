@@ -8,6 +8,12 @@ async function focusFirstField() {
   const field = content.value?.querySelector<HTMLElement>('input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), [contenteditable="true"]');
   if (field) { field.setAttribute('autofocus', ''); field.focus(); }
 }
+// PrimeVue focuses the [autofocus] element again when the opening animation
+// ends: keep it on the field in use, or what is being typed lands in another.
+function keepFocus(event: Event) {
+  content.value?.querySelectorAll('[autofocus]').forEach(element => element.removeAttribute('autofocus'));
+  (event.target as HTMLElement).setAttribute('autofocus', '');
+}
 const {t}=useI18n();
 defineProps<{ title: string; wide?: boolean; blocking?: boolean }>();
 const emit = defineEmits<{ close: [] }>();
@@ -26,7 +32,7 @@ const emit = defineEmits<{ close: [] }>();
     @show="focusFirstField"
     @update:visible="emit('close')"
     >
-<div ref="content" class="dialog-fields"><slot /></div><template v-if="$slots.footer" #footer
+<div ref="content" class="dialog-fields" @focusin="keepFocus"><slot /></div><template v-if="$slots.footer" #footer
       >
 <slot name="footer" />
 </template

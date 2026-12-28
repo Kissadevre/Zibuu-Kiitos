@@ -2,6 +2,11 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## 26W53G-1.3.0-beta.5 (2026-12-28)
+
+- Bóveda: el botón «Desbloquear» ya no queda pegado al campo de la contraseña en
+  los equipos sin llavero del sistema.
+
 ## 26W53F-1.3.0-beta.4 (2026-12-28)
 
 - Restaurar la sesión: al abrir Kiitos se pueden recuperar las pestañas de la

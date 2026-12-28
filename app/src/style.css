@@ -1158,6 +1158,18 @@ tr.selected td:first-child {
 .remember {
   margin: var(--space-24) 0;
 }
+/* The button keeps its distance whatever comes before it: the checkbox only
+   appears where the system has a keyring. */
+.vault-card form > [type="submit"] {
+  margin-top: var(--space-24);
+}
+.vault-card form > .remember,
+.vault-card form > .callout {
+  margin-bottom: 0;
+}
+.vault-card form > [role="alert"] {
+  margin: var(--space-16) 0 0;
+}
 .privacy {
   border-top: 1px solid var(--border);
   padding-top: var(--space-20);

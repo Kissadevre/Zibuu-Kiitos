@@ -267,3 +267,13 @@ for (const viewport of [{ width: 768, height: 1024 }, { width: 390, height: 844 
         }
     });
 }
+
+for (const scenario of ['locked', 'fresh']) for (const keyring of [true, false]) test(`vault button keeps its distance: ${scenario}, ${keyring ? 'with' : 'without'} a keyring`, async ({ page }) => {
+  await page.goto(`/?scenario=${scenario}${keyring ? '' : '&noKeyring=1'}#/hosts`);
+  const button = page.locator('.vault-card form > [type="submit"]');
+  await expect(button).toBeVisible();
+  await expect(page.locator('.vault-card .remember')).toHaveCount(keyring ? 1 : 0);
+  const gap = () => button.evaluate(el => el.getBoundingClientRect().top - el.previousElementSibling!.getBoundingClientRect().bottom);
+  expect(await gap()).toBeCloseTo(24, 0);
+  if (scenario === 'locked') await page.screenshot({ animations: 'disabled', path: resolve(`../dev/evidence/session/vault-${keyring ? 'keyring' : 'no-keyring'}.png`) });
+});

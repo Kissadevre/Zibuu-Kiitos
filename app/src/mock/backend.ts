@@ -262,7 +262,7 @@ export async function installMock() {
       scenario === "locked" ||
       sessionStorage.getItem("kiitos-mock-created") === "1",
     unlocked: false,
-    keyring_available: true,
+    keyring_available: !new URL(window.location.href).searchParams.has('noKeyring'),
     remember_on_device: false,
   };
   settings.onboarding_done = vault.exists;

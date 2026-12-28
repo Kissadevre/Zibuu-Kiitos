@@ -2,6 +2,30 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## 26W53H-1.3.0 (2026-12-28)
+
+Reúne las betas 1.3.0-beta.1 a beta.5:
+
+- Idiomas: Kiitos también en inglés, elegible en el primer arranque y en
+  Ajustes → Apariencia ([idiomas](IDIOMAS.md)).
+- Sistema → Resumen: CPU, memoria, discos, red y procesos de un servidor Linux,
+  sin instalar nada en él ([sistema](modulos/sistema.md#resumen)).
+- Restaurar la sesión: al abrir Kiitos se recuperan las pestañas de la última
+  vez, y se pueden guardar grupos de pestañas con nombre
+  ([aplicación](modulos/aplicacion.md#sesión-y-espacios-guardados)).
+- Zabbix: reconocer y cerrar varios problemas a la vez
+  ([zabbix](modulos/zabbix.md#funciones)).
+- Pestañas: `Ctrl W` (`⌘ W` en macOS) cierra la activa; dentro de una terminal, en
+  Linux y Windows es `Ctrl Mayús W`.
+- Acerca de: Kiitos es un producto de Zibuu Studios.
+- Arreglos:
+  - Los diálogos ya no quitan el foco al botón que se esté usando al abrirse.
+  - El botón «Desbloquear» queda separado del campo de la contraseña.
+
+Fallos conocidos, que se corrigen en la 1.3.1: no se abren los enlaces web (el de
+«Acerca de» y los de la terminal) y «Copiar diagnóstico» puede dar error. Otros
+límites en [PENDIENTES](PENDIENTES.md).
+
 ## 26W53G-1.3.0-beta.5 (2026-12-28)
 
 - Bóveda: el botón «Desbloquear» ya no queda pegado al campo de la contraseña en

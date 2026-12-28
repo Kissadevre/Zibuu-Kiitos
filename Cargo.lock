@@ -943,7 +943,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 3.0.10",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -1545,9 +1545,9 @@ checksum = "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"
 
 [[package]]
 name = "field-offset"
-version = "0.3.7"
+version = "0.3.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3b0a5cff589680ff103df1735af675a35ebc6c8cf4e380414febcd1d08c7e26a"
+checksum = "ad8997c5852f91b33ca373ba3682ce7bb3f17e42f92b801a138cd9ecec0b596c"
 dependencies = [
  "memoffset",
 ]
@@ -2810,7 +2810,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos"
-version = "1.2.0-beta.6"
+version = "1.2.0-beta.7"
 dependencies = [
  "base64 0.23.1",
  "directories",
@@ -2852,7 +2852,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos-automation"
-version = "1.2.0-beta.6"
+version = "1.2.0-beta.7"
 dependencies = [
  "croner",
  "jiff",
@@ -2866,7 +2866,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos-core"
-version = "1.2.0-beta.6"
+version = "1.2.0-beta.7"
 dependencies = [
  "kiitos-vault",
  "serde",
@@ -2882,7 +2882,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos-monitor"
-version = "1.2.0-beta.6"
+version = "1.2.0-beta.7"
 dependencies = [
  "base64 0.23.1",
  "hickory-resolver",
@@ -2905,7 +2905,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos-portable"
-version = "1.2.0-beta.6"
+version = "1.2.0-beta.7"
 dependencies = [
  "csv",
  "kiitos-core",
@@ -2921,7 +2921,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos-rcon"
-version = "1.2.0-beta.6"
+version = "1.2.0-beta.7"
 dependencies = [
  "thiserror 2.0.21",
  "tokio",
@@ -2930,7 +2930,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos-sftp"
-version = "1.2.0-beta.6"
+version = "1.2.0-beta.7"
 dependencies = [
  "kiitos-ssh",
  "russh-sftp",
@@ -2944,7 +2944,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos-ssh"
-version = "1.2.0-beta.6"
+version = "1.2.0-beta.7"
 dependencies = [
  "bytes",
  "getrandom 0.4.4",
@@ -2959,7 +2959,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos-term-local"
-version = "1.2.0-beta.6"
+version = "1.2.0-beta.7"
 dependencies = [
  "portable-pty",
  "thiserror 2.0.21",
@@ -2969,7 +2969,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos-vault"
-version = "1.2.0-beta.6"
+version = "1.2.0-beta.7"
 dependencies = [
  "argon2",
  "chacha20poly1305",
@@ -2982,7 +2982,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos-vnc"
-version = "1.2.0-beta.6"
+version = "1.2.0-beta.7"
 dependencies = [
  "des",
  "thiserror 2.0.21",
@@ -2992,7 +2992,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos-zabbix"
-version = "1.2.0-beta.6"
+version = "1.2.0-beta.7"
 dependencies = [
  "kiitos-monitor",
  "reqwest",
@@ -3407,7 +3407,7 @@ dependencies = [
  "mac-notification-sys",
  "serde",
  "tauri-winrt-notification",
- "zbus 6.8.0",
+ "zbus 6.9.0",
 ]
 
 [[package]]
@@ -4947,7 +4947,7 @@ dependencies = [
  "once_cell",
  "serde",
  "sha2",
- "zbus 5.19.0",
+ "zbus 5.19.1",
 ]
 
 [[package]]
@@ -6098,7 +6098,7 @@ dependencies = [
  "thiserror 2.0.21",
  "time",
  "url",
- "zbus 5.19.0",
+ "zbus 5.19.1",
 ]
 
 [[package]]
@@ -6120,7 +6120,7 @@ dependencies = [
  "thiserror 2.0.21",
  "url",
  "windows",
- "zbus 5.19.0",
+ "zbus 5.19.1",
 ]
 
 [[package]]
@@ -6146,7 +6146,7 @@ dependencies = [
  "tokio",
  "tracing",
  "windows-sys 0.61.2",
- "zbus 5.19.0",
+ "zbus 5.19.1",
 ]
 
 [[package]]
@@ -7672,7 +7672,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "1.2.0-beta.6"
+version = "1.2.0-beta.7"
 dependencies = [
  "jiff",
 ]
@@ -7708,9 +7708,9 @@ dependencies = [
 
 [[package]]
 name = "zbus"
-version = "5.19.0"
+version = "5.19.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5db4be7c075cb421e4b7ee645541604239bd243ba7c357511f4ff3a74b555907"
+checksum = "2da099b19fd41254aef284ef9072100ec53f8f456bad64bd819155c333253b0b"
 dependencies = [
  "async-broadcast",
  "async-executor",
@@ -7736,16 +7736,16 @@ dependencies = [
  "uuid",
  "windows-sys 0.61.2",
  "winnow",
- "zbus_macros 5.19.0",
+ "zbus_macros 5.19.1",
  "zbus_names",
  "zvariant",
 ]
 
 [[package]]
 name = "zbus"
-version = "6.8.0"
+version = "6.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9aefdaeb64fd23280fd64bb0a13426ee68489806517c05b2702156b0c7199882"
+checksum = "e4adc72f1c326825fe21d3f56b348c70f0c300910f33154204b9b661f0803142"
 dependencies = [
  "async-trait",
  "bitflags 2.13.2",
@@ -7760,7 +7760,7 @@ dependencies = [
  "uuid",
  "windows-sys 0.101.0",
  "winnow",
- "zbus_macros 6.8.0",
+ "zbus_macros 6.9.0",
  "zbus_utils",
  "zcheapstr",
  "zocket",
@@ -7775,14 +7775,14 @@ checksum = "74801d001b9e7729adb4f1825b67b398185fed424749aa3d8bacf70417137d9a"
 dependencies = [
  "keyring-core",
  "secret-service",
- "zbus 5.19.0",
+ "zbus 5.19.1",
 ]
 
 [[package]]
 name = "zbus_macros"
-version = "5.19.0"
+version = "5.19.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2990635d09ade6df1868f72f8cac69a876a90981e8bd3c40b1be413f8dc88f40"
+checksum = "6dc816465340e04d4ee24d162b2884cc783a034fa2ab235a7542a6cc6250abdb"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -7795,9 +7795,9 @@ dependencies = [
 
 [[package]]
 name = "zbus_macros"
-version = "6.8.0"
+version = "6.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1dfa059ddc1df07102fa4990cce0fa04b784ed11da0633e4ef77b0fdf088b9e8"
+checksum = "20a1d9475002d1c9c4384c132dc115c530a26780472885d271202e1c7366e375"
 dependencies = [
  "proc-macro2",
  "quote",

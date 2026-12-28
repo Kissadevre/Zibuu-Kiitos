@@ -2,6 +2,28 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## 26W53B-1.2.0 (2026-12-28)
+
+Reúne las betas 1.2.0-beta.1 a beta.7:
+
+- Interfaz rediseñada: una sola escala de letra y espacios, mejor contraste,
+  barras laterales con contenido útil, Ajustes a todo el ancho y pantallas
+  vacías con la acción para empezar ([UI](UI.md)).
+- Identidad definitiva: icono de la app, de los instaladores y de la bandeja,
+  símbolo y logotipo ([marca](marca/README.md)).
+- Ajustes → Módulos: activa solo lo que usas; un módulo desactivado no trabaja
+  en segundo plano ([aplicación](modulos/aplicacion.md#módulos-activos)).
+- Exportar: se eligen las secciones y se añaden Escritorios y Servidores de
+  Minecraft ([importar y exportar](modulos/importar-exportar.md)).
+- Arreglos:
+  - Una automatización interrumpida al cerrar Kiitos ya no queda «en ejecución».
+  - Escribir mientras se abre un diálogo ya no lleva el texto al primer campo.
+  - Los botones que están trabajando no aceptan una segunda pulsación.
+  - El botón de nueva terminal queda siempre a la vista.
+- Seguridad: zbus 5.19.1 y 6.9.0 (RUSTSEC-2026-0724) y field-offset 0.3.8.
+
+Límites conocidos en [PENDIENTES](PENDIENTES.md).
+
 ## 26W53A-1.2.0-beta.7 (2026-12-28)
 
 - Hosts: el número de hosts de cada grupo queda alineado con el de Favoritos y

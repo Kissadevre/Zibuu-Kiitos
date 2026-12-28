@@ -151,6 +151,7 @@ pub async fn settings_save(
     mut value: AppSettings,
 ) -> AppResult<AppSettings> {
     value.normalize_modules();
+    value.stats_interval_secs = value.stats_interval_secs.clamp(2, 60);
     // Held until saved: runs are admitted under the read lock, so none can
     // start between this check and the module being off.
     let mut current = state.settings.write().await;

@@ -1,10 +1,13 @@
-//! Sistema module (docs/PLAN-1.1.md §4): systemd services and saved log
-//! files. Live logs use `commands::server` streams.
+//! Sistema module (docs/modulos/sistema.md): server overview, systemd services
+//! and saved log files. Live logs use `commands::server` streams.
 
 use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
+use std::time::{Duration, Instant};
 
 use kiitos_core::log_favorites::{LogFavorite, LogFavoriteInput};
+use kiitos_ssh::SshConnection;
+use kiitos_stats::{Sample, ServerStats, StatsError};
 use serde::{Deserialize, Serialize};
 use tauri::State;
 use ts_rs::TS;
@@ -201,6 +204,74 @@ fn apply_is_enabled(map: &mut BTreeMap<String, SystemUnit>, asked: &[String], ou
             };
         }
     }
+}
+
+/// Counters of the last reading and the connection they came from.
+pub struct StatsSample {
+    connection: Weak<SshConnection>,
+    taken: Instant,
+    sample: Sample,
+}
+
+/// Most output of a reading; a server with thousands of processes fits.
+const STATS_OUTPUT: usize = 8 * 1024 * 1024;
+/// A reading is compared with the previous one only within these limits:
+/// too close gives noise, too far hides what happens now.
+const STATS_GAP: std::ops::RangeInclusive<Duration> =
+    Duration::from_secs(1)..=Duration::from_secs(90);
+
+/// Overview of the server. With `only_connected`, `None` when there is no
+/// open connection to the host: it never starts one.
+#[tauri::command]
+pub async fn system_stats(
+    state: S<'_>,
+    host_id: String,
+    only_connected: bool,
+) -> AppResult<Option<ServerStats>> {
+    state.vault().await?;
+    let conn = if only_connected {
+        match crate::connect::open_connection(&state, &host_id).await? {
+            Some(c) => c,
+            None => return Ok(None),
+        }
+    } else {
+        crate::connect::connection(&state, &host_id).await?
+    };
+    let previous = state
+        .stats_samples
+        .lock()
+        .await
+        .get(&host_id)
+        .filter(|p| {
+            STATS_GAP.contains(&p.taken.elapsed())
+                && p.connection
+                    .upgrade()
+                    .is_some_and(|c| Arc::ptr_eq(&c, &conn))
+        })
+        .map(|p| p.sample.clone());
+    // The login shell may not be POSIX: `sh` reads the command.
+    let command = format!(
+        "sh -c {}",
+        sh_quote(&kiitos_stats::command(previous.is_none()))
+    );
+    let out = tokio::time::timeout(Duration::from_secs(30), conn.exec(&command, STATS_OUTPUT))
+        .await
+        .map_err(|_| AppError::coded("stats_failed", "timed out"))??;
+    let (stats, sample) =
+        kiitos_stats::parse(&out.stdout, previous.as_ref()).map_err(|e| match e {
+            StatsError::Unsupported(system) => AppError::coded("stats_unsupported", system),
+            // Windows has no `sh`; other servers may restrict commands.
+            StatsError::Invalid => AppError::coded("stats_failed", out.stderr.trim().to_string()),
+        })?;
+    state.stats_samples.lock().await.insert(
+        host_id,
+        StatsSample {
+            connection: Arc::downgrade(&conn),
+            taken: Instant::now(),
+            sample,
+        },
+    );
+    Ok(Some(stats))
 }
 
 /// Every service: loaded ones with their state, plus installed ones that

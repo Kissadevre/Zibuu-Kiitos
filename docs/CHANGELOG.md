@@ -2,6 +2,13 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## 26W53E-1.3.0-beta.3 (2026-12-28)
+
+- Sistema: nueva pestaña Resumen con CPU, memoria, discos, red y procesos del
+  servidor, sin instalar nada en él. El detalle del host muestra lo principal.
+  Ver [Sistema](modulos/sistema.md#resumen).
+- Diálogos: al abrirse ya no quitan el foco al botón que se esté usando.
+
 ## 26W53D-1.3.0-beta.2 (2026-12-28)
 
 - Idiomas: Kiitos también en inglés. Se elige en el primer arranque y en

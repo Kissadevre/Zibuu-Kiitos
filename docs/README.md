@@ -21,6 +21,7 @@ Documentación de Kiitos. Para usar la app, empieza por la
 - [Versionado y releases](RELEASES.md)
 - [Desarrollo](DESARROLLO.md)
 - [Guía de interfaz (UI/UX)](UI.md)
+- [Idiomas](IDIOMAS.md)
 - [Identidad de marca](marca/README.md)
 - [Mockups](mockups/README.md)
 

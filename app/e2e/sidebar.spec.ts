@@ -44,6 +44,19 @@ for (const theme of ['dark', 'light'] as const) test(`sidebar counts and setting
   await page.screenshot({ animations: 'disabled', path: resolve(evidence, `settings-${theme}.png`) });
 });
 
+test('a dialog keeps the footer button in use when its opening ends', async ({ page }) => {
+  await page.goto('/?scenario=workspace#/hosts');
+  await page.addStyleTag({ content: '.p-dialog-enter-active { animation-duration: 1500ms !important; transition-duration: 1500ms !important; }' });
+  await page.getByRole('button', { name: 'Nuevo host', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Nuevo host', exact: true });
+  await dialog.getByRole('textbox', { name: 'Dirección', exact: true }).fill('example.test');
+  const create = dialog.getByRole('button', { name: 'Crear', exact: true });
+  await create.focus();
+  await expect(dialog).toHaveClass(/p-dialog-enter-active/);
+  await expect(dialog).not.toHaveClass(/p-dialog-enter/);
+  await expect(create).toBeFocused();
+});
+
 test('a dialog keeps the field in use when its opening ends', async ({ page }) => {
   await page.goto('/?scenario=workspace#/hosts');
   // A long opening makes the moment easy to hit.

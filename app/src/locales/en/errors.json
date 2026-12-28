@@ -75,5 +75,7 @@
   "import": "The file could not be imported. Check its format.",
   "too_large": "The file is too large. Use a smaller one.",
   "deploy_failed": "The key could not be deployed. Check your access to the host.",
-  "key": "The operation could not be completed with the key. Check the diagnostics."
+  "key": "The operation could not be completed with the key. Check the diagnostics.",
+  "stats_unsupported": "The server overview requires Linux. Use the available log sources.",
+  "stats_failed": "Could not read the server status. Check the details and try again."
 }

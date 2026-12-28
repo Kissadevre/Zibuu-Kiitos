@@ -24,6 +24,7 @@ import type { VncDesktopInput } from "../bindings/VncDesktopInput";
 import type { VncDesktopView } from "../bindings/VncDesktopView";
 import type { VncMosaic } from "../bindings/VncMosaic";
 import type { VncMosaicInput } from "../bindings/VncMosaicInput";
+import type { ServerStats } from "../bindings/ServerStats";
 import type { SystemUnit } from "../bindings/SystemUnit";
 import type { UnitAction } from "../bindings/UnitAction";
 import type { LogFavorite } from "../bindings/LogFavorite";
@@ -124,7 +125,7 @@ export const errorCodes = [
   "ssh_key", "ssh_io", "ssh_closed", "local_terminal", "io", "import", "too_large",
   "deploy_failed", "key", "sftp", "invalid_cron", "no_targets", "automation_busy", "channel_failed", "update",
   "zabbix_http", "zabbix_status", "zabbix_api", "zabbix_decode", "zabbix_version", "zabbix_token", "busy", "backup_invalid", "backup_newer", "unsaved_changes", "changed", "host_changed", "docker_missing", "docker_denied",
-  "docker_command", "docker_shell_needs_access", "systemd_missing", "system_command", "confirm_required", "rcon_io",
+  "docker_command", "docker_shell_needs_access", "stats_unsupported", "stats_failed", "systemd_missing", "system_command", "confirm_required", "rcon_io",
   "rcon_auth", "rcon_timeout", "rcon_protocol", "rcon_too_long", "rcon_password_required", "sudo_password_required", "sudo_wrong_password",
   "sudo_denied", "sudo_command", "permission_denied", "large_file", "binary_file",
   "vnc_io", "vnc_timeout", "vnc_protocol", "vnc_auth", "vnc_password_required", "vnc_unsupported_auth",
@@ -410,6 +411,7 @@ export const docker = {
  * Live logs: `logs.start(hostId, { kind: "journal", unit, priority, sudo } | { kind: "file", path, sudo }, …)`.
  */
 export const system = {
+  stats: (hostId: string, onlyConnected = false) => call<ServerStats | null>("system_stats", { hostId, onlyConnected }),
   /** Every service (loaded with state + installed-but-not-loaded); `systemd_missing` without systemctl. */
   units: (hostId: string) => call<SystemUnit[]>("system_units", { hostId }),
   /** `systemctl status` text of a unit. */

@@ -80,6 +80,8 @@ pub struct AppSettings {
     pub sftp_concurrency: u32,
     pub sftp_show_hidden: bool,
     pub monitor_concurrency: u32,
+    /// Seconds between readings of the server overview (2–60).
+    pub stats_interval_secs: u32,
     pub check_retention_days: u32,
     pub rollup_retention_days: u32,
     pub terminal: TerminalSettings,
@@ -133,6 +135,7 @@ impl Default for AppSettings {
             sftp_concurrency: 3,
             sftp_show_hidden: false,
             monitor_concurrency: 16,
+            stats_interval_secs: 5,
             check_retention_days: 30,
             rollup_retention_days: 365,
             terminal: TerminalSettings::default(),

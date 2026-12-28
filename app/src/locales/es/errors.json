@@ -75,5 +75,7 @@
   "import": "No se pudo importar el archivo. Revisa el formato.",
   "too_large": "El archivo es demasiado grande. Usa uno más pequeño.",
   "deploy_failed": "No se pudo desplegar la llave. Revisa el acceso al host.",
-  "key": "No se pudo completar la operación con la llave. Revisa el diagnóstico."
+  "key": "No se pudo completar la operación con la llave. Revisa el diagnóstico.",
+  "stats_unsupported": "El resumen del servidor requiere Linux. Consulta las fuentes de Logs disponibles.",
+  "stats_failed": "No se pudo leer el estado del servidor. Revisa los detalles y vuelve a intentarlo."
 }

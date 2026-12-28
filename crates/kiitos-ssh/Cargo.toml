@@ -24,4 +24,5 @@ ts-rs = "12.0.1"
 zeroize = "1.9.2"
 
 [dev-dependencies]
+kiitos-stats = { path = "../kiitos-stats" }
 tokio = { version = "1.55.0", features = ["macros", "rt-multi-thread", "net", "io-util", "time"] }

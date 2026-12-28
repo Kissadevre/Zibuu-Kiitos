@@ -170,6 +170,7 @@ pub fn run() {
             commands::vnc::vnc_close_all,
             commands::vnc::vnc_save_screenshot,
             commands::system::system_units,
+            commands::system::system_stats,
             commands::system::system_unit_status,
             commands::system::system_unit_action,
             commands::system::log_favorites,

@@ -1,5 +1,6 @@
 import { createVncMock } from "./vnc";
 import { createMinecraftMock } from "./minecraft";
+import { createStatsMock } from "./stats";
 import { createSystemMock } from "./system";
 import { createDockerMock } from "./docker";
 import { createEditorMock } from "./editor";
@@ -30,6 +31,7 @@ import type {
 
 function clone<T>(value: T): T { return JSON.parse(JSON.stringify(value)) as T }
 const settings: AppSettings = {
+  stats_interval_secs: 5,
   disabled_modules: [],
   autolock_minutes: 15,
   lock_on_suspend: true,
@@ -337,6 +339,7 @@ export async function installMock() {
   const dockerMock = createDockerMock(editorMock.checkSudo, editorMock.addAudit);
   const minecraftMock = createMinecraftMock(editorMock.addAudit, empty);
   const vncMock = createVncMock(empty);
+  const statsMock = createStatsMock();
   const systemMock = createSystemMock(editorMock.checkSudo, editorMock.addAudit);
   const operations=createOperationsMock({empty,hosts,groups,unlocked:()=>vault.unlocked,enabled:module=>!settings.disabled_modules.includes(module),prompt});
   const calls: { command: string; args: Record<string, unknown> }[] = [];
@@ -368,6 +371,8 @@ export async function installMock() {
       if(cmd === "key_forget_file"){pickedTokens.delete(arg<string>("token"));return}
       if(vncMock.handles(cmd)) return vncMock.call(cmd,a);
       if(minecraftMock.handles(cmd)) return minecraftMock.call(cmd,a);
+      statsMock.observe(cmd, a);
+      if (cmd === "system_stats") return statsMock.read(a);
       if(systemMock.handles(cmd)) return systemMock.call(cmd,a);
       if(dockerMock.handles(cmd,a)) return dockerMock.call(cmd,a);
       if(editorMock.handles(cmd)) return editorMock.call(cmd,a);

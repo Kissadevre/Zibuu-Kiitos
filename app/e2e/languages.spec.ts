@@ -161,6 +161,7 @@ for (const colorScheme of ['dark','light'] as const) for (const viewport of [{wi
           await page.locator('.monitoring-view').getByRole('button',{name:action,exact:true}).click(); await reviewDialog(action.replaceAll(' ','-'));
         }
         if (module === 'system') {
+          await page.getByRole('tab', { name: 'Services', exact: true }).click();
           await page.getByTestId('unit-nginx.service').getByRole('button',{name:'nginx.service',exact:true}).click();
           await page.locator('.system-unit-detail').getByRole('button',{name:'Restart',exact:true}).click();
           await expect(page.getByRole('dialog')).toContainText('You are about to restart the unit nginx.service on web-01.'); await reviewDialog('restart-service');

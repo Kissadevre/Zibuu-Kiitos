@@ -2823,6 +2823,7 @@ dependencies = [
  "kiitos-rcon",
  "kiitos-sftp",
  "kiitos-ssh",
+ "kiitos-stats",
  "kiitos-term-local",
  "kiitos-vault",
  "kiitos-vnc",
@@ -2962,6 +2963,7 @@ dependencies = [
  "bytes",
  "getrandom 0.4.4",
  "kiitos-i18n",
+ "kiitos-stats",
  "russh",
  "serde",
  "thiserror 2.0.21",
@@ -2969,6 +2971,14 @@ dependencies = [
  "tracing",
  "ts-rs",
  "zeroize",
+]
+
+[[package]]
+name = "kiitos-stats"
+version = "1.3.0-beta.2"
+dependencies = [
+ "serde",
+ "ts-rs",
 ]
 
 [[package]]

@@ -52,6 +52,7 @@ kiitos-sftp = { path = "../../crates/kiitos-sftp" }
 kiitos-monitor = { path = "../../crates/kiitos-monitor" }
 kiitos-zabbix = { path = "../../crates/kiitos-zabbix" }
 kiitos-automation = { path = "../../crates/kiitos-automation" }
+kiitos-stats = { path = "../../crates/kiitos-stats" }
 russh-sftp = "4.0.0"
 url = "2.5.9"
 sys-locale = "0.3.2"

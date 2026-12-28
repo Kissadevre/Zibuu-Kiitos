@@ -17,9 +17,9 @@ export function editorTheme(dark: boolean) {
   }, { dark }), syntaxHighlighting(HighlightStyle.define([
     { tag: tags.keyword, color: 'var(--accent-ink)' },
     { tag: [tags.string, tags.attributeValue], color: 'var(--link)' },
-    { tag: [tags.number, tags.bool], color: 'var(--warning)' },
+    { tag: [tags.number, tags.bool], color: 'var(--warning-ink)' },
     { tag: [tags.comment, tags.meta], color: 'var(--muted)' },
     { tag: [tags.propertyName, tags.typeName, tags.tagName], color: 'var(--link)' },
-    { tag: tags.invalid, color: 'var(--danger)' },
+    { tag: tags.invalid, color: 'var(--danger-ink)' },
   ]))];
 }

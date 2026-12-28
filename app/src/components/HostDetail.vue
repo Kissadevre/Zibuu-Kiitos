@@ -62,7 +62,6 @@ async function test() {
       </button>
     </div>
     <StatusDot :label="t('app.unknown')" />
-    <p class="mono muted break">{{ host.address }}</p>
     <dl class="connection-summary">
       <div>
         <dt><Network :size="16" />{{ t("hosts.address") }}</dt>
@@ -94,6 +93,7 @@ async function test() {
       </div>
     </dl>
     <UiButton
+      primary
       class="w-full"
       :label="t('hosts.terminal')"
       @click="s.connect(host.id)"
@@ -102,34 +102,29 @@ async function test() {
 </UiButton
     >
     <div class="detail-actions">
-      <UiButton :label="t('app.edit')" @click="emit('edit', host)"
+      <UiButton :label="t('app.edit')" :aria-label="t('app.edit')" @click="emit('edit', host)"
         >
 <Pencil :size="15" />{{ t("app.edit") }}
 </UiButton
-      ><UiButton :label="t('hosts.test')" @click="test"
+      ><UiButton :label="t('hosts.test')" :aria-label="t('hosts.test')" @click="test"
         >
-<ShieldCheck :size="15" />{{ t("hosts.test") }}
+<ShieldCheck :size="15" />{{ t("hosts.testShort") }}
 </UiButton
-      ><UiButton :label="t('hosts.duplicate')" @click="duplicate"
+      ><UiButton iconOnly :label="t('hosts.duplicate')" :aria-label="t('hosts.duplicate')" @click="duplicate"
         >
-<Copy :size="15" />{{ t("hosts.duplicate") }}
+<Copy :size="15" />
 </UiButton
-      ><UiButton :label="t('app.delete')" danger @click="emit('remove', host)"
+      ><UiButton iconOnly :label="t('app.delete')" :aria-label="t('app.delete')" danger @click="emit('remove', host)"
         >
-<Trash2 :size="15" />{{ t("app.delete") }}
+<Trash2 :size="15" />
 </UiButton
       >
     </div>
-    <div class="detail-section">
+    <div class="detail-section section-heading">
       <h3><Cable :size="16" />{{ t("tunnels.title") }}</h3>
-      <p class="muted">
-        {{
-          t("app.count", {
-            count: s.forwards.filter((f) => f.host_id === host.id).length,
-          })
-        }}
-      </p>
-      <UiButton :label="t('app.open')" @click="s.go('tunnels')" />
+      <button class="plain text-link" @click="s.go('tunnels')">
+        {{ t('tunnels.count', { count: s.forwards.filter(f => f.host_id === host.id).length }) }} · {{ t('app.open') }}
+      </button>
     </div>
     <div v-if="host.tags.length" class="detail-section">
       <h3>{{ t("hosts.tags") }}</h3>

@@ -142,9 +142,22 @@ pub async fn settings_get(state: S<'_>) -> AppResult<AppSettings> {
 pub async fn settings_save(
     state: S<'_>,
     app: tauri::AppHandle,
-    value: AppSettings,
+    mut value: AppSettings,
 ) -> AppResult<AppSettings> {
-    let previous = state.settings().await;
+    value.normalize_modules();
+    // Held until saved: runs are admitted under the read lock, so none can
+    // start between this check and the module being off.
+    let mut current = state.settings.write().await;
+    let previous = current.clone();
+    if previous.module_enabled(settings::AUTOMATIONS)
+        && !value.module_enabled(settings::AUTOMATIONS)
+        && !state.runs.cancel.lock().await.is_empty()
+    {
+        return Err(AppError::coded(
+            "automation_busy",
+            "an automation is running",
+        ));
+    }
     if previous.remember_on_device && !value.remember_on_device {
         state.forget_dek().await;
     }
@@ -161,8 +174,15 @@ pub async fn settings_save(
             m.disable()
         };
     }
+    if !previous.module_enabled(settings::AUTOMATIONS)
+        && value.module_enabled(settings::AUTOMATIONS)
+    {
+        // Schedules resume from now: what fell in the time the module was
+        // turned off is neither run late nor recorded as missed.
+        super::automations::skip_until_now(&state).await?;
+    }
     state.db.set_setting(settings::KEY, &value).await?;
-    *state.settings.write().await = value.clone();
+    *current = value.clone();
     Ok(value)
 }
 

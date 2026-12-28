@@ -2,8 +2,108 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
-## Sin versión (2026-12-23)
+## 26W53B-1.2.0 (2026-12-28)
 
+Reúne las betas 1.2.0-beta.1 a beta.7:
+
+- Interfaz rediseñada: una sola escala de letra y espacios, mejor contraste,
+  barras laterales con contenido útil, Ajustes a todo el ancho y pantallas
+  vacías con la acción para empezar ([UI](UI.md)).
+- Identidad definitiva: icono de la app, de los instaladores y de la bandeja,
+  símbolo y logotipo ([marca](marca/README.md)).
+- Ajustes → Módulos: activa solo lo que usas; un módulo desactivado no trabaja
+  en segundo plano ([aplicación](modulos/aplicacion.md#módulos-activos)).
+- Exportar: se eligen las secciones y se añaden Escritorios y Servidores de
+  Minecraft ([importar y exportar](modulos/importar-exportar.md)).
+- Arreglos:
+  - Una automatización interrumpida al cerrar Kiitos ya no queda «en ejecución».
+  - Escribir mientras se abre un diálogo ya no lleva el texto al primer campo.
+  - Los botones que están trabajando no aceptan una segunda pulsación.
+  - El botón de nueva terminal queda siempre a la vista.
+- Seguridad: zbus 5.19.1 y 6.9.0 (RUSTSEC-2026-0724) y field-offset 0.3.8.
+
+Límites conocidos en [PENDIENTES](PENDIENTES.md).
+
+## 26W53A-1.2.0-beta.7 (2026-12-28)
+
+- Hosts: el número de hosts de cada grupo queda alineado con el de Favoritos y
+  el resto de la barra lateral. El lápiz para editar el grupo aparece en su
+  lugar al pasar el ratón o con el teclado.
+- Ajustes: «Importar y exportar» ya no lleva icono, como las demás secciones.
+- Arreglo: si se escribía en un campo mientras un diálogo terminaba de abrirse,
+  el texto podía acabar en el primer campo.
+- Seguridad: zbus 5.19.1 y 6.9.0 (RUSTSEC-2026-0724: en Linux, un mensaje de
+  D-Bus podía cortar la conexión de Kiitos con el escritorio) y field-offset
+  0.3.8 (la versión anterior fue retirada).
+- Documentación: [plan de la 1.3](PLAN-1.3.md) (idiomas, panel del servidor y
+  restaurar la sesión).
+
+## 26W52P-1.2.0-beta.6 (2026-12-25)
+
+- Ajustes → Módulos: activa solo lo que usas. Un módulo desactivado desaparece de
+  la interfaz y deja de trabajar en segundo plano, sin perder sus datos. Ver
+  [Aplicación](modulos/aplicacion.md#módulos-activos).
+- Exportar: se añaden Escritorios (con sus mosaicos) y Servidores de Minecraft, y
+  es más fácil elegir solo una parte. Ver
+  [Importar y exportar](modulos/importar-exportar.md).
+- Arreglo: una automatización interrumpida al cerrar Kiitos ya no queda «en
+  ejecución» para siempre en el historial; pasa a cancelada.
+
+## 26W52O-1.2.0-beta.5 (2026-12-23)
+
+- Identidad definitiva de Kiitos: icono de la app y de los instaladores, icono de
+  la bandeja (en macOS se adapta a la barra de menús), y símbolo y logotipo
+  dentro de la app en lugar de la «K» provisional. Los README llevan la nueva
+  cabecera. Ver [Identidad de marca](marca/README.md).
+
+## 26W52N-1.2.0-beta.4 (2026-12-23)
+
+- Interfaz (rediseño 1.2.0, entrega 4). Ver [UI](UI.md):
+  - Hosts: «Terminal» es la acción principal del detalle y las demás caben en una
+    fila.
+  - Monitoreo: el resumen incluye todos los estados y la tabla y el detalle se
+    ven completos. La barra de estado avisa en rojo si algo está caído.
+  - Docker: cada contenedor ocupa una fila y solo ofrece las acciones válidas
+    para su estado.
+  - Escritorios, SFTP, Llaves, Identidades y Hosts conocidos: menos espacio
+    perdido y sin datos repetidos.
+  - Pantallas vacías con un mismo diseño y la acción para empezar.
+  - Textos: singular y plural correctos, y botones que dicen qué hacen («Crear»,
+    «Generar», «Guardar»).
+  - Al abrir un diálogo, el foco empieza en el primer campo.
+
+## 26W52M-1.2.0-beta.3 (2026-12-23)
+
+- Interfaz (rediseño 1.2.0, entrega 3): las barras laterales muestran siempre
+  contenido útil, sin selectores repetidos dentro de la vista, y cada pestaña
+  lleva el icono de su módulo. Ver [UI](UI.md).
+- Ajustes usa todo el ancho: las secciones pasan a la barra lateral y el
+  contenido se reparte en dos bloques.
+- Automatizaciones: los flujos se eligen en la barra lateral, y cambiar de flujo
+  con cambios sin guardar pide confirmación.
+- El atajo de búsqueda se muestra como `Ctrl K` en Linux y Windows.
+- Arreglo: el botón de nueva terminal ya no queda fuera de la ventana con muchas
+  pestañas abiertas.
+
+## 26W52L-1.2.0-beta.2 (2026-12-23)
+
+- Interfaz (rediseño 1.2.0, entrega 2): una sola escala de letra y de espacios,
+  pesos coherentes, mejor contraste, un único estilo de selección y áreas de
+  pulsación más grandes. Ver [UI](UI.md).
+- Desplegables, casillas y campos numéricos con aspecto propio: en Linux salían
+  grises, más altos que el resto, y las casillas parecían rellenas.
+- Los títulos de las vistas ya no llevan icono. En la columna de módulos,
+  Automatizaciones se abrevia como «Flujos» y todos los módulos caben sin
+  desplazarse.
+
+## 26W52K-1.2.0-beta.1 (2026-12-23)
+
+- Interfaz (rediseño 1.2.0, entrega 1): los botones recuperan su tamaño (36 px,
+  texto de 13 px), la X de los diálogos deja de parecer la acción principal, el
+  pie de los diálogos recupera su espacio y los avisos salen abajo a la
+  izquierda, sin tapar «Guardar». Ver [UI](UI.md).
+- Arreglo: los botones que están trabajando muestran un indicador y ya no
+  aceptan una segunda pulsación.
 - CI: los avisos «sin mantenimiento» de zvariant, zvariant_derive,
   zbus_names y chrono quedan aceptados hasta el 2027-01-22 en
   `osv-scanner.toml` (decisión del responsable; sin vulnerabilidad ni

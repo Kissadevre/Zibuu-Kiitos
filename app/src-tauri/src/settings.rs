@@ -5,6 +5,24 @@ use ts_rs::TS;
 
 pub const KEY: &str = "app";
 
+/// Modules the user can turn off. Hosts, settings and the access screens
+/// (tunnels, identities, known hosts, import and export) are always on.
+pub const OPTIONAL_MODULES: [&str; 9] = [
+    "keys",
+    "sftp",
+    "docker",
+    "system",
+    "minecraft",
+    "desktops",
+    MONITORING,
+    ZABBIX,
+    AUTOMATIONS,
+];
+// Modules with background work.
+pub const MONITORING: &str = "monitoring";
+pub const ZABBIX: &str = "zabbix";
+pub const AUTOMATIONS: &str = "automations";
+
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(default)]
 #[ts(export)]
@@ -65,6 +83,25 @@ pub struct AppSettings {
     pub rollup_retention_days: u32,
     pub terminal: TerminalSettings,
     pub onboarding_done: bool,
+    /// Modules turned off by the user; their data is kept. Stored as the
+    /// disabled ones so that a new module starts enabled.
+    pub disabled_modules: Vec<String>,
+}
+
+impl AppSettings {
+    pub fn module_enabled(&self, module: &str) -> bool {
+        !self.disabled_modules.iter().any(|m| m == module)
+    }
+
+    /// Drops unknown, mandatory and repeated names, in a stable order.
+    pub fn normalize_modules(&mut self) {
+        let off = std::mem::take(&mut self.disabled_modules);
+        self.disabled_modules = OPTIONAL_MODULES
+            .iter()
+            .filter(|m| off.iter().any(|o| o == *m))
+            .map(ToString::to_string)
+            .collect();
+    }
 }
 
 impl Default for AppSettings {
@@ -89,6 +126,32 @@ impl Default for AppSettings {
             rollup_retention_days: 365,
             terminal: TerminalSettings::default(),
             onboarding_done: false,
+            disabled_modules: Vec::new(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn settings_saved_before_modules_keep_everything_on() {
+        let s: AppSettings = serde_json::from_str(r#"{"autolock_minutes":5}"#).unwrap();
+        assert!(OPTIONAL_MODULES.iter().all(|m| s.module_enabled(m)));
+    }
+
+    #[test]
+    fn normalizes_disabled_modules() {
+        let mut s = AppSettings {
+            disabled_modules: ["zabbix", "hosts", "settings", "docker", "zabbix", "nope"]
+                .map(String::from)
+                .to_vec(),
+            ..Default::default()
+        };
+        s.normalize_modules();
+        assert_eq!(s.disabled_modules, ["docker", "zabbix"]);
+        assert!(!s.module_enabled(ZABBIX) && s.module_enabled(MONITORING));
+        assert!(s.module_enabled("hosts"));
     }
 }

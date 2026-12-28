@@ -28,6 +28,9 @@ pub enum Section {
     Snippets,
     Automations,
     ZabbixServers,
+    /// Remote desktops and their mosaics.
+    Desktops,
+    MinecraftServers,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -118,6 +121,55 @@ pub struct Sections {
     pub automations: Option<Vec<ExAutomation>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub zabbix_servers: Option<Vec<ExZabbixServer>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub desktops: Option<Vec<ExDesktop>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mosaics: Option<Vec<ExMosaic>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub minecraft_servers: Option<Vec<ExMinecraftServer>>,
+}
+
+/// Remote desktop without its password.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ExDesktop {
+    pub id: String,
+    pub name: String,
+    pub host: Option<String>,
+    pub mode: String,
+    pub vnc_host: String,
+    pub vnc_port: i64,
+    pub quality: i64,
+    pub compression: i64,
+    #[serde(default)]
+    pub had_password: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ExMosaic {
+    pub name: String,
+    pub columns: i64,
+    pub quality: i64,
+    pub compression: i64,
+    /// Exported desktop ids in display order.
+    pub desktops: Vec<String>,
+}
+
+/// Minecraft server without its RCON password or command history.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ExMinecraftServer {
+    pub name: String,
+    pub host: Option<String>,
+    pub mode: String,
+    pub rcon_host: String,
+    pub rcon_port: i64,
+    #[serde(default)]
+    pub server_dir: String,
+    #[serde(default)]
+    pub log_path: String,
+    #[serde(default)]
+    pub log_sudo: bool,
+    #[serde(default)]
+    pub had_password: bool,
 }
 
 /// Monitor without its secret (community, password, headers).
@@ -332,6 +384,57 @@ pub async fn export(db: &Db, sections: &[Section], app_version: &str) -> Result<
                     verify_tls: z.verify_tls,
                     poll_interval_secs: z.poll_interval_secs,
                     min_severity_notify: z.min_severity_notify,
+                })
+                .collect(),
+        );
+    }
+    if want(Section::Desktops) {
+        out.desktops = Some(
+            db.vnc_desktops()
+                .await?
+                .into_iter()
+                .map(|d| ExDesktop {
+                    had_password: d.has_password(),
+                    id: d.id,
+                    name: d.name,
+                    host: d.host_id,
+                    mode: d.mode,
+                    vnc_host: d.vnc_host,
+                    vnc_port: d.vnc_port,
+                    quality: d.quality,
+                    compression: d.compression,
+                })
+                .collect(),
+        );
+        out.mosaics = Some(
+            db.vnc_mosaics()
+                .await?
+                .into_iter()
+                .map(|m| ExMosaic {
+                    name: m.name,
+                    columns: m.columns,
+                    quality: m.quality,
+                    compression: m.compression,
+                    desktops: m.desktops,
+                })
+                .collect(),
+        );
+    }
+    if want(Section::MinecraftServers) {
+        out.minecraft_servers = Some(
+            db.minecraft_servers()
+                .await?
+                .into_iter()
+                .map(|m| ExMinecraftServer {
+                    had_password: m.has_password(),
+                    name: m.name,
+                    host: m.host_id,
+                    mode: m.mode,
+                    rcon_host: m.rcon_host,
+                    rcon_port: m.rcon_port,
+                    server_dir: m.server_dir,
+                    log_path: m.log_path,
+                    log_sudo: m.log_sudo,
                 })
                 .collect(),
         );
@@ -982,6 +1085,210 @@ async fn import_extra(
             }
         }
     }
+    import_desktops(db, vault, s, strategy, dry_run, &map_host, report).await?;
+    import_minecraft(db, vault, s, strategy, dry_run, &map_host, report).await
+}
+
+/// Local host of an imported item; `Err` when it is missing but needed (SSH
+/// tunnel).
+fn item_host(
+    host: Option<&str>,
+    mode: &str,
+    map_host: &(dyn Fn(&str) -> Option<String> + Sync),
+) -> std::result::Result<Option<String>, ()> {
+    let mapped = host.and_then(map_host);
+    if mode == "ssh" && mapped.is_none() {
+        return Err(());
+    }
+    Ok(mapped)
+}
+
+/// Desktops match by name **and** destination: replacing one never points a
+/// password stored here at another address.
+async fn import_desktops(
+    db: &Db,
+    vault: &UnlockedVault,
+    s: &Sections,
+    strategy: ConflictStrategy,
+    dry_run: bool,
+    map_host: &(dyn Fn(&str) -> Option<String> + Sync),
+    report: &mut ImportReport,
+) -> Result<()> {
+    use kiitos_core::vnc::{VncDesktopInput, VncMosaicInput};
+    let existing = db.vnc_desktops().await?;
+    // Exported desktop id → local id, for the mosaics.
+    let mut ids: HashMap<&str, String> = HashMap::new();
+    for d in s.desktops.iter().flatten() {
+        let label = format!("escritorio {}", d.name);
+        let Ok(host_id) = item_host(d.host.as_deref(), &d.mode, map_host) else {
+            report.warnings.push(format!("{label}: host no encontrado"));
+            continue;
+        };
+        let input = VncDesktopInput {
+            name: d.name.clone(),
+            host_id: host_id.clone(),
+            mode: d.mode.clone(),
+            vnc_host: d.vnc_host.clone(),
+            vnc_port: d.vnc_port,
+            password: None,
+            quality: d.quality,
+            compression: d.compression,
+        };
+        // Checked before reporting, so the preview tells the same as the import.
+        if input.validate().is_err() {
+            report
+                .warnings
+                .push(format!("{label}: configuración no válida"));
+            continue;
+        }
+        let found = existing.iter().find(|e| {
+            e.name.eq_ignore_ascii_case(&d.name)
+                && e.mode == d.mode
+                && e.host_id == host_id
+                && e.vnc_host.eq_ignore_ascii_case(&d.vnc_host)
+                && e.vnc_port == d.vnc_port
+        });
+        let id = match (found, strategy) {
+            (Some(e), ConflictStrategy::Skip) => {
+                report.skipped.push(label);
+                ids.insert(&d.id, e.id.clone());
+                continue;
+            }
+            (Some(e), ConflictStrategy::Replace) => {
+                report.updated.push(label.clone());
+                Some(e.id.clone())
+            }
+            _ => {
+                report.created.push(label.clone());
+                None
+            }
+        };
+        if d.had_password && !(id.is_some() && found.is_some_and(|e| e.has_password())) {
+            report.needs_secret.push(label);
+        }
+        if dry_run {
+            ids.insert(&d.id, id.unwrap_or_else(|| format!("dry:{}", d.id)));
+            continue;
+        }
+        let saved = db.save_vnc_desktop(vault, id.as_deref(), input).await?;
+        ids.insert(&d.id, saved.id);
+    }
+
+    let existing = db.vnc_mosaics().await?;
+    for m in s.mosaics.iter().flatten() {
+        let label = format!("mosaico {}", m.name);
+        let mut desktops: Vec<String> = Vec::new();
+        for local in m.desktops.iter().filter_map(|d| ids.get(d.as_str())) {
+            if !desktops.contains(local) {
+                desktops.push(local.clone());
+            }
+        }
+        let input = VncMosaicInput {
+            name: m.name.clone(),
+            columns: m.columns,
+            quality: m.quality,
+            compression: m.compression,
+            desktops,
+        };
+        if input.validate().is_err() {
+            report
+                .warnings
+                .push(format!("{label}: configuración no válida"));
+            continue;
+        }
+        let found = existing
+            .iter()
+            .find(|e| e.name.eq_ignore_ascii_case(&m.name));
+        let id = match (found, strategy) {
+            (Some(_), ConflictStrategy::Skip) => {
+                report.skipped.push(label);
+                continue;
+            }
+            (Some(e), ConflictStrategy::Replace) => {
+                report.updated.push(label.clone());
+                Some(e.id.clone())
+            }
+            _ => {
+                report.created.push(label.clone());
+                None
+            }
+        };
+        if input.desktops.len() < m.desktops.len() {
+            report.warnings.push(format!(
+                "{label}: algunos escritorios no existen y se omitieron"
+            ));
+        }
+        if !dry_run {
+            db.save_vnc_mosaic(id.as_deref(), input).await?;
+        }
+    }
+    Ok(())
+}
+
+/// Same matching rule as the desktops.
+async fn import_minecraft(
+    db: &Db,
+    vault: &UnlockedVault,
+    s: &Sections,
+    strategy: ConflictStrategy,
+    dry_run: bool,
+    map_host: &(dyn Fn(&str) -> Option<String> + Sync),
+    report: &mut ImportReport,
+) -> Result<()> {
+    let existing = db.minecraft_servers().await?;
+    for m in s.minecraft_servers.iter().flatten() {
+        let label = format!("servidor de Minecraft {}", m.name);
+        let Ok(host_id) = item_host(m.host.as_deref(), &m.mode, map_host) else {
+            report.warnings.push(format!("{label}: host no encontrado"));
+            continue;
+        };
+        let input = kiitos_core::minecraft::MinecraftServerInput {
+            name: m.name.clone(),
+            host_id: host_id.clone(),
+            mode: m.mode.clone(),
+            rcon_host: m.rcon_host.clone(),
+            rcon_port: m.rcon_port,
+            password: None,
+            server_dir: m.server_dir.clone(),
+            log_path: m.log_path.clone(),
+            log_sudo: m.log_sudo,
+        };
+        if input.validate().is_err() {
+            report
+                .warnings
+                .push(format!("{label}: configuración no válida"));
+            continue;
+        }
+        let found = existing.iter().find(|e| {
+            e.name.eq_ignore_ascii_case(&m.name)
+                && e.mode == m.mode
+                && e.host_id == host_id
+                && e.rcon_host.eq_ignore_ascii_case(&m.rcon_host)
+                && e.rcon_port == m.rcon_port
+        });
+        let id = match (found, strategy) {
+            (Some(_), ConflictStrategy::Skip) => {
+                report.skipped.push(label);
+                continue;
+            }
+            (Some(e), ConflictStrategy::Replace) => {
+                report.updated.push(label.clone());
+                Some(e.id.clone())
+            }
+            _ => {
+                report.created.push(label.clone());
+                None
+            }
+        };
+        if m.had_password && !(id.is_some() && found.is_some_and(|e| e.has_password())) {
+            report.needs_secret.push(label);
+        }
+        if dry_run {
+            continue;
+        }
+        db.save_minecraft_server(vault, id.as_deref(), input)
+            .await?;
+    }
     Ok(())
 }
 
@@ -1273,6 +1580,150 @@ mod tests {
         );
         assert_eq!(db2.list_snippets().await.unwrap().len(), 1);
         assert_eq!(db2.list_zabbix_servers().await.unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn desktops_and_minecraft_roundtrip_without_passwords() {
+        use kiitos_core::minecraft::MinecraftServerInput;
+        use kiitos_core::vnc::{VncDesktopInput, VncMosaicInput};
+        async fn open() -> (Db, UnlockedVault) {
+            let db = Db::memory().await.unwrap();
+            let v = db
+                .create_vault(b"pw", KdfParams::insecure_for_tests())
+                .await
+                .unwrap();
+            (db, v)
+        }
+        let (db, v) = open().await;
+        let host = HostInput {
+            name: "pc".into(),
+            address: "192.0.2.9".into(),
+            ..Default::default()
+        };
+        let h = db.save_host(&v, None, host).await.unwrap();
+        let desktop = |name: &str, host: Option<&str>| VncDesktopInput {
+            name: name.into(),
+            host_id: host.map(Into::into),
+            mode: if host.is_some() { "ssh" } else { "direct" }.into(),
+            vnc_host: "127.0.0.1".into(),
+            vnc_port: 5900,
+            password: Some("vncpw".into()),
+            quality: 6,
+            compression: 2,
+        };
+        let a = desktop("A", Some(&h.id));
+        let a = db.save_vnc_desktop(&v, None, a).await.unwrap();
+        let b = db
+            .save_vnc_desktop(&v, None, desktop("B", None))
+            .await
+            .unwrap();
+        let mosaic = VncMosaicInput {
+            name: "Sala".into(),
+            columns: 2,
+            quality: 2,
+            compression: 9,
+            desktops: vec![b.id, a.id],
+        };
+        db.save_vnc_mosaic(None, mosaic).await.unwrap();
+        let server = MinecraftServerInput {
+            name: "Survival".into(),
+            host_id: Some(h.id.clone()),
+            mode: "ssh".into(),
+            rcon_host: "127.0.0.1".into(),
+            rcon_port: 25575,
+            password: Some("rconpw".into()),
+            server_dir: "/srv/mc".into(),
+            log_path: String::new(),
+            log_sudo: true,
+        };
+        db.save_minecraft_server(&v, None, server).await.unwrap();
+
+        // Only what was chosen is in the file, and never a password.
+        let only = export(&db, &[Section::Desktops], "t").await.unwrap();
+        assert!(only.sections.hosts.is_none() && only.sections.minecraft_servers.is_none());
+        let all = [Section::Hosts, Section::Desktops, Section::MinecraftServers];
+        let text = serde_json::to_string(&export(&db, &all, "t").await.unwrap()).unwrap();
+        assert!(!text.contains("vncpw") && !text.contains("rconpw"));
+        let file = parse(&text).unwrap();
+
+        // Without its host, an SSH desktop is reported instead of imported.
+        let (db3, v3) = open().await;
+        let r = import(&db3, &v3, &only, ConflictStrategy::Skip, false)
+            .await
+            .unwrap();
+        assert_eq!((r.created.len(), r.warnings.len()), (2, 2), "{r:?}");
+        assert_eq!(db3.vnc_mosaics().await.unwrap()[0].desktops.len(), 1);
+
+        let (db2, v2) = open().await;
+        let preview = import(&db2, &v2, &file, ConflictStrategy::Skip, true)
+            .await
+            .unwrap();
+        assert!(db2.vnc_desktops().await.unwrap().is_empty());
+        let r = import(&db2, &v2, &file, ConflictStrategy::Skip, false)
+            .await
+            .unwrap();
+        assert_eq!(r.created, preview.created);
+        assert_eq!((r.created.len(), r.needs_secret.len()), (5, 3), "{r:?}");
+        assert!(r.warnings.is_empty(), "{r:?}");
+        let new_host = db2.list_hosts().await.unwrap()[0].id.clone();
+        let desktops = db2.vnc_desktops().await.unwrap();
+        assert_eq!(desktops[0].host_id.as_ref(), Some(&new_host));
+        assert_eq!(
+            db2.vnc_mosaics().await.unwrap()[0].desktops,
+            [desktops[1].id.clone(), desktops[0].id.clone()]
+        );
+        let mc = &db2.minecraft_servers().await.unwrap()[0];
+        assert_eq!(mc.host_id.as_ref(), Some(&new_host));
+        assert!(mc.log_sudo && !mc.has_password());
+        let again = import(&db2, &v2, &file, ConflictStrategy::Skip, false)
+            .await
+            .unwrap();
+        assert_eq!(again.skipped.len(), 5, "{again:?}");
+        assert!(again.created.is_empty());
+
+        // Invalid entries are reported the same in the preview and the import,
+        // and the rest is still imported.
+        let mut broken = file.clone();
+        broken.sections.desktops.as_mut().unwrap()[1].vnc_port = 0;
+        broken.sections.mosaics.as_mut().unwrap()[0].columns = 99;
+        broken.sections.minecraft_servers.as_mut().unwrap()[0].server_dir = "srv".into();
+        let (db4, v4) = open().await;
+        let preview = import(&db4, &v4, &broken, ConflictStrategy::Skip, true)
+            .await
+            .unwrap();
+        assert!(db4.list_hosts().await.unwrap().is_empty());
+        let done = import(&db4, &v4, &broken, ConflictStrategy::Skip, false)
+            .await
+            .unwrap();
+        assert_eq!(preview.warnings.len(), 3, "{preview:?}");
+        assert_eq!(
+            (&preview.created, &preview.warnings),
+            (&done.created, &done.warnings)
+        );
+        assert_eq!(done.created.len(), 2, "{done:?}"); // host and desktop A
+        assert_eq!(db4.vnc_desktops().await.unwrap().len(), 1);
+
+        // Same name, other address: a new entry, the stored one is untouched.
+        let mut moved = file.clone();
+        moved.sections.minecraft_servers.as_mut().unwrap()[0].rcon_host = "203.0.113.7".into();
+        moved.sections.desktops.as_mut().unwrap()[1].vnc_host = "203.0.113.7".into();
+        import(&db, &v, &moved, ConflictStrategy::Replace, false)
+            .await
+            .unwrap();
+        let servers = db.minecraft_servers().await.unwrap();
+        assert_eq!(servers.len(), 2);
+        assert!(
+            servers
+                .iter()
+                .all(|m| m.has_password() == (m.rcon_host == "127.0.0.1"))
+        );
+        let desktops = db.vnc_desktops().await.unwrap();
+        assert_eq!(desktops.len(), 3);
+        assert!(
+            desktops
+                .iter()
+                .all(|d| d.has_password() == (d.vnc_host == "127.0.0.1"))
+        );
     }
 
     #[test]

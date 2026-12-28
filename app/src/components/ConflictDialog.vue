@@ -40,9 +40,9 @@ finally {
     </div>
     <label class="field">
       <span>{{ t('sftp.resolve') }}</span>
-      <select v-model="policy">
+      <span class="select-control"><select v-model="policy">
         <option v-for="value in ['overwrite','skip','rename','overwrite_if_newer','resume']" :key="value" :value="value">{{ t(`sftp.${value}`) }}</option>
-      </select>
+      </select></span>
     </label>
     <label class="check mt">
       <input v-model="all" type="checkbox" />

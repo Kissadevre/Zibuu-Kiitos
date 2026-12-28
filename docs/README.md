@@ -8,6 +8,7 @@ Documentación de Kiitos. Para usar la app, empieza por la
 - [Guía de uso](USUARIO.md)
 - [Visión y alcance](VISION.md)
 - [Roadmap](ROADMAP.md)
+- [Plan de la 1.3](PLAN-1.3.md)
 - [Pendientes](PENDIENTES.md)
 
 ## Diseño técnico
@@ -20,6 +21,7 @@ Documentación de Kiitos. Para usar la app, empieza por la
 - [Versionado y releases](RELEASES.md)
 - [Desarrollo](DESARROLLO.md)
 - [Guía de interfaz (UI/UX)](UI.md)
+- [Identidad de marca](marca/README.md)
 - [Mockups](mockups/README.md)
 
 ## Módulos

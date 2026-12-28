@@ -121,7 +121,7 @@ export const errorCodes = [
   "vault_exists", "invalid", "weak_password", "keyring", "cancelled", "no_key", "jump_depth",
   "ssh", "ssh_auth_failed", "ssh_host_key_rejected", "ssh_agent_unavailable", "ssh_timeout",
   "ssh_key", "ssh_io", "ssh_closed", "local_terminal", "io", "import", "too_large",
-  "deploy_failed", "key", "sftp", "invalid_cron", "no_targets", "channel_failed", "update",
+  "deploy_failed", "key", "sftp", "invalid_cron", "no_targets", "automation_busy", "channel_failed", "update",
   "zabbix_http", "zabbix_status", "zabbix_api", "zabbix_decode", "zabbix_version", "zabbix_token", "busy", "backup_invalid", "backup_newer", "unsaved_changes", "changed", "host_changed", "docker_missing", "docker_denied",
   "docker_command", "docker_shell_needs_access", "systemd_missing", "system_command", "confirm_required", "rcon_io",
   "rcon_auth", "rcon_timeout", "rcon_protocol", "rcon_too_long", "rcon_password_required", "sudo_password_required", "sudo_wrong_password",

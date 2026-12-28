@@ -1,5 +1,10 @@
 # Kiitos
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/marca/kiitos-banner-en-oscuro.png">
+  <img src="docs/marca/kiitos-banner-en-claro.png" alt="Kiitos: all your servers, in one place" width="800">
+</picture>
+
 [Español](README.es.md)
 
 Kiitos is a cross-platform desktop app for server administration. It brings

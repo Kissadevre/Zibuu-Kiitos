@@ -24,7 +24,16 @@ async function start() {
     .use(i18n)
     .use(router)
     .use(PrimeVue, {
-      theme: { preset, options: { darkModeSelector: ".dark" } },
+      theme: {
+        preset,
+        options: {
+          darkModeSelector: ".dark",
+          cssLayer: {
+            name: "primevue",
+            order: "theme, base, primevue, components, utilities",
+          },
+        },
+      },
     })
     .mount("#app");
 }

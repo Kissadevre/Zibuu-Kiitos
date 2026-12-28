@@ -77,7 +77,12 @@ Plan completo en [PLAN-1.1](PLAN-1.1.md). Una beta por función, en este
 orden: respaldo cifrado, editor de archivos remotos, panel de Docker,
 servicios y logs, consola RCON. La estable 1.1.0 sale con las cinco probadas.
 
-## Después de 1.1 (ideas)
+## 1.3: idiomas, panel del servidor y restaurar la sesión
+
+Plan completo en [PLAN-1.3](PLAN-1.3.md). Una beta por función, después de la
+1.2.0 estable.
+
+## Más adelante (ideas)
 
 Sincronización de carpetas, grabación de sesiones, ProxyJump con varios
 saltos, disparar automatizaciones desde eventos de monitoreo, línea de tiempo

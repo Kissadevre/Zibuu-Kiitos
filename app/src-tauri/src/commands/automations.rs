@@ -497,6 +497,12 @@ pub async fn automation_run(
 ) -> AppResult<String> {
     state.vault().await?;
     let a = state.db.get_automation(&id).await?;
+    // Same rule as the scheduler: admitted before the module is turned off,
+    // or not at all.
+    let settings = state.settings.read().await;
+    if !settings.module_enabled(crate::settings::AUTOMATIONS) {
+        return Err(AppError::coded("invalid", "automations are turned off"));
+    }
     start_run(state.inner().clone(), a, variables, "manual").await
 }
 
@@ -527,6 +533,15 @@ pub async fn automation_run_hosts(state: S<'_>, run_id: String) -> AppResult<Vec
     Ok(state.db.run_hosts(&run_id).await?)
 }
 
+/// Moves every schedule to the present without running or recording anything.
+pub async fn skip_until_now(state: &AppState) -> AppResult<()> {
+    let now = now_ms();
+    for a in state.db.list_automations().await? {
+        state.db.set_last_scheduled(&a.id, now).await?;
+    }
+    Ok(())
+}
+
 /// Scheduler: on-time runs execute; older ones follow the missed-run policy.
 pub fn spawn_scheduler(state: Arc<AppState>) {
     tauri::async_runtime::spawn(async move {
@@ -534,6 +549,14 @@ pub fn spawn_scheduler(state: Arc<AppState>) {
             tokio::time::sleep(Duration::from_secs(20)).await;
             // Scheduled runs need credentials: only while unlocked.
             if state.vault_if_unlocked().await.is_none() {
+                continue;
+            }
+            // Held for the whole pass, from reading the schedules to admitting
+            // the runs: saving the settings waits, so nothing starts once
+            // turning the module off has finished, and turning it on again
+            // never meets schedules read before that.
+            let settings = state.settings.read().await;
+            if !settings.module_enabled(crate::settings::AUTOMATIONS) {
                 continue;
             }
             let Ok(list) = state.db.list_automations().await else {

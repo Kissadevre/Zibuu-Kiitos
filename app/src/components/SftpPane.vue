@@ -158,10 +158,10 @@ defineExpose({ endpoint, path, selected, reload: load });
       <Folder :size="20" />
       <label class="field grow">
         <span class="sr-only">{{ label }}</span>
-        <select v-model="endpoint">
+        <span class="select-control"><select v-model="endpoint">
           <option value="local">{{ t('sftp.local') }}</option>
           <option v-for="host in s.hosts" :key="host.id" :value="host.id">{{ host.name }}</option>
-        </select>
+        </select></span>
       </label>
       <button class="plain" :aria-label="t('sftp.addBookmark')" @click="open('bookmark')">
         <Star :size="18" />
@@ -189,8 +189,8 @@ defineExpose({ endpoint, path, selected, reload: load });
     </div>
     <nav class="breadcrumbs" :aria-label="t('sftp.breadcrumb')">
       <button @click="load(parsedPath.root)">{{ parsedPath.root }}</button>
-      <template v-for="crumb in crumbs" :key="crumb.path">
-        <span>{{ parsedPath.separator }}</span>
+      <template v-for="(crumb, index) in crumbs" :key="crumb.path">
+        <span v-if="index > 0 || !parsedPath.root.endsWith(parsedPath.separator)">{{ parsedPath.separator }}</span>
         <button @click="load(crumb.path)">{{ crumb.name }}</button>
       </template>
     </nav>
@@ -288,7 +288,7 @@ defineExpose({ endpoint, path, selected, reload: load });
       </form>
       <template #footer>
         <UiButton :label="t('app.cancel')" :disabled="saving" @click="dialog=''" />
-        <UiButton :primary="dialog!=='delete'" :danger="dialog==='delete'" :label="t(dialog==='delete'?'app.delete':'app.save')" type="submit" form="sftp-operation" :loading="saving" />
+        <UiButton :primary="dialog!=='delete'" :danger="dialog==='delete'" :label="t(dialog==='delete'?'app.delete':dialog==='mkdir'?'app.create':dialog==='bookmark'?'app.add':'app.save')" type="submit" form="sftp-operation" :loading="saving" />
       </template>
     </Modal>
   </section>

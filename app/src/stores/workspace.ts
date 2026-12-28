@@ -1,3 +1,6 @@
+import { optionalModules } from "../utils/navigation";
+import { useOperations } from "./operations";
+import { useDocker } from "./docker";
 import { uiId } from "../utils/ui";
 import { computed, ref, watch } from "vue";
 import { defineStore } from "pinia";
@@ -189,7 +192,26 @@ export const useWorkspace = defineStore("workspace", () => {
     ] = data;
     if (!selectedHost.value) selectedHostId.value = hosts.value[0]?.id || "";
   }
+  function isEnabled(kind: string) {
+    return !optionalModules.some(module => module === kind) || !settings.value?.disabled_modules?.includes(kind);
+  }
+  function disableReason(kind: string) {
+    if (kind === 'sftp' && useOperations().activeTransfers > 0) return i18n.global.t('moduleSettings.transferBusy');
+    if (kind === 'docker' && useDocker().updating) return i18n.global.t('moduleSettings.dockerBusy');
+    if (kind === 'automations' && useOperations().runningAutomations) return i18n.global.t('moduleSettings.automationBusy');
+    return '';
+  }
+  function tabEnabled(tab: WorkspaceTab) {
+    return isEnabled(tab.kind === 'vnc-desktop' || tab.kind === 'vnc-mosaic' ? 'desktops' : tab.kind);
+  }
+  watch(() => settings.value?.disabled_modules, () => {
+    const activeClosed = tabs.value.some(tab => tab.id === activeId.value && !tabEnabled(tab));
+    tabs.value = tabs.value.filter(tabEnabled);
+    if (activeClosed) go('settings');
+    else if (!isEnabled(module.value)) module.value = 'hosts';
+  }, { flush: 'sync', deep: true });
   function go(kind: Module) {
+    if (!isEnabled(kind)) kind = 'hosts';
     module.value = kind;
     let tab = tabs.value.find((t) => t.id === kind);
     if (!tab) {
@@ -199,6 +221,8 @@ export const useWorkspace = defineStore("workspace", () => {
     activeId.value = kind;
   }
   function activate(id: string) {
+    const target = tabs.value.find(t => t.id === id);
+    if (target && !tabEnabled(target)) { go("hosts"); return; }
     activeId.value = id;
     const tab = tabs.value.find((t) => t.id === id);
     if (tab?.kind === 'vnc-desktop' || tab?.kind === 'vnc-mosaic') { module.value = 'desktops'; return; }
@@ -242,6 +266,7 @@ export const useWorkspace = defineStore("workspace", () => {
     activeId.value = id;
   }
   function openVnc(vncId: string, title: string, mosaic = false) {
+    if (!isEnabled('desktops')) { go('hosts'); return; }
     const kind = mosaic ? 'vnc-mosaic' : 'vnc-desktop', id = `${kind}-${vncId}`;
     if (!tabs.value.some(tab => tab.id === id)) tabs.value.push({ id, kind, title, vncId });
     module.value = 'desktops'; activeId.value = id;
@@ -272,6 +297,16 @@ export const useWorkspace = defineStore("workspace", () => {
     tabs.value = list;
   }
   async function saveSettings(value: AppSettings) {
+    const newlyDisabled = (value.disabled_modules || []).filter(kind => isEnabled(kind));
+    if (newlyDisabled.includes('sftp')) useOperations().activeTransfers = await api.sftp.active();
+    if (newlyDisabled.includes('automations')) {
+      const runs = await api.automations.runs(null, 100);
+      if (runs.some(run => run.status === 'running')) throw new Error(i18n.global.t('moduleSettings.automationBusy'));
+    }
+    for (const kind of newlyDisabled) {
+      const reason = disableReason(kind);
+      if (reason) throw new Error(reason);
+    }
     settings.value = await api.app.saveSettings(value);
     applyAppearance(settings.value.theme, settings.value.density);
   }
@@ -372,6 +407,8 @@ export const useWorkspace = defineStore("workspace", () => {
     run,
     refresh,
     go,
+    isEnabled,
+    disableReason,
     activate,
     detail,
     connect,

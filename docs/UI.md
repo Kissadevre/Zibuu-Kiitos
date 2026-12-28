@@ -31,12 +31,21 @@ componentes. Los mockups están en [mockups/](mockups/README.md).
 De `primary` y de la tinta azul marino se derivan escalas 50–950 (primario y
 superficies) para el preset de PrimeVue.
 
+### Logotipo dentro de la app
+
+El componente `BrandLogo` muestra el símbolo (columna de módulos y pantalla de
+carga) y el logotipo horizontal (bóveda y «Acerca de»), en su versión clara u
+oscura según el tema de la app. El gradiente del logo es solo para la marca:
+ningún botón, icono ni estado lo usa. Reglas y archivos en
+[Identidad de marca](marca/README.md).
+
 ### Reglas de contraste (WCAG AA)
 
 - El texto sobre `primary` va en `ink` oscuro `#08143b` (9.9:1), nunca en
   blanco (`#5bcefa` sobre blanco: 1.8:1).
 - Enlaces y texto en celeste en modo claro: `#176585` (6.5:1 sobre blanco).
-- Texto secundario: `#5b6584` en claro (5.8:1) y `#8c94ad` en oscuro (6.4:1).
+- Texto secundario: `#5b6584` en claro y `#a4aecb` en oscuro (`--muted`); en filas
+  seleccionadas, `--muted-strong`. Siempre 4.5:1 o más.
 
 ### Estados
 
@@ -52,6 +61,9 @@ tinta.
 | Pausado | `#8c94ad` / `#5b6584` | `#d8d3f2` | `#423d63` | pausa |
 | Sin datos | rayado gris | — | — | guion |
 | Información | `#74d8ff` / `#176585` | `#a7e3fa` | `#185269` | i |
+
+Para texto se usan las tintas `--success-ink`, `--warning-ink` y `--danger-ink`
+(4.5:1 como mínimo); el color saturado queda para puntos, barras e iconos.
 
 El rojo de "caído" nunca se sustituye por el rosa de marca. Los estados siempre
 llevan icono además del color.
@@ -73,23 +85,64 @@ también temas clásicos; el tema de la terminal es independiente del de la app.
 
 | Uso | Fuente | Tamaño base |
 |---|---|---|
-| Interfaz | **Nunito Sans** (la de zibuu.net), incluida en la app | 14 px; 13 px en tablas densas |
+| Interfaz | **Nunito Sans** (la de zibuu.net), incluida en la app | 14 px; 13 px en controles y tablas |
 | Terminal y código | **JetBrains Mono** (OFL), incluida en la app | 14 px, configurable |
 
-Pesos: 400 texto, 600 títulos y botones, 700 solo para cifras destacadas.
+Escala única (`--text-*` en `app/src/theme/variables.css`): 11, 12, 13, 14, 16,
+18, 24 y 32 px. Los 11 px se reservan para las etiquetas de la columna de
+módulos, los rótulos en mayúsculas y auxiliares secundarios.
+
+Pesos: 400 texto; 600 botones, nombres, encabezados de tabla y subtítulos; 700
+título de la vista y cifras destacadas.
 
 ## Forma y espaciado
 
 - Radio: **8 px** en controles (botones, inputs, pestañas), **12 px** en
   tarjetas y diálogos, 24 px solo en pantallas de bienvenida y desbloqueo.
-- Espaciado en múltiplos de 4 px.
-- Dos densidades seleccionables: compacta y cómoda.
+- Espaciado en múltiplos de 4 px (`--space-*`); se admiten ajustes ópticos de
+  1 a 3 px. `app/tests/visual-system.test.ts` rechaza tamaños de letra y
+  espacios fuera de la escala.
+- Dos densidades seleccionables: compacta y cómoda. Cambian filas y listas, no
+  el alto de los controles.
+- Áreas de pulsación de al menos 24 × 24 px, también en iconos pequeños.
 - Sombras suaves solo en elementos flotantes (menús, diálogos, toasts).
+
+## Botones, diálogos y avisos
+
+- Botones y campos: **36 px** de alto, texto de 13 px; variante compacta de
+  32 px. Los secundarios usan `ink`, no el gris de texto secundario. Los de
+  peligro llevan borde neutro y texto rojo; el fondo rojo aparece al pasar el
+  puntero.
+- **Desplegables, casillas y campos numéricos** tienen aspecto propio, porque
+  cada motor (WebKitGTK, WebKit, WebView2) dibuja los nativos distinto. Todo
+  `<select>` va dentro de `.select-control`.
+- **Selección:** un solo estilo en columna de módulos, barra lateral y listas:
+  fondo `--selected`, texto `--link`, peso 600.
+- **Cargando:** el botón muestra un indicador, conserva su etiqueta y queda
+  desactivado de forma nativa, para que la acción no se envíe dos veces. Al
+  terminar recupera el foco si nadie lo movió. Lo resuelve `UiButton`: basta
+  con pasar `loading`.
+- **Diálogos:** la X es un botón de texto; el único botón primario es la acción
+  del pie, separado 16 px del borde superior del pie.
+- **Avisos (toasts):** abajo a la izquierda, junto a la columna de módulos,
+  para no tapar las acciones del pie de los diálogos.
+
+- **Diálogos de crear y editar:** el foco empieza en el primer campo. El botón
+  dice la acción: "Crear", "Generar" o "Importar" al crear, "Guardar" al editar.
+  "Déjala vacía para conservarla" solo aparece si ya hay un secreto guardado.
+
+## Pantallas vacías
+
+Todas usan `EmptyState` (`app/src/components/EmptyState.vue`): tarjeta a todo el
+ancho con el icono del módulo, un título y la acción para empezar. Mientras la
+vista está vacía, el encabezado no repite esa acción ni muestra controles sin
+uso. Un filtro sin resultados no es una vista vacía: lleva un texto neutro.
 
 ## Iconos
 
 Lucide (`lucide-vue-next`), trazo de 1.5–2 px, 16 px en listas y 20 px en la
-columna de módulos. Logos de distribuciones y sistemas (Simple Icons) en la
+columna de módulos. Los títulos de las vistas no llevan icono: ya está en la
+columna de módulos y en la pestaña. Logos de distribuciones y sistemas (Simple Icons) en la
 lista de hosts.
 
 ## Estructura de la ventana
@@ -106,19 +159,31 @@ lista de hosts.
 ```
 
 - **Barra de título nativa** del sistema; las pestañas van debajo.
-- **Columna de módulos** (iconos): Hosts, Llaves, SFTP, Monitoreo, Zabbix,
-  Automatizaciones; Ajustes abajo.
-- **Barra lateral** contextual al módulo, redimensionable y plegable.
+- **Columna de módulos** (iconos): Hosts, Llaves, SFTP, Docker, Sistema,
+  Minecraft, Escritorios, Monitoreo, Zabbix, Automatizaciones; Ajustes abajo.
+  Cabe completa en una ventana de 720 px de alto.
+- **Barra lateral** contextual al módulo, redimensionable y plegable. Siempre
+  lista algo útil: hosts, servidores, flujos o secciones de Ajustes. Túneles,
+  Identidades, Hosts conocidos e Importar y exportar comparten una.
+- **Sin selectores duplicados:** lo que se elige en la barra lateral solo
+  aparece dentro de la vista cuando la barra está plegada
+  (`app/src/stores/navigation.ts`).
+- **Ajustes** usa todo el ancho, con dos bloques por sección que se apilan en
+  ventanas de hasta 1190 px. El registro de acciones ocupa un solo bloque.
 - **Área de trabajo** con pestañas de cualquier tipo, reordenables y
-  divisibles.
+  divisibles. Cada pestaña lleva el icono de su módulo
+  (`app/src/utils/navigation.ts`); si no caben, se desplazan y el botón de
+  nueva terminal sigue visible.
 - **Barra de estado** siempre visible: estado de la bóveda, resumen del
-  monitoreo (`23/24 arriba`), problemas de Zabbix, túneles activos,
+  monitoreo (`23/24 arriba · 1 caído`, con la caída en rojo), problemas de Zabbix, túneles activos,
   transferencias en curso y versión.
 - **Broadcast activo**: borde `accent` en los paneles afectados y aviso fijo en
   la pestaña.
 
 ## Textos
 
+- Los contadores respetan el singular: "1 sesión", "2 sesiones" (plurales de
+  vue-i18n).
 - Español neutro, en segunda persona ("Conecta", "Tu bóveda"), breve.
 - Los errores dicen qué pasó y qué hacer ("No se pudo conectar: tiempo de
   espera agotado. Revisa la dirección o el firewall.").
@@ -133,12 +198,16 @@ corrige lo que el generador hizo de forma inconsistente:
 - **Iconos de la columna de módulos fijos** en todas las pantallas (Hosts:
   `server`, Llaves: `key-round`, SFTP: `folder`, Monitoreo: `activity`,
   Zabbix: `z` en recuadro, Automatizaciones: `workflow`, Ajustes: `settings`).
+  La columna usa la etiqueta corta "Flujos" para Automatizaciones; título,
+  pestaña y ayuda no cambian.
 - **Iconos fijos en la barra de estado**: los problemas de Zabbix usan el
   triángulo de advertencia, no el círculo de "caído".
 - **Bóveda bloqueada**: no se muestran pestañas, barra lateral ni datos; solo
   la tarjeta de desbloqueo. Sin "Abrir otra bóveda" (hay una sola bóveda).
-- **Un solo botón primario por vista**. Acciones repetidas por fila
-  ("Reconocer", "Usar") van como botones secundarios o de texto.
+- **Un solo botón primario por panel** (lista, detalle, diálogo). En Hosts, por
+  ejemplo, "Nuevo host" en la lista y "Terminal" en el detalle. Acciones
+  repetidas por fila ("Reconocer", "Usar") van como botones secundarios o de
+  texto.
 - Severidades de Zabbix con sus colores exactos (en los mockups, Alta y Media
   se confunden).
 - Sin etiquetas de relleno ("Huellas de ejemplo") ni erratas ("Desrargar").
@@ -148,7 +217,12 @@ corrige lo que el generador hizo de forma inconsistente:
 1. **Tokens en un solo lugar** (`app/src/theme/`): generan el preset de
    PrimeVue (Aura, claro y oscuro), las variables para Tailwind
    (`tailwindcss-primeui`), el tema de xterm.js y la paleta de ECharts.
-2. **Lint**: no se permiten colores hex fuera de `app/src/theme/`.
+   PrimeVue va en la capa CSS `primevue` (`app/src/main.ts`), así los estilos
+   propios de `style.css` ganan sin subir la especificidad. Sin la capa,
+   PrimeVue se inyecta después y se impone. `app/e2e/ui-foundation.spec.ts`
+   comprueba las medidas reales en el navegador.
+2. **Lint**: no se permiten colores hex fuera de `app/src/theme/`; solo los
+   SVG de marca de `app/src/assets/brand/` llevan los suyos.
 3. **Componentes propios** sobre PrimeVue para piezas repetidas: `StatusDot`,
    `UptimeBar`, `HostRow`, `SeverityBadge`, `KeyFingerprint`, `ModuleRail`,
    `StatusBar`.

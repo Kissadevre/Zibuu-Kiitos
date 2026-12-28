@@ -14,22 +14,25 @@ const props = defineProps<{
 }>(), s = useWorkspace(), o = useOperations(), { t } = useI18n(), problems = ref<ServerProblems[]>([]), servers = ref<ZabbixServer[]>([]), hosts = ref<ZHost[]>([]), links = ref<ZabbixLink[]>([]), linking = ref(false), server = ref(''), target = ref(''), busy = ref(false);
 const hostMonitors = computed(() => o.monitors.filter(m => m.monitor.host_id === props.hostId));
 let request = 0;
-async function load() { if (!s.vault.unlocked)
-    return; const ticket = ++request; await s.run(async () => { const data = await Promise.all([zabbix.hostProblems(props.hostId), zabbix.servers(), zabbix.links()]); if (ticket === request)
+async function load() { if (!s.vault.unlocked || !s.isEnabled('zabbix'))
+    return; const ticket = ++request; await s.run(async () => { const data = await Promise.all([zabbix.hostProblems(props.hostId), zabbix.servers(), zabbix.links()]); if (ticket === request && s.vault.unlocked && s.isEnabled('zabbix'))
     [problems.value, servers.value, links.value] = data; }); }
-async function loadHosts() { hosts.value = []; target.value = ''; if (!server.value)
-    return; const id = server.value; await s.run(async () => { const result = await zabbix.hosts(id); if (server.value === id) {
+async function loadHosts() { hosts.value = []; target.value = ''; if (!server.value || !s.isEnabled('zabbix'))
+    return; const id = server.value; await s.run(async () => { const result = await zabbix.hosts(id); if (server.value === id && s.isEnabled('zabbix')) {
     hosts.value = result;
     target.value = links.value.find(l => l.host_id === props.hostId && l.zabbix_server_id === id)?.zabbix_hostid || '';
 } }); }
 function open() { server.value = servers.value[0]?.id || ''; linking.value = true; void loadHosts(); }
 async function save() { busy.value = true; await s.run(async () => { await zabbix.setLink(props.hostId, server.value, target.value || null); linking.value = false; await load(); }); busy.value = false; }
-watch(() => props.hostId, load, { immediate: true });
+watch(() => [props.hostId, s.isEnabled('zabbix')], () => {
+    request++; problems.value = []; servers.value = []; links.value = []; hosts.value = []; linking.value = false;
+    void load();
+}, { immediate: true });
 watch(server, loadHosts);
 watch(() => o.problems, load, { deep: true });
 </script>
 <template>
-  <section class="detail-section">
+  <section v-if="s.isEnabled('monitoring')" class="detail-section">
     <h3>{{ t('modules.monitoring') }}</h3>
     <div v-for="monitor in hostMonitors" :key="monitor.monitor.id" class="entity-row">
       <button class="plain text-link" @click="s.go('monitoring')">{{ monitor.monitor.name }}</button>
@@ -37,7 +40,7 @@ watch(() => o.problems, load, { deep: true });
     </div>
     <p v-if="!hostMonitors.length" class="muted">{{ t('hosts.notMonitored') }}</p>
   </section>
-  <section class="detail-section host-zabbix">
+  <section v-if="s.isEnabled('zabbix')" class="detail-section host-zabbix">
     <header class="section-heading">
       <h3>{{ t('modules.zabbix') }}</h3>
       <UiButton :label="t('zabbix.link')" :disabled="!servers.length" @click="open" />
@@ -56,16 +59,16 @@ watch(() => o.problems, load, { deep: true });
     <form id="link-form" class="stack" @submit.prevent="save">
       <label class="field">
         <span>{{ t('zabbix.server') }}</span>
-        <select :aria-label="t('zabbix.server')" v-model="server" required>
+        <span class="select-control"><select :aria-label="t('zabbix.server')" v-model="server" required>
           <option v-for="item in servers" :key="item.id" :value="item.id">{{ item.name }}</option>
-        </select>
+        </select></span>
       </label>
       <label class="field">
         <span>{{ t('zabbix.host') }}</span>
-        <select :aria-label="t('zabbix.host')" v-model="target">
+        <span class="select-control"><select :aria-label="t('zabbix.host')" v-model="target">
           <option value="">{{ t('zabbix.unlink') }}</option>
           <option v-for="host in hosts" :key="host.hostid" :value="host.hostid">{{ host.name||host.host }}</option>
-        </select>
+        </select></span>
       </label>
     </form>
     <template #footer>

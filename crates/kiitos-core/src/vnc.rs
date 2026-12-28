@@ -89,6 +89,58 @@ fn level(v: i64, what: &str) -> Result<()> {
 /// ignored by servers; Kiitos refuses them so nothing is silently cut).
 pub const VNC_PASSWORD_MAX: usize = 8;
 
+impl VncDesktopInput {
+    /// Checks everything that does not need the database.
+    pub fn validate(&self) -> Result<()> {
+        if self.name.trim().is_empty() {
+            return Err(CoreError::Invalid("name is required".into()));
+        }
+        if !matches!(self.mode.as_str(), "ssh" | "direct") {
+            return Err(CoreError::Invalid("mode must be ssh or direct".into()));
+        }
+        if self.mode == "ssh" && self.host_id.is_none() {
+            return Err(CoreError::Invalid("an SSH tunnel needs a host".into()));
+        }
+        if !(1..=65535).contains(&self.vnc_port) || self.vnc_host.trim().is_empty() {
+            return Err(CoreError::Invalid("invalid VNC address".into()));
+        }
+        level(self.quality, "quality")?;
+        level(self.compression, "compression")?;
+        if let Some(pw) = &self.password
+            && (pw.len() > VNC_PASSWORD_MAX || pw.contains('\0'))
+        {
+            return Err(CoreError::Invalid(format!(
+                "the VNC password has at most {VNC_PASSWORD_MAX} bytes (accented letters count as two)"
+            )));
+        }
+        Ok(())
+    }
+}
+
+impl VncMosaicInput {
+    /// Checks everything that does not need the database.
+    pub fn validate(&self) -> Result<()> {
+        if self.name.trim().is_empty() {
+            return Err(CoreError::Invalid("name is required".into()));
+        }
+        if !(0..=8).contains(&self.columns) {
+            return Err(CoreError::Invalid("columns must be between 0 and 8".into()));
+        }
+        level(self.quality, "quality")?;
+        level(self.compression, "compression")?;
+        let mut seen = std::collections::HashSet::new();
+        if !self.desktops.iter().all(|d| seen.insert(d.as_str())) {
+            return Err(CoreError::Invalid("a desktop appears twice".into()));
+        }
+        if self.desktops.len() > MOSAIC_LIMIT {
+            return Err(CoreError::Invalid(format!(
+                "a mosaic holds at most {MOSAIC_LIMIT} desktops"
+            )));
+        }
+        Ok(())
+    }
+}
+
 const COLUMNS: &str = "id, name, host_id, mode, vnc_host, vnc_port, password_secret_id, quality, compression, created_at, updated_at";
 
 type MosaicRow = (String, String, i64, i64, i64, i64, i64);
@@ -118,28 +170,8 @@ impl Db {
         id: Option<&str>,
         input: VncDesktopInput,
     ) -> Result<VncDesktop> {
+        input.validate()?;
         let name = input.name.trim();
-        if name.is_empty() {
-            return Err(CoreError::Invalid("name is required".into()));
-        }
-        if !matches!(input.mode.as_str(), "ssh" | "direct") {
-            return Err(CoreError::Invalid("mode must be ssh or direct".into()));
-        }
-        if input.mode == "ssh" && input.host_id.is_none() {
-            return Err(CoreError::Invalid("an SSH tunnel needs a host".into()));
-        }
-        if !(1..=65535).contains(&input.vnc_port) || input.vnc_host.trim().is_empty() {
-            return Err(CoreError::Invalid("invalid VNC address".into()));
-        }
-        level(input.quality, "quality")?;
-        level(input.compression, "compression")?;
-        if let Some(pw) = &input.password
-            && (pw.len() > VNC_PASSWORD_MAX || pw.contains('\0'))
-        {
-            return Err(CoreError::Invalid(format!(
-                "the VNC password has at most {VNC_PASSWORD_MAX} bytes (accented letters count as two)"
-            )));
-        }
         let existing = match id {
             Some(id) => Some(self.vnc_desktop(id).await?),
             None => None,
@@ -307,24 +339,8 @@ impl Db {
         id: Option<&str>,
         input: VncMosaicInput,
     ) -> Result<VncMosaic> {
+        input.validate()?;
         let name = input.name.trim();
-        if name.is_empty() {
-            return Err(CoreError::Invalid("name is required".into()));
-        }
-        if !(0..=8).contains(&input.columns) {
-            return Err(CoreError::Invalid("columns must be between 0 and 8".into()));
-        }
-        level(input.quality, "quality")?;
-        level(input.compression, "compression")?;
-        let mut seen = std::collections::HashSet::new();
-        if !input.desktops.iter().all(|d| seen.insert(d.as_str())) {
-            return Err(CoreError::Invalid("a desktop appears twice".into()));
-        }
-        if input.desktops.len() > MOSAIC_LIMIT {
-            return Err(CoreError::Invalid(format!(
-                "a mosaic holds at most {MOSAIC_LIMIT} desktops"
-            )));
-        }
         if let Some(id) = id {
             self.vnc_mosaic(id).await?;
         }

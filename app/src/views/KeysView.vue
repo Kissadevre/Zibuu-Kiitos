@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from "../components/EmptyState.vue";
 import { copyText } from "../utils/ui";
 import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import { useI18n } from "vue-i18n";
@@ -190,10 +191,10 @@ onBeforeUnmount(clear);
   <section class="page-scroll keys-view">
     <header class="view-header">
       <div>
-        <h1><KeyRound :size="28" />{{ t("keys.title") }}</h1>
+        <h1>{{ t("keys.title") }}</h1>
         <p>{{ t("keys.subtitle") }}</p>
       </div>
-      <div class="actions">
+      <div v-if="s.keys.length" class="actions">
         <UiButton :label="t('portable.import')" @click="open('import')"
           >
 <Download :size="17" />{{ t("portable.import") }}
@@ -205,8 +206,8 @@ onBeforeUnmount(clear);
         >
       </div>
     </header>
-    <div class="keys-layout">
-      <div class="card key-table">
+    <div class="keys-layout" :class="{ 'is-empty': !s.keys.length }">
+      <div class="key-table">
         <div v-if="s.keys.length" class="table-frame">
           <table>
             <thead>
@@ -240,10 +241,10 @@ onBeforeUnmount(clear);
             </tbody>
           </table>
         </div>
-        <div v-else class="empty-state">
-          <KeyRound :size="40" />
-          <h2>{{ t("keys.empty") }}</h2>
-        </div>
+        <EmptyState v-else module="keys" :title="t('keys.empty')">
+          <UiButton primary :label="t('keys.generate')" @click="open('generate')" />
+          <UiButton :label="t('portable.import')" @click="open('import')" />
+        </EmptyState>
       </div>
       <aside v-if="selected" class="card key-detail">
         <h2><KeyRound :size="24" />{{ selected.name }}</h2>
@@ -336,7 +337,7 @@ onBeforeUnmount(clear);
           </tbody>
         </table>
       </div>
-      <p v-else>{{ t("app.empty") }}</p>
+      <p v-else class="empty-inline">{{ t("app.empty") }}</p>
     </section>
     <Modal
       v-if="mode"
@@ -359,13 +360,13 @@ onBeforeUnmount(clear);
           >
 <label class="field"
             ><span>{{ t("keys.algorithm") }}</span
-            ><select v-model="algorithm">
+            ><span class="select-control"><select v-model="algorithm">
               <option value="ed25519">Ed25519</option>
               <option value="rsa3072">RSA 3072</option>
               <option value="rsa4096">RSA 4096</option>
               <option value="ecdsa-p256">ECDSA P-256</option>
               <option value="ecdsa-p384">ECDSA P-384</option>
-            </select></label
+            </select></span></label
           ><label class="field"
             ><span>{{ t("keys.comment") }}</span
             ><input v-model="comment" /></label>
@@ -440,12 +441,12 @@ onBeforeUnmount(clear);
 <p>{{ t("keys.deployWarning") }}</p>
           <label class="field"
             ><span>{{ t("keys.host") }}</span
-            ><select v-model="hostId" required>
+            ><span class="select-control"><select v-model="hostId" required>
               <option value="">{{ t("app.select") }}</option>
               <option v-for="host in s.hosts" :key="host.id" :value="host.id">
                 {{ host.name }}
               </option>
-            </select></label
+            </select></span></label
           >
 </template
         ><template v-if="mode === 'delete'"
@@ -476,7 +477,7 @@ onBeforeUnmount(clear);
                   ? 'keys.deploy'
                   : mode === 'private'
                     ? 'portable.export'
-                    : 'app.save',
+                    : mode === 'generate' ? 'app.generate' : mode === 'import' ? 'portable.import' : 'app.save',
             )
           " />
 </template

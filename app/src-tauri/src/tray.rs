@@ -65,9 +65,13 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
                 show(tray.app_handle());
             }
         });
-    if let Some(icon) = app.default_window_icon() {
-        builder = builder.icon(icon.clone());
-    }
+    // macOS recolors a one-ink template for its menu bar. Elsewhere the panel
+    // may be light or dark, so the small app icon brings its own background.
+    builder = if cfg!(target_os = "macos") {
+        builder.icon_templated(tauri::include_image!("icons/tray-template.png"))
+    } else {
+        builder.icon(tauri::include_image!("icons/tray.png"))
+    };
     match builder.build(app) {
         Ok(_) => AVAILABLE.store(true, Ordering::Relaxed),
         Err(e) => tracing::warn!("system tray unavailable: {e}"),

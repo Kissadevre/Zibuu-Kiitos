@@ -78,6 +78,8 @@ const CommandPalette=defineAsyncComponent(()=>import("./components/CommandPalett
 import UiButton from "./components/UiButton.vue";
 import BrandLogo from "./components/BrandLogo.vue";
 import Modal from "./components/Modal.vue";
+import WorkspaceDialogs from "./components/WorkspaceDialogs.vue";
+import SavedWorkspaces from "./components/SavedWorkspaces.vue";
 const o = useOperations();
 const b = useBackup();
 const monitorGroups=computed(()=>[...new Set(o.monitors.map(m=>m.monitor.group_name).filter((g):g is string=>!!g))]);
@@ -215,7 +217,7 @@ function key(e: KeyboardEvent) {
     if (s.activeId) s.closeTab(s.activeId);
     return;
   }
-  if (open.value && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+  if (open.value && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && (palette.value || !document.querySelector('[role="dialog"][aria-modal="true"]'))) {
     e.preventDefault();
     palette.value = !palette.value;
   }
@@ -301,6 +303,7 @@ onMounted(async () => {
   await o.startupUpdate();
   const initial = route.params.module;
   if (
+    !s.restoreQuestion &&
     open.value &&
     typeof initial === "string" &&
     ["keys", "settings", "tunnels", "portable", "identities", "known", "sftp", "docker", "system", "minecraft", "desktops", "monitoring", "zabbix", "automations"].includes(
@@ -416,6 +419,7 @@ onBeforeUnmount(() => {
             s.hosts.filter((h) => h.favorite).length
           }}</span>
         </button>
+        <SavedWorkspaces />
         <div class="sidebar-section-title">
           <span>{{ t("hosts.tags") }}</span>
         </div>
@@ -578,7 +582,7 @@ onBeforeUnmount(() => {
         <template v-for="tab in s.tabs" :key="tab.id"
           >
 <div
-            v-if="tab.kind === 'terminal' || (tab.kind === 'editor' && open)"
+            v-if="tab.activated !== false && (tab.kind === 'terminal' || (tab.kind === 'editor' && open))"
             :id="`workspace-${tab.id}`"
             v-show="tab.id === s.activeId && !logStory"
             class="tab-panel"
@@ -659,7 +663,7 @@ onBeforeUnmount(() => {
       >
     </footer>
   </div>
-  <ConflictDialog /><UpdateDialog /><BackupDialog /><SudoDialog />
+  <WorkspaceDialogs :available="open && !onboardingImport && !s.prompts.length && !sudo.current" /><ConflictDialog /><UpdateDialog /><BackupDialog /><SudoDialog />
   <Modal v-if="s.quitRequested" :title="t('editor.quitTitle')" :blocking="quitting" @close="s.quitRequested = false">
     <p>{{ t('editor.quitDescription', { count: s.tabs.filter(tab => tab.kind === 'editor' && tab.dirty).length }) }}</p>
     <template #footer><UiButton :label="t('app.cancel')" :disabled="quitting" @click="s.quitRequested = false" /><UiButton danger :label="t('editor.quitDiscard')" :loading="quitting" :disabled="quitting" @click="quit" /></template>

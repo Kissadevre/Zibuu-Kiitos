@@ -1,3 +1,4 @@
+import { createWorkspacesMock } from "./workspaces";
 import { createVncMock } from "./vnc";
 import { createMinecraftMock } from "./minecraft";
 import { createStatsMock } from "./stats";
@@ -252,6 +253,9 @@ export async function installMock() {
   if (!sessionStorage.getItem("kiitos-mock-settings") && params.has("language")) settings.language = params.get("language")!;
   const scenario = params.get("scenario");
   const empty = scenario === "empty";
+  const workspacesMock = createWorkspacesMock(params.has('sessionRestore'));
+  const deletedHosts: string[] = JSON.parse(sessionStorage.getItem('kiitos-mock-deleted-hosts') || '[]');
+  for (const id of deletedHosts) { const index = hosts.findIndex(h => h.id === id); if (index >= 0) hosts.splice(index, 1); }
   if (empty) for (const rows of [hosts, groups, keys, identities, forwards, known, tunnels]) rows.length = 0;
   const vault = {
     exists:
@@ -367,6 +371,7 @@ export async function installMock() {
         ].includes(cmd)
       )
         fail("locked");
+      if (workspacesMock.handles(cmd)) return workspacesMock.call(cmd, a);
       if (backup.handles(cmd)) return backup.call(cmd, a);
       if(cmd === "key_forget_file"){pickedTokens.delete(arg<string>("token"));return}
       if(vncMock.handles(cmd)) return vncMock.call(cmd,a);
@@ -467,6 +472,7 @@ export async function installMock() {
         }
         case "host_delete":
           remove(hosts, id);
+          deletedHosts.push(id); sessionStorage.setItem("kiitos-mock-deleted-hosts", JSON.stringify(deletedHosts));
           return;
         case "host_set_favorite":
           get(hosts, id).favorite = arg<boolean>("favorite");

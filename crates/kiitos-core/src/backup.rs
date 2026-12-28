@@ -61,9 +61,11 @@ pub const BACKUP_TABLES: &[&str] = &[
     "vnc_desktop",
     "vnc_mosaic",
     "vnc_mosaic_item",
+    "saved_workspace",
 ];
 
-/// Tables left out: vault metadata (rewrapped on restore) and history.
+/// Tables left out: vault metadata (rewrapped on restore),
+/// history and the tabs of this computer.
 pub const EXCLUDED_TABLES: &[&str] = &[
     "vault_meta",
     "transfer_log",
@@ -75,6 +77,7 @@ pub const EXCLUDED_TABLES: &[&str] = &[
     "automation_run",
     "audit_log",
     "minecraft_history",
+    "last_session",
 ];
 
 /// Columns that reference `secret(id)`.

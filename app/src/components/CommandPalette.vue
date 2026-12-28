@@ -2,7 +2,7 @@
 import { lowerCase } from "../utils/locale";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { Search, Server, Terminal } from "lucide-vue-next";
+import { Search, Server, Terminal, PanelsTopLeft } from "lucide-vue-next";
 import { useWorkspace } from "../stores/workspace";
 import { railModules, accessModules, moduleIcons } from "../utils/navigation";
 import Modal from "./Modal.vue";
@@ -13,6 +13,8 @@ const emit = defineEmits<{ close: [] }>(),
   active = ref(0);
 const items = computed(() =>
   [
+    { id: 'save-workspace', label: t('workspace.save'), description: '', icon: PanelsTopLeft, run: () => { s.workspaceAction = { kind: 'save' }; } },
+    ...s.savedWorkspaces.map(saved => ({ id: `workspace-${saved.id}`, label: t('workspace.openNamed', { name: saved.name }), description: '', icon: PanelsTopLeft, run: () => { void s.run(() => s.openWorkspace(saved)); } })),
     ...s.hosts.map((h) => ({
       id: h.id,
       label: t("palette.connect", { name: h.name }),

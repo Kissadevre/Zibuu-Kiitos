@@ -2,6 +2,12 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## 26W53F-1.3.0-beta.4 (2026-12-28)
+
+- Restaurar la sesión: al abrir Kiitos se pueden recuperar las pestañas de la
+  última vez, y guardar grupos de pestañas con nombre. Ver
+  [Aplicación](modulos/aplicacion.md#sesión-y-espacios-guardados).
+
 ## 26W53E-1.3.0-beta.3 (2026-12-28)
 
 - Sistema: nueva pestaña Resumen con CPU, memoria, discos, red y procesos del

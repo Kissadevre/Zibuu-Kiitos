@@ -58,6 +58,7 @@
     "zabbix_link": "Vínculos Zabbix",
     "snippet": "Snippets",
     "automation": "Automatizaciones",
-    "automation_step": "Pasos de automatización"
+    "automation_step": "Pasos de automatización",
+    "saved_workspace": "Espacios guardados"
   }
 }

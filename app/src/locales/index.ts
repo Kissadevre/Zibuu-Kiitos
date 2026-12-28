@@ -31,9 +31,11 @@ import tunnels from "./es/tunnels.json";
 import updates from "./es/updates.json";
 import vault from "./es/vault.json";
 import vnc from "./es/vnc.json";
+import workspace from "./es/workspace.json";
 import zabbix from "./es/zabbix.json";
 
 export const es = {
+  workspace,
   primeVue,
   app,
   audit,

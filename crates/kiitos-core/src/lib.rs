@@ -18,6 +18,7 @@ pub mod secrets;
 pub mod settings;
 pub mod sftp;
 pub mod vnc;
+pub mod workspaces;
 pub mod zabbix;
 
 pub use db::Db;

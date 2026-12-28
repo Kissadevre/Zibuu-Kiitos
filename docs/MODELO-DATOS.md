@@ -142,3 +142,14 @@ Migración `0005_vnc.sql`:
 | `vnc_desktop` | `id`, `name`, `host_id` (borrado en cascada con el host), `mode` (`ssh`, `direct`), `vnc_host`, `vnc_port`, `password_secret_id`, `quality`, `compression` |
 | `vnc_mosaic` | `id`, `name`, `columns` (0 = automático), `quality`, `compression` |
 | `vnc_mosaic_item` | `id`, `mosaic_id`, `desktop_id` (borrado en cascada con ambos), `position`; único por mosaico y escritorio |
+
+Migración `0006_workspaces.sql` ([sesión y espacios](modulos/aplicacion.md#sesión-y-espacios-guardados)):
+
+| Tabla | Campos |
+|---|---|
+| `last_session` | Una sola fila: `layout` (JSON), `updated_at`; fuera del respaldo |
+| `saved_workspace` | `id`, `name`, `layout` (JSON), `created_at`, `updated_at` |
+
+`layout` guarda el orden de las pestañas, los identificadores de hosts,
+escritorios y mosaicos, las rutas abiertas en el editor y los nombres de
+contenedores. No lleva claves foráneas: al abrirlo se omite lo que ya no existe.

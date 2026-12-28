@@ -11,6 +11,7 @@
  */
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { WorkspaceLayout, SavedWorkspace } from "../bindings";
 
 import type { AgentKey } from "../bindings/AgentKey";
 import type { AppInfo } from "../bindings/AppInfo";
@@ -138,6 +139,16 @@ export function isBackendError(e: unknown): e is ErrorPayload {
 }
 
 const call = <T>(cmd: string, args?: Record<string, unknown>) => invoke<T>(cmd, args);
+
+export const session = {
+  last: () => call<WorkspaceLayout | null>('session_last'),
+  save: (layout: WorkspaceLayout) => call<void>('session_save', { layout }),
+};
+export const workspaces = {
+  list: () => call<SavedWorkspace[]>('workspace_list'),
+  save: (id: string | null, name: string, layout: WorkspaceLayout) => call<void>('workspace_save', { id, name, layout }),
+  remove: (id: string) => call<void>('workspace_delete', { id }),
+};
 
 // ------------------------------------------------------------------ vault & app
 

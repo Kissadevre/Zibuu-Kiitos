@@ -2470,3 +2470,13 @@ progress::-moz-progress-bar { background:var(--primary); }
   .stats-cores { grid-template-columns: repeat(auto-fit, minmax(min(156px, 100%), 1fr)); }
 }
 @media (max-width: 600px) { .system-tabs button { padding-inline: var(--space-12); } }
+
+/* Saved layouts share the compact sidebar controls. */
+.saved-workspace-row { display: flex; align-items: center; min-width: 0; }
+.workspace-open { flex: 1; min-width: 0; }
+.workspace-open span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-menu { position: relative; }
+.workspace-menu summary { cursor: pointer; min-width: 24px; min-height: 24px; text-align: center; list-style: none; border-radius: 8px; }
+.workspace-menu summary:focus-visible { outline: 2px solid var(--primary); }
+.workspace-menu-items { position: absolute; right: 0; z-index: 10; width: 220px; padding: var(--space-8); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow); }
+.workspace-menu-items .sidebar-item { width: 100%; }

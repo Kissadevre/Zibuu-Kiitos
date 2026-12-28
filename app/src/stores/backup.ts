@@ -142,7 +142,7 @@ export const useBackup = defineStore("backup", () => {
   async function reload() {
     validation.value = "";
     try {
-      await Promise.all([s.refresh(), o.refresh(), s.loadSettings(true)]);
+      await Promise.all([s.refresh(), s.reloadWorkspaces(), o.refresh(), s.loadSettings(true)]);
     } catch { validation.value = t("backup.reloadFailed"); }
   }
   return { phase, busy, file, password, repeat, master, masterRepeat, validation, fresh, mode, preview, report, strength, create, pick, cancel, onLocked, save, unlock, choose, back, restore, reload };

@@ -58,6 +58,7 @@
     "zabbix_link": "Zabbix links",
     "snippet": "Snippets",
     "automation": "Automations",
-    "automation_step": "Automation steps"
+    "automation_step": "Automation steps",
+    "saved_workspace": "Saved workspaces"
   }
 }

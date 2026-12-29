@@ -2,6 +2,11 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## Sin versión (2026-12-29)
+
+- Releases: cada estable lleva también su changelog en Zibuu
+  ([releases](RELEASES.md#changelog-en-zibuu)).
+
 ## 26W53L-1.3.2 (2026-12-29)
 
 Reúne la beta 1.3.2-beta.1:

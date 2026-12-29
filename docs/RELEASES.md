@@ -66,7 +66,8 @@ Flujo:
    sistemas y publica la pre-release.
 3. **Estable** (solo con el visto bueno del responsable): PR
    `development` → `main` con merge commit (nunca squash ni rebase), commit de
-   release, etiqueta y CI publica la release.
+   release, etiqueta y CI publica la release. Después, su
+   [changelog en Zibuu](#changelog-en-zibuu).
 4. Los cambios que no tocan la app (docs, CI, scripts) no generan versión; van
    en `## Sin versión (<fecha>)` del changelog y se integran en la siguiente
    sección versionada.
@@ -99,3 +100,18 @@ MSI no se publica: no admite pre-releases como `-beta.1`.
 `docs/CHANGELOG.md`, en español, con una sección por versión:
 `## 26W52A-0.1.0 (2026-12-21)`. Las notas de la release de GitHub, en inglés,
 se generan a partir de esa sección.
+
+### Changelog en Zibuu
+
+Cada release **estable** lleva también su entrada en las versiones de
+[Kiitos en Zibuu](https://zibuu.net/es/projects/kiitos), con lo que cambió desde
+la estable anterior. Las betas no llevan entrada. Una estable no está terminada
+hasta que se publica.
+
+1. Con la release de GitHub ya publicada, crear la versión `x.y.z` en el panel de
+   Zibuu, canal Estable, sin publicar.
+2. Escribir el título y las notas en español e inglés, a partir de la sección de
+   esa versión en `docs/CHANGELOG.md` y en lenguaje para usuarios.
+3. Enlazar los instaladores de esa etiqueta de GitHub y comprobar que descargan:
+   la biblioteca de Zibuu no admite `.exe`, `.dmg`, `.deb` ni AppImage.
+4. Publicarla con los dos idiomas listos. Puede enviar un aviso a Discord.

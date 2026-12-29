@@ -1,9 +1,8 @@
 # Escritorios: VNC y mosaico
 
 Módulo de la barra lateral para ver y controlar escritorios remotos por VNC,
-uno a uno o varios a la vez en mosaicos. Plan en
-[PLAN-1.1 §6](../PLAN-1.1.md#6-escritorios-remotos-vnc-y-mosaico) y
-decisión técnica en [ADR 0011](../adr/0011-vnc.md).
+uno a uno o varios a la vez en mosaicos. Decisión
+técnica en [ADR 0011](../adr/0011-vnc.md).
 
 ## Escritorios
 

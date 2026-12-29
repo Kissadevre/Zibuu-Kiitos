@@ -5,18 +5,21 @@ corresponda y se borran de aquí.
 
 ## Por decidir
 
-| Tema | Opciones / propuesta | Cuándo |
-|---|---|---|
-| Servicio de reportes de errores (opt-in) | GlitchTip autoalojado o Sentry SaaS | antes de 0.1 estable |
-| Verificar importación `.ppk` con llaves reales de PuTTY | `russh` la soporta (`key-encryption`); falta probar archivos reales | antes de 1.0 |
-| SNMP v3 | v2c implementado; v3 (auth/priv) pendiente | después de 1.0 |
-| Builds ARM64 (Windows, Linux) | según demanda | después de 1.0 |
-| Firma de código (Apple Developer, certificado Windows) | sin firma al inicio | antes de 1.0 o según demanda |
-| Traducción al inglés | estructura i18n lista desde el inicio | 1.0 |
-| Crates sin mantenimiento (RUSTSEC-2026-0370/0371/0372: `zvariant`, `zbus_names`; entran por plugins de Tauri y `keyring` en Linux) | aviso informativo, sin vulnerabilidad ni arreglo publicado; decidir esperar a upstream o ignorar con vencimiento | antes de 1.0 |
-| Comunidad (issues, contribuciones, código de conducta) | cerrado hasta 1.0 ([ADR 0005](adr/0005-proyecto-publico.md)) | 1.0 |
+| Tema | Opciones / propuesta |
+|---|---|
+| Servicio de reportes de errores (opt-in) | GlitchTip autoalojado o Sentry SaaS. Hoy no se envía nada |
+| Abrir la comunidad (issues, contribuciones, código de conducta) | Quedó por evaluar al publicar la 1.0 ([ADR 0005](adr/0005-proyecto-publico.md)); sigue cerrada |
+| Firma de código (Apple Developer, certificado Windows) | Hoy sin firma; según demanda |
+| Builds ARM64 (Windows, Linux) | Según demanda |
+| SNMP v3 | Hoy solo v2c; falta v3 (auth/priv) |
 
-## Límites conocidos (después de 1.0)
+## Por comprobar
+
+- Importar llaves `.ppk` reales de PuTTY: la librería las admite, falta probarlas.
+- Kiitos en un Windows real: CI compila y ejecuta los tests, pero no prueba la
+  interfaz.
+
+## Límites conocidos
 
 - SFTP: detectar ciclos antes de ofrecer «seguir enlaces simbólicos» (hoy la
   app nunca los sigue).
@@ -24,6 +27,9 @@ corresponda y se borran de aquí.
   toma el primer salto y se avisa).
 - Uptime de 7 y 30 días ponderado por tiempo (hoy se calcula por número de
   checks, que es una aproximación cuando el intervalo cambia).
+
+- Perfiles de terminal y de shell local: las tablas existen, pero no hay pantalla
+  para crearlos; se usan los ajustes generales de la terminal.
 
 ## Tareas no técnicas
 

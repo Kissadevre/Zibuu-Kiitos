@@ -14,21 +14,19 @@
 - Sin telemetría. Reportes de errores solo opt-in (servicio pendiente).
 - Documentación técnica en español (`docs/`); `README.md` en inglés y
   `README.es.md` en español; commits en inglés (Conventional Commits).
-- Interfaz en español con vue-i18n listo para otros idiomas.
-- **Comunidad cerrada hasta la 1.0**: sin issues, discussions ni
+- Interfaz en español e inglés (inglés desde la 1.3.0; [idiomas](../IDIOMAS.md)).
+- **Comunidad cerrada**: sin issues, discussions ni
   contribuciones externas. Solo `SECURITY.md` con un contacto para reportar
-  vulnerabilidades (hola@zibuu.net). Issues, `CONTRIBUTING.md` y código de conducta se evalúan
-  al publicar la 1.0.
-- Logo provisional (la "K" celeste de los mockups) hasta decidir el
-  definitivo. Sustituido en la 1.2.0 por la
-  [identidad de marca](../marca/README.md).
+  vulnerabilidades (hola@zibuu.net). Con la 1.0 publicada sigue cerrada; abrirla
+  está [por decidir](../PENDIENTES.md#por-decidir).
+- Logo: la [identidad de marca](../marca/README.md), desde la 1.2.0.
 - Toolchain fijado: Rust 1.99 como MSRV (`rust-toolchain.toml` y
   `rust-version`), Node 24 LTS (`.nvmrc`) y pnpm mediante corepack
   (`packageManager` en `package.json`).
 
 ## Consecuencias
 
-- Los usuarios de macOS y Windows ven advertencias al instalar; el README
-  explica cómo continuar.
+- Los usuarios de macOS y Windows ven advertencias al instalar; la
+  [guía de uso](../USUARIO.md#instalación) explica cómo continuar.
 - Todo lo que entra al repositorio es público: nada de datos internos,
   credenciales ni configuración de infraestructura propia.

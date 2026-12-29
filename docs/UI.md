@@ -2,7 +2,7 @@
 
 Kiitos usa la identidad visual de Zibuu (zibuu.net) adaptada a una herramienta
 de escritorio densa. Esta guía es la referencia para implementar pantallas y
-componentes. Los mockups están en [mockups/](mockups/README.md).
+componentes.
 
 ## Principios
 
@@ -190,10 +190,7 @@ lista de hosts.
 - Las acciones destructivas nombran el objeto ("Borrar 3 hosts").
 - Todo texto pasa por vue-i18n.
 
-## Lecciones de los mockups
-
-Los [mockups](mockups/README.md) fijan el aspecto general. Al implementar se
-corrige lo que el generador hizo de forma inconsistente:
+## Reglas de consistencia
 
 - **Iconos de la columna de módulos fijos** en todas las pantallas (Hosts:
   `server`, Llaves: `key-round`, SFTP: `folder`, Monitoreo: `activity`,
@@ -208,9 +205,6 @@ corrige lo que el generador hizo de forma inconsistente:
   ejemplo, "Nuevo host" en la lista y "Terminal" en el detalle. Acciones
   repetidas por fila ("Reconocer", "Usar") van como botones secundarios o de
   texto.
-- Severidades de Zabbix con sus colores exactos (en los mockups, Alta y Media
-  se confunden).
-- Sin etiquetas de relleno ("Huellas de ejemplo") ni erratas ("Desrargar").
 
 ## Cómo se mantiene
 
@@ -223,9 +217,6 @@ corrige lo que el generador hizo de forma inconsistente:
    comprueba las medidas reales en el navegador.
 2. **Lint**: no se permiten colores hex fuera de `app/src/theme/`; solo los
    SVG de marca de `app/src/assets/brand/` llevan los suyos.
-3. **Componentes propios** sobre PrimeVue para piezas repetidas: `StatusDot`,
-   `UptimeBar`, `HostRow`, `SeverityBadge`, `KeyFingerprint`, `ModuleRail`,
-   `StatusBar`.
-4. **Catálogo de componentes** (Storybook con Vue 3 + Vite) en claro y oscuro,
-   con capturas comparadas en CI para detectar cambios visuales.
-5. Toda pantalla nueva se valida contra esta guía y los mockups.
+3. **Componentes propios** sobre PrimeVue para piezas repetidas: `UiButton`,
+   `StatusDot`, `UptimeBar`, `SeverityBadge`, `EmptyState`, `Modal`.
+4. Toda pantalla nueva se valida contra esta guía.

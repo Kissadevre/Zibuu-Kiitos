@@ -20,16 +20,14 @@ exigen SemVer puro.
   pre-release); estables desde `main` (`-MAIN-`).
 - `VERSION` guarda `<YY>W<ww><letra>-<SemVer>`; rama y commit los agrega
   `build.rs`.
-- `Cargo.toml` y `tauri.conf.json` llevan solo la SemVer.
-- Primera versión: `0.1.0` (`26W52A-MAIN-0.1.0` si se publica en la semana 52
-  de 2026).
+- `Cargo.toml` lleva solo la SemVer, y Tauri la toma de ahí.
 - Windows solo con NSIS, porque MSI no admite pre-releases no numéricas.
 
 Detalle en [RELEASES](../RELEASES.md).
 
 ## Consecuencias
 
-- Dos representaciones de la versión que deben coincidir; un test de CI lo
-  comprueba.
+- Dos representaciones de la versión que deben coincidir; `cargo xtask release`
+  escribe las dos.
 - Las etiquetas de Git no siguen el prefijo `v<semver>`; las herramientas que
   lo esperen se configuran aparte.

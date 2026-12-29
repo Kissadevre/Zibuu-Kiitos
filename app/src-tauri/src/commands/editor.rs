@@ -1,5 +1,5 @@
 //! Remote (and local) file editor: open, save with conflict detection and a
-//! `.bak` copy, sudo for root files, and validation. See docs/PLAN-1.1.md §2.
+//! `.bak` copy, sudo for root files, and validation. See docs/modulos/editor.md.
 
 use std::sync::Arc;
 

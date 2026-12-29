@@ -1,7 +1,6 @@
 # Minecraft: consola RCON
 
-Módulo de la barra lateral para administrar servidores Paper por RCON. Plan
-en [PLAN-1.1 §5](../PLAN-1.1.md#5-consola-de-minecraft-rcon).
+Módulo de la barra lateral para administrar servidores Paper por RCON.
 
 ## Servidores
 

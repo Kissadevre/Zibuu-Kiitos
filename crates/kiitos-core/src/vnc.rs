@@ -1,4 +1,4 @@
-//! Remote desktops (VNC) and saved mosaics (docs/PLAN-1.1.md §6).
+//! Remote desktops (VNC) and saved mosaics (docs/modulos/escritorios.md).
 
 use kiitos_vault::UnlockedVault;
 use serde::{Deserialize, Serialize};

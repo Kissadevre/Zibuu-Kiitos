@@ -1,6 +1,6 @@
 # Módulo: Automatizaciones
 
-Snippets y flujos de pasos que se ejecutan en uno o varios hosts. Hito 0.6.
+Snippets y flujos de pasos que se ejecutan en uno o varios hosts.
 
 ## Snippets
 
@@ -24,7 +24,7 @@ lista final de hosts.
 |---|---|
 | `run` | Ejecuta un comando. |
 | `script` | Sube y ejecuta un script (bash/sh) con variables. |
-| `upload` | Sube un archivo o carpeta por SFTP. |
+| `upload` | Sube un archivo por SFTP. |
 | `download` | Descarga un archivo por host (con el nombre del host en la ruta). |
 | `wait` | Espera N segundos. |
 | `condition` | Continúa, se detiene o salta pasos según el código de salida o la salida del paso anterior. |
@@ -37,8 +37,8 @@ lista final de hosts.
 - **Confirmación** antes de ejecutar, mostrando destinos y pasos.
 - **Simulación** (dry run): muestra destinos y comandos con las variables
   resueltas, sin ejecutar.
-- `sudo`: se permite en los comandos; si pide contraseña, se toma de la bóveda
-  solo si el usuario lo configuró para ese host.
+- `sudo`: solo funciona si el host no pide contraseña (`NOPASSWD`). Las
+  automatizaciones no usan la contraseña de sudo de la bóveda.
 
 ### Programación
 
@@ -51,9 +51,9 @@ lista final de hosts.
 ## Historial
 
 Cada ejecución guarda disparador, estado, duración y, por host, código de
-salida y salida recortada (límite configurable).
+salida y salida, hasta 256 KB.
 
 ## Fuera de alcance
 
 Lenguajes de scripting embebidos (Rhai, Lua), flujos con ramas paralelas,
-disparadores por eventos de monitoreo (posible después de 1.0).
+disparadores por eventos de monitoreo.

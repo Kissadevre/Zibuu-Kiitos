@@ -421,7 +421,7 @@ export const editor = {
 };
 
 /**
- * Docker on a host (PLAN-1.1 §3). `sudo: true` when `overview` reported
+ * Docker on a host (docs/modulos/docker.md). `sudo: true` when `overview` reported
  * `needs_sudo` (the sudo prompt flow applies). Changes are recorded in the
  * action log. Logs: `logs.start(hostId, { kind: "docker", container, sudo }, …)`.
  */
@@ -442,7 +442,7 @@ export const docker = {
 };
 
 /**
- * Sistema module (PLAN-1.1 §4): systemd services and saved log files. Unit
+ * Sistema module (docs/modulos/sistema.md): systemd services and saved log files. Unit
  * actions run through sudo (prompt flow applies) and go to the action log.
  * Live logs: `logs.start(hostId, { kind: "journal", unit, priority, sudo } | { kind: "file", path, sudo }, …)`.
  */
@@ -465,7 +465,7 @@ export const system = {
 };
 
 /**
- * Minecraft console over RCON (PLAN-1.1 §5). `mode: "ssh"` tunnels to
+ * Minecraft console over RCON (docs/modulos/minecraft.md). `mode: "ssh"` tunnels to
  * `rcon_host:rcon_port` through the host (RCON never exposed); `"direct"`
  * connects to that address. The password lives in the vault. Follow
  * `log_file` with `logs.start(hostId, { kind: "file", path: log_file, sudo: log_sudo }, …)`.
@@ -487,7 +487,7 @@ export const minecraft = {
 };
 
 /**
- * Remote desktops over VNC (docs/PLAN-1.1.md §6, ADR 0011). `mode: "ssh"`
+ * Remote desktops over VNC (docs/modulos/escritorios.md, ADR 0011). `mode: "ssh"`
  * reaches `vnc_host:vnc_port` through the host's SSH connection (the VNC
  * port is never exposed); `"direct"` connects over TCP. Rust authenticates
  * with the server: the password never reaches the interface.

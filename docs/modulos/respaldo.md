@@ -2,7 +2,7 @@
 
 Archivo `.kiitosbak` con **todo** lo que guarda Kiitos, secretos incluidos,
 cifrado con una contraseña propia del respaldo. Decisión en
-[ADR 0009](../adr/0009-respaldo-cifrado.md); plan en [PLAN-1.1](../PLAN-1.1.md).
+[ADR 0009](../adr/0009-respaldo-cifrado.md).
 
 No reemplaza a la [exportación](importar-exportar.md), que sigue sin secretos
 y sirve para compartir hosts.

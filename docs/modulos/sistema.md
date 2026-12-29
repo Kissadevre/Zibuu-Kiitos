@@ -1,9 +1,7 @@
 # Sistema: resumen, servicios y logs
 
-Módulo de la barra lateral con tres pestañas: Resumen, Servicios y Logs. Planes
-en [PLAN-1.3 §2](../PLAN-1.3.md#2-panel-del-servidor) y
-[PLAN-1.1 §4](../PLAN-1.1.md#4-servicios-y-logs). Las bases (sudo, registro de
-acciones y logs en vivo) están en [acciones en servidores](acciones-servidor.md).
+Módulo de la barra lateral con tres pestañas: Resumen, Servicios y Logs.
+Las bases (sudo, registro de acciones y logs en vivo) están en [acciones en servidores](acciones-servidor.md).
 
 ## Resumen
 

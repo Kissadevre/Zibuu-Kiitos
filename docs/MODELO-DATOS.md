@@ -6,22 +6,22 @@ las entidades y sus relaciones; los tipos exactos se fijan en las migraciones.
 Convenciones:
 
 - Claves primarias UUID v7 (`TEXT`), ordenables por fecha de creación.
-- Fechas en UTC, ISO 8601 (`TEXT`) o milisegundos Unix (`INTEGER`) en tablas de
-  series de tiempo.
-- `created_at` y `updated_at` en todas las tablas de configuración.
+- Fechas en UTC, en milisegundos Unix (`INTEGER`).
+- `created_at` y `updated_at` en casi todas las tablas de configuración; no se
+  repiten abajo.
 - Todo secreto vive en `secret` cifrado; las demás tablas guardan solo su `id`
   ([seguridad](SEGURIDAD.md)).
 
 ## Diagrama
 
 ```
-group ─┬─< host >── identity ──> secret
+host_group ─┬─< host >── identity ──> secret
        │     │  └── jump_host (host)
        │     ├─< port_forward
        │     ├─< monitor ─< check_result
        │     │            └─< check_rollup
        │     └── zabbix_link >── zabbix_server ──> secret
-       └─< group (hijos)
+       └─< host_group (hijos)
 
 ssh_key ──> secret            known_host
 snippet / automation ─< automation_step
@@ -34,15 +34,15 @@ app_session                          setting
 
 | Tabla | Campos | Notas |
 |---|---|---|
-| `vault_meta` | `version`, `kdf` (Argon2id + parámetros), `salt`, `wrapped_dek`, `verifier` | Una fila. Ver [seguridad](SEGURIDAD.md). |
+| `vault_meta` | `data` (JSON: `version`, `kdf` con los parámetros de Argon2id, `salt`, `dek_nonce`, `wrapped_dek`) | Una fila. Ver [seguridad](SEGURIDAD.md). |
 | `secret` | `id`, `kind` (`password`, `private_key`, `passphrase`, `api_token`, `channel_config`…), `nonce`, `ciphertext` | Cifrado con la DEK. |
 
 ## Hosts
 
 | Tabla | Campos |
 |---|---|
-| `group` | `id`, `parent_id`, `name`, `color`, `sort`, valores por defecto heredables: `default_port`, `default_username`, `default_identity_id` |
-| `host` | `id`, `group_id`, `name`, `address`, `port`, `username`, `auth_method` (`password`, `key`, `agent`, `identity`, `ask`), `identity_id`, `key_id`, `password_secret_id`, `sudo_secret_id` (contraseña de sudo recordada, 1.1), `jump_host_id`, `agent_forwarding`, `keepalive_secs`, `env` (JSON), `startup_command`, `terminal_profile_id`, `color`, `notes`, `favorite` |
+| `host_group` | `id`, `parent_id`, `name`, `color`, `sort`, valores por defecto heredables: `default_port`, `default_username`, `default_identity_id` |
+| `host` | `id`, `group_id`, `name`, `address`, `port`, `username`, `auth_method` (`password`, `key`, `agent`, `identity`, `ask`), `identity_id`, `key_id`, `password_secret_id`, `sudo_secret_id` (contraseña de sudo recordada, 1.1), `jump_host_id`, `agent_forwarding`, `keepalive_secs`, `env` (JSON), `startup_command`, `terminal_profile_id`, `color`, `notes`, `favorite`, `os_hint` (sistema detectado) |
 | `tag`, `host_tag` | etiquetas libres por host |
 | `identity` | `id`, `name`, `username`, `auth_method`, `key_id`, `password_secret_id` (credenciales reutilizables entre hosts) |
 | `port_forward` | `id`, `host_id`, `kind` (`local`, `remote`, `dynamic`), `bind_address`, `bind_port`, `target_host`, `target_port`, `auto_start` |
@@ -63,23 +63,26 @@ Los valores nulos de un host se heredan del grupo y, si no, de sus ancestros.
 | `terminal_profile` | `id`, `name`, `theme`, `font_family`, `font_size`, `cursor_style`, `scrollback`, `copy_on_select`, `bell` |
 | `local_shell` | `id`, `name`, `program`, `args`, `cwd`, `env` (perfiles de terminal local) |
 
+Ninguna de las dos se usa todavía ([PENDIENTES](PENDIENTES.md)): la terminal toma
+su aspecto y su shell local de los ajustes.
+
 ## SFTP
 
 | Tabla | Campos |
 |---|---|
-| `sftp_bookmark` | `id`, `host_id`, `path`, `name` |
-| `transfer_log` | `id`, `source`, `destination`, `bytes`, `status`, `error`, `started_at`, `finished_at` (historial; la cola activa vive en memoria) |
+| `sftp_bookmark` | `id`, `host_id` (nulo: este equipo), `path`, `name` |
+| `transfer_log` | `id`, `source`, `destination`, `bytes`, `status`, `error`, `started_at`, `finished_at` (las últimas 500; la cola activa vive en memoria) |
 
 ## Monitoreo
 
 | Tabla | Campos |
 |---|---|
-| `monitor` | `id`, `name`, `kind` (`ping`, `tcp`, `http`, `dns`, `tls`, `ssh_command`, `udp`, `snmp`, `database`), `host_id` (opcional), `target`, `config` (JSON por tipo), `interval_secs`, `timeout_secs`, `retries`, `retry_interval_secs`, `enabled`, `group_id`, `tags` |
+| `monitor` | `id`, `name`, `kind` (`ping`, `tcp`, `http`, `dns`, `tls`, `ssh_command`, `udp`, `snmp`, `database`), `host_id` (opcional), `target`, `config` (JSON por tipo), `interval_secs`, `timeout_secs`, `retries`, `retry_interval_secs`, `enabled`, `group_name`, `secret_id`, `paused_until` (mantenimiento), `reminder_minutes` |
 | `monitor_channel` | `monitor_id`, `channel_id` |
 | `check_result` | `monitor_id`, `ts_ms`, `status` (`up`, `down`, `degraded`), `latency_ms`, `message`, `data` (JSON opcional) |
 | `check_rollup` | `monitor_id`, `hour_ts_ms`, `up_count`, `down_count`, `degraded_count`, `observed_ms`, `latency_avg`, `latency_p95`, `latency_max` |
 | `monitor_event` | `monitor_id`, `ts_ms`, `from_status`, `to_status`, `message`, `notified` (cambios de estado y alertas enviadas) |
-| `app_session` | `id`, `started_at_ms`, `ended_at_ms`, `kind` (`running`, `suspended`) (periodos observados) |
+| `app_session` | `id`, `started_at_ms`, `ended_at_ms`, `kind` (siempre `running`): periodos observados; lo que queda entre dos es un hueco |
 
 Retención por defecto: `check_result` 30 días; `check_rollup` 1 año. Una tarea
 de mantenimiento genera los resúmenes por hora y borra lo vencido.
@@ -88,7 +91,7 @@ de mantenimiento genera los resúmenes por hora y borra lo vencido.
 
 | Tabla | Campos |
 |---|---|
-| `zabbix_server` | `id`, `name`, `url`, `token_secret_id`, `verify_tls`, `poll_interval_secs`, `api_version` (detectada) |
+| `zabbix_server` | `id`, `name`, `url`, `token_secret_id`, `verify_tls`, `poll_interval_secs`, `min_severity_notify`, `api_version` (detectada) |
 | `zabbix_link` | `host_id`, `zabbix_server_id`, `zabbix_hostid`, `match_kind` (`auto`, `manual`) |
 
 Los datos de Zabbix (problemas, ítems, historial) no se guardan: se consultan y
@@ -99,16 +102,16 @@ se mantienen en una caché en memoria.
 | Tabla | Campos |
 |---|---|
 | `snippet` | `id`, `name`, `script`, `shell`, `variables` (JSON), `tags` |
-| `automation` | `id`, `name`, `description`, `targets` (JSON: hosts, grupos, tags), `variables` (JSON), `schedule` (cron, opcional), `missed_run_policy` (`skip`, `run_once`), `concurrency`, `stop_on_error`, `enabled` |
+| `automation` | `id`, `name`, `description`, `targets` (JSON: hosts, grupos, tags), `variables` (JSON), `schedule` (cron, opcional), `missed_run_policy` (`skip`, `run_once`), `concurrency`, `stop_on_error`, `notify` (cuándo avisa al terminar), `enabled`, `last_scheduled_at` |
 | `automation_step` | `id`, `automation_id`, `position`, `kind` (`run`, `script`, `upload`, `download`, `wait`, `condition`), `config` (JSON) |
-| `automation_run` | `id`, `automation_id`, `trigger` (`manual`, `schedule`, `missed`), `status`, `started_at`, `finished_at` |
-| `automation_run_host` | `run_id`, `host_id`, `status`, `exit_code`, `output` (recortada), `started_at`, `finished_at` |
+| `automation_run` | `id`, `automation_id`, `trigger_kind`, `status`, `started_at`, `finished_at` |
+| `automation_run_host` | `run_id`, `host_id`, `host_name`, `status`, `exit_code`, `output` (recortada), `started_at`, `finished_at` |
 
 ## Alertas y ajustes
 
 | Tabla | Campos |
 |---|---|
-| `notification_channel` | `id`, `kind` (`native`, `webhook`, `telegram`), `name`, `config` (no secreta), `secret_id` (URL con token, token del bot) |
+| `notification_channel` | `id`, `kind` (`native`, `webhook`, `telegram`), `name`, `config` (no secreta), `secret_id` (URL con token, token del bot), `enabled` |
 | `setting` | `key`, `value` (JSON) |
 
 ## Acciones en servidores (1.1)

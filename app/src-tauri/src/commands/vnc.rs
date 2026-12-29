@@ -1,4 +1,4 @@
-//! Remote desktops over VNC (docs/PLAN-1.1.md §6, ADR 0011).
+//! Remote desktops over VNC (docs/modulos/escritorios.md, ADR 0011).
 //!
 //! Rust connects (SSH tunnel or direct), negotiates and authenticates with
 //! the VNC server, then relays bytes to noVNC over IPC: server → interface

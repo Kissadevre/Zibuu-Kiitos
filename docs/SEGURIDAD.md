@@ -1,8 +1,7 @@
 # Seguridad
 
 Kiitos guarda las llaves y contraseñas de muchos servidores. Un fallo aquí
-compromete toda la infraestructura del usuario, así que estas reglas aplican
-desde el primer commit.
+compromete toda la infraestructura del usuario.
 
 ## Modelo de amenazas
 
@@ -12,7 +11,7 @@ desde el primer commit.
 | Otra persona usando la sesión abierta del SO | Bloqueo al abrir la app y auto-bloqueo por inactividad. |
 | XSS o dependencia maliciosa en el frontend | Los secretos nunca cruzan a la WebView; CSP estricta; capabilities mínimas de Tauri. |
 | Servidor suplantado (MITM) | Verificación de host keys: se confía en el primer uso y se bloquea si cambia. |
-| Fugas en logs, reportes de errores o exportaciones | Ningún secreto se registra ni se exporta; los reportes de errores son opt-in y se filtran. |
+| Fugas en logs, reportes de errores o exportaciones | Ningún secreto se registra ni se exporta; no se envían reportes de errores. |
 | Actualización maliciosa | Actualizaciones firmadas con la llave del updater; el cliente rechaza firmas inválidas. |
 
 Fuera de alcance: malware con privilegios en el equipo del usuario mientras la
@@ -24,7 +23,7 @@ Decisión en [ADR 0003](adr/0003-boveda-cifrado-por-secreto.md).
 
 1. Al crear la bóveda, el usuario define una **contraseña maestra**.
 2. **Argon2id** deriva la KEK (llave de cifrado de llaves) a partir de la
-   contraseña y un `salt` aleatorio. Parámetros iniciales: 64 MiB de memoria,
+   contraseña y un `salt` aleatorio. Parámetros: 64 MiB de memoria,
    3 iteraciones, 1 hilo de paralelismo, ajustables y guardados en
    `vault_meta` para poder subirlos después.
 3. Se genera una **DEK** (llave de datos) aleatoria de 256 bits. La KEK la
@@ -44,7 +43,7 @@ pierden (hosts, grupos y monitores siguen ahí). La UI lo advierte al crearla.
   en el keyring del SO (Keychain, Credential Manager, Secret Service). Si el
   keyring no está disponible, la opción se oculta.
 - **Auto-bloqueo** tras 15 minutos sin actividad (configurable, o desactivado).
-  También bloqueo manual y al suspender el equipo (configurable).
+  También bloqueo manual y, si se activa, al suspender el equipo.
 - Bloqueada: la DEK se borra de memoria; las sesiones SSH abiertas siguen
   vivas pero la UI queda tapada; el monitoreo sigue con las credenciales que
   ya tenga en uso; no se abren conexiones nuevas que pidan secretos.
@@ -77,14 +76,14 @@ pierden (hosts, grupos y monitores siguen ahí). La UI lo advierte al crearla.
   (una vez o para siempre).
 - Si la llave cambia: conexión bloqueada con un aviso claro y la opción de
   reemplazarla de forma explícita.
-- Se puede importar `~/.ssh/known_hosts` (con hosts en texto plano; los
-  hasheados se reconocen al conectar).
+- Se puede importar `~/.ssh/known_hosts` (solo entradas en texto
+  plano; las hasheadas se omiten y el resultado dice cuántas).
 
 ## Logs y diagnóstico
 
 - `tracing` con rotación diaria y retención de 14 días.
 - Se registran ids, nunca secretos ni comandos con contraseñas. La salida de
-  terminal no se registra salvo que el usuario active el log de sesión.
+  terminal no se registra.
 - "Copiar diagnóstico" incluye versión, SO y logs recientes, ya sin secretos y
   con la carpeta personal cambiada por `~`.
 - Ajustes → General → Debug añade detalle: nombre de cada comando interno (nunca
@@ -96,9 +95,9 @@ pierden (hosts, grupos y monitores siguen ahí). La UI lo advierte al crearla.
 
 ## Reportes de errores
 
-Opt-in, desactivados por defecto; servicio pendiente
-([PENDIENTES](PENDIENTES.md)). Si se activan: solo errores fatales, sin
-direcciones de hosts, nombres de usuario ni rutas personales.
+Kiitos no envía ninguno: el servicio está sin decidir
+([PENDIENTES](PENDIENTES.md)). Si llega, será opt-in, solo con errores fatales y
+sin direcciones de hosts, nombres de usuario ni rutas personales.
 
 ## Exportaciones y respaldos
 
@@ -115,5 +114,5 @@ direcciones de hosts, nombres de usuario ni rutas personales.
 
 ## Dependencias
 
-`cargo-deny` (licencias, advisories, crates duplicados) y `osv-scanner` en CI
+`cargo-deny` (licencias, advisories y orígenes) y `osv-scanner` en CI
 y antes de cada release. Las dependencias nuevas se revisan antes de añadirse.

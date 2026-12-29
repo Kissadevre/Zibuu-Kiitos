@@ -1,7 +1,6 @@
 # Editor de archivos remotos
 
-Editar archivos de un servidor (o locales) sin descargarlos. Plan en
-[PLAN-1.1 §2](../PLAN-1.1.md#2-editor-de-archivos-remotos).
+Editar archivos de un servidor (o locales) sin descargarlos.
 
 ## Abrir
 
@@ -21,7 +20,6 @@ Editar archivos de un servidor (o locales) sin descargarlos. Plan en
 Cada archivo abierto recuerda su destino (`usuario@dirección:puerto` y la
 ruta de jump hosts). Si el host pasa a apuntar a otro servidor, guardar y
 restaurar se rechazan (`host_changed`) hasta volver a abrir el archivo.
-
 
 1. **Cambios externos:** Kiitos compara el SHA-256 del archivo actual con el
    que tenía al abrirlo. Si cambió, no escribe nada y muestra las diferencias:

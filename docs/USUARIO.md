@@ -3,8 +3,7 @@
 Esta guía explica cómo instalar Kiitos y usar cada módulo. El diseño técnico
 está en el resto de [docs/](README.md).
 
-> **Estado:** todos los módulos están disponibles en las betas previas a la
-> 1.0. Los avisos y límites conocidos están en [PENDIENTES](PENDIENTES.md).
+Los límites conocidos están en [PENDIENTES](PENDIENTES.md).
 
 ## Instalación
 

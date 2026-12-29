@@ -11,7 +11,7 @@ Please **do not** report security issues in public. Send an email to
 - a description of the issue and its impact;
 - steps to reproduce it, or a proof of concept;
 - the affected version (shown in *About*, for example
-  `26W52A-MAIN-0.1.0-abc1234`) and your operating system.
+  `26W53L-MAIN-1.3.2-abc1234`) and your operating system.
 
 You can write in English or Spanish. We will acknowledge your report as soon
 as possible, keep you informed while we work on a fix, and credit you in the
@@ -19,8 +19,8 @@ release notes if you wish.
 
 ## Supported versions
 
-Kiitos is in early development. Only the latest release of each channel
-(stable and beta) receives security fixes.
+Only the latest release of each channel (stable and beta) receives security
+fixes.
 
 ## Scope
 

@@ -21,8 +21,6 @@ Decisión en [ADR 0004](adr/0004-versionado.md).
   release, por ejemplo `26W52A-0.1.0`. La rama y el commit no van ahí (el hash
   cambiaría al guardar el archivo): los agrega `build.rs` al compilar, leyendo
   `.git` o las variables de CI.
-- Primera release: `26W52A-MAIN-0.1.0` si sale en la semana 52 de 2026; si
-  sale después, toma la semana real (`27W02A-MAIN-0.1.0`, por ejemplo).
 
 ### SemVer y los instaladores
 
@@ -30,27 +28,25 @@ El instalador y el updater solo aceptan SemVer puro. Por eso:
 
 | Dónde | Valor |
 |---|---|
-| `Cargo.toml` (workspace) y `tauri.conf.json` | `0.2.0-beta.1` |
+| `Cargo.toml` (workspace); Tauri la toma de ahí | `0.2.0-beta.1` |
 | `VERSION`, etiqueta de Git y nombre de la release | `26W52B-0.2.0-beta.1` |
 | "Acerca de", diagnóstico, logs | `26W52B-DEVELOPMENT-0.2.0-beta.1-abc1234` |
 
-Un test de CI verifica que la parte SemVer de `VERSION` coincide con
-`Cargo.toml` y `tauri.conf.json`.
+`cargo xtask release` escribe las dos a la vez, así que no se editan a mano.
 
 ### Cómo sube la SemVer
 
 Según los commits desde la última release (Conventional Commits):
 
-- Antes de 1.0: `feat` o cambio incompatible → minor; lo demás → patch.
-- Desde 1.0: cambio incompatible (`!` o `BREAKING CHANGE`) → major; `feat` →
+- Cambio incompatible (`!` o `BREAKING CHANGE`) → major; `feat` →
   minor; lo demás → patch.
 - Las betas usan la siguiente versión con `-beta.N`; más cambios antes de
   promover suben `N`. Al promover, la estable quita el sufijo y toma una letra
   nueva.
 
-Un script de release (`xtask release`) calcula la siguiente versión, actualiza
-`VERSION`, `Cargo.toml`, `tauri.conf.json` y el changelog, y crea el commit
-`chore(release): <versión>`.
+`cargo xtask release` calcula la siguiente versión y, con `--write`, actualiza
+`VERSION`, `Cargo.toml` y el changelog. El commit `chore(release): <versión>` y la
+etiqueta se hacen a mano ([desarrollo](DESARROLLO.md#releases)).
 
 ## Ramas y canales
 
@@ -91,15 +87,15 @@ MSI no se publica: no admite pre-releases como `-beta.1`.
   offline: si se pierde, las instalaciones existentes no aceptan más
   actualizaciones.
 - Dos manifiestos, `stable.json` y `beta.json`, que CI actualiza en cada
-  release. Dónde se publican (asset de una release fija o GitHub Pages) se
-  decide en el spike de la fase 0.
+  release. Se publican en la release fija `updater`
+  ([ADR 0007](adr/0007-updater-manifiestos.md)).
 - Los usuarios de beta reciben también las estables cuando son más nuevas.
 
 ## Changelog
 
 `docs/CHANGELOG.md`, en español, con una sección por versión:
-`## 26W52A-0.1.0 (2026-12-21)`. Las notas de la release de GitHub, en inglés,
-se generan a partir de esa sección.
+`## 26W52A-0.1.0 (2026-12-21)`. Las notas de la release de GitHub solo
+remiten a este archivo.
 
 ### Changelog en Zibuu
 

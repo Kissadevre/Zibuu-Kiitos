@@ -1,4 +1,4 @@
-//! Docker panel over SSH (docs/PLAN-1.1.md §3): containers and Compose
+//! Docker panel over SSH (docs/modulos/docker.md): containers and Compose
 //! projects, stats, start/stop/restart, `pull` + `up -d`, shell and logs.
 //! Never `down -v`, `prune` or deleting volumes, images or networks.
 

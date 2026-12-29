@@ -1,4 +1,4 @@
-//! Minecraft servers for the RCON console (docs/PLAN-1.1.md §5).
+//! Minecraft servers for the RCON console (docs/modulos/minecraft.md).
 
 use kiitos_vault::UnlockedVault;
 use serde::{Deserialize, Serialize};

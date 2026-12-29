@@ -1,4 +1,4 @@
-//! Minecraft console over RCON (docs/PLAN-1.1.md §5): through an SSH tunnel
+//! Minecraft console over RCON (docs/modulos/minecraft.md): through an SSH tunnel
 //! to the host (`direct-tcpip`, RCON never exposed) or a direct connection.
 //! `latest.log` follows through `logs.start` with a file source.
 

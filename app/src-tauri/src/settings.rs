@@ -77,6 +77,8 @@ pub struct AppSettings {
     pub update_channel: String,
     pub check_updates: bool,
     pub crash_reports: bool,
+    /// Detailed log, to find out why something fails.
+    pub debug_logging: bool,
     pub sftp_concurrency: u32,
     pub sftp_show_hidden: bool,
     pub monitor_concurrency: u32,
@@ -132,6 +134,7 @@ impl Default for AppSettings {
             update_channel: "stable".into(),
             check_updates: true,
             crash_reports: false,
+            debug_logging: false,
             sftp_concurrency: 3,
             sftp_show_hidden: false,
             monitor_concurrency: 16,

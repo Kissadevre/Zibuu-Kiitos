@@ -66,7 +66,10 @@ pierden (hosts, grupos y monitores siguen ahí). La UI lo advierte al crearla.
   objetos al cargar y fallan con `Object.prototype` congelado (1.0.0 mostraba
   la terminal vacía). `app/tests/tauri-runtime.test.ts` carga esas librerías
   con la configuración de Tauri para que no vuelva a pasar.
-- Capabilities de Tauri por ventana, sin `fs` ni `shell` genéricos.
+- Capabilities de Tauri por ventana, sin `fs` ni `shell` genéricos. Abrir enlaces
+  se limita a direcciones `http` y `https`.
+- El portapapeles se escribe desde Rust (`clipboard_write`); la interfaz no tiene
+  permiso para leerlo con el plugin.
 
 ## Host keys
 
@@ -82,7 +85,14 @@ pierden (hosts, grupos y monitores siguen ahí). La UI lo advierte al crearla.
 - `tracing` con rotación diaria y retención de 14 días.
 - Se registran ids, nunca secretos ni comandos con contraseñas. La salida de
   terminal no se registra salvo que el usuario active el log de sesión.
-- "Copiar diagnóstico" incluye versión, SO y logs recientes, ya sin secretos.
+- "Copiar diagnóstico" incluye versión, SO y logs recientes, ya sin secretos y
+  con la carpeta personal cambiada por `~`.
+- Ajustes → General → Debug añade detalle: nombre de cada comando interno (nunca
+  sus argumentos), errores de la interfaz, y pasos y duración de las conexiones
+  SSH, con dirección y puerto. De `russh` solo se activan los módulos de
+  negociación y autenticación, revisados: no escriben credenciales ni tráfico.
+  Los errores pueden citar usuarios, rutas o mensajes de un servidor; la
+  interfaz avisa de revisarlos antes de compartirlos.
 
 ## Reportes de errores
 

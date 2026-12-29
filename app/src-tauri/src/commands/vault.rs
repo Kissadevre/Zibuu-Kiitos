@@ -8,6 +8,7 @@ use tauri::State;
 use ts_rs::TS;
 
 use crate::error::{AppError, AppResult};
+use crate::logging;
 use crate::settings::{self, AppSettings};
 use crate::state::{AppState, PromptAnswer, VaultStatus};
 
@@ -190,6 +191,9 @@ pub async fn settings_save(
     }
     state.db.set_setting(settings::KEY, &value).await?;
     *current = value.clone();
+    if previous.debug_logging != value.debug_logging {
+        logging::set_debug(value.debug_logging);
+    }
     if previous.language != value.language {
         settings::apply_language(&value.language);
         if let Err(e) = crate::tray::translate(&app) {
@@ -237,25 +241,63 @@ pub async fn app_info(state: S<'_>) -> AppResult<AppInfo> {
     })
 }
 
-/// Recent log lines for "Copiar diagnóstico" (secrets are never logged).
-#[tauri::command]
-pub async fn app_diagnostics(state: S<'_>) -> AppResult<String> {
-    let dirs = crate::paths::dirs();
-    let mut files: Vec<_> = std::fs::read_dir(&dirs.logs)
-        .map(|r| r.filter_map(Result::ok).map(|e| e.path()).collect())
-        .unwrap_or_default();
-    files.sort();
-    let mut log = String::new();
-    if let Some(last) = files.last() {
-        let text = std::fs::read_to_string(last).unwrap_or_default();
-        let lines: Vec<&str> = text.lines().collect();
-        log = lines[lines.len().saturating_sub(200)..].join("\n");
-    }
-    Ok(format!(
-        "Kiitos {}\nOS: {} {}\n\n--- log ---\n{}",
+async fn diagnostics(
+    state: &AppState,
+    log: impl FnOnce(&std::path::Path, bool) -> String,
+) -> String {
+    let debug = state.settings().await.debug_logging;
+    let var = |name| std::env::var(name).unwrap_or_else(|_| "-".into());
+    let text = format!(
+        "Kiitos {}\nOS: {} {}\nWebView: {}\nSession: {} {}\nDebug: {}\n\n--- log ---\n{}",
         state.app_version,
         std::env::consts::OS,
         std::env::consts::ARCH,
-        log
-    ))
+        tauri::webview_version().unwrap_or_else(|_| "-".into()),
+        var("XDG_SESSION_TYPE"),
+        var("XDG_CURRENT_DESKTOP"),
+        if debug { "on" } else { "off" },
+        log(&crate::paths::dirs().logs, debug)
+    );
+    match directories::BaseDirs::new() {
+        Some(dirs) => logging::hide_home(&text, &dirs.home_dir().to_string_lossy()),
+        None => text,
+    }
+}
+
+/// Recent log lines for "Copiar diagnóstico" (secrets are never logged).
+#[tauri::command]
+pub async fn app_diagnostics(state: S<'_>) -> AppResult<String> {
+    Ok(diagnostics(&state, logging::recent).await)
+}
+
+/// Saves the logs of the last days where the user chooses.
+#[tauri::command]
+pub async fn app_diagnostics_save(
+    state: S<'_>,
+    app: tauri::AppHandle,
+) -> AppResult<Option<String>> {
+    let date = kiitos_core::date_ymd(kiitos_core::now_ms());
+    let name = format!("kiitos-log-{date}.txt");
+    let Some(path) = super::portable::pick_save(&app, &name, "Kiitos", &["txt"]).await else {
+        return Ok(None);
+    };
+    let text = diagnostics(&state, |dir, _| logging::last_days(dir)).await;
+    tokio::fs::write(&path, text).await?;
+    Ok(Some(path.display().to_string()))
+}
+
+/// An error seen by the interface; only written with the debug log on.
+#[tauri::command]
+pub fn app_log(message: String) {
+    tracing::debug!("interface: {}", logging::interface_message(&message));
+}
+
+/// Copies text with the system clipboard: the one of the WebView only works
+/// right after a click.
+#[tauri::command]
+pub async fn clipboard_write(app: tauri::AppHandle, text: String) -> AppResult<()> {
+    use tauri_plugin_clipboard_manager::ClipboardExt;
+    app.clipboard()
+        .write_text(text)
+        .map_err(|e| AppError::coded("clipboard", e.to_string()))
 }

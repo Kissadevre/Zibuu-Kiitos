@@ -123,7 +123,7 @@ desde Rust.
 
 | Necesidad | Crate | Nota |
 |---|---|---|
-| Desktop | `tauri` 2 + plugins `updater`, `notification`, `dialog`, `window-state`, `single-instance`, `autostart`, `process`, `opener` | |
+| Desktop | `tauri` 2 + plugins `updater`, `notification`, `dialog`, `window-state`, `single-instance`, `autostart`, `process`, `opener`, `clipboard-manager` | |
 | Async | `tokio` | |
 | SSH | `russh` | Validar agente en Windows y forwarding en el spike. |
 | SFTP | `russh-sftp` | |

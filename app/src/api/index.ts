@@ -123,7 +123,7 @@ export const errorCodes = [
   "db", "migrate", "wrong_password", "vault", "json", "not_found", "locked", "vault_missing",
   "vault_exists", "invalid", "weak_password", "keyring", "cancelled", "no_key", "jump_depth",
   "ssh", "ssh_auth_failed", "ssh_host_key_rejected", "ssh_agent_unavailable", "ssh_timeout",
-  "ssh_key", "ssh_io", "ssh_closed", "local_terminal", "io", "import", "too_large",
+  "ssh_key", "ssh_io", "ssh_closed", "local_terminal", "clipboard", "io", "import", "too_large",
   "deploy_failed", "key", "sftp", "invalid_cron", "no_targets", "automation_busy", "channel_failed", "update",
   "zabbix_http", "zabbix_status", "zabbix_api", "zabbix_decode", "zabbix_version", "zabbix_token", "busy", "backup_invalid", "backup_newer", "unsaved_changes", "changed", "host_changed", "docker_missing", "docker_denied",
   "docker_command", "docker_shell_needs_access", "stats_unsupported", "stats_failed", "systemd_missing", "system_command", "confirm_required", "rcon_io",
@@ -138,7 +138,28 @@ export function isBackendError(e: unknown): e is ErrorPayload {
   return typeof e === "object" && e !== null && "code" in e && "detail" in e;
 }
 
-const call = <T>(cmd: string, args?: Record<string, unknown>) => invoke<T>(cmd, args);
+/**
+ * Reports an error to the log, which only keeps it with Settings → Debug on.
+ * Never pass arguments of a command: they can carry secrets.
+ */
+export function logError(source: string, error: unknown) {
+  const text = isBackendError(error)
+    ? `${error.code}: ${error.detail}`
+    : error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  // Tauri quotes the rejected value when an argument has the wrong type.
+  const safe = text.startsWith("invalid args") ? "invalid args" : text;
+  void invoke("app_log", { message: `${source}: ${safe}` }).catch(() => {});
+}
+
+async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  const started = performance.now();
+  try {
+    return await invoke<T>(cmd, args);
+  } catch (error) {
+    logError(`${cmd} failed after ${Math.round(performance.now() - started)} ms`, error);
+    throw error;
+  }
+}
 
 export const session = {
   last: () => call<WorkspaceLayout | null>('session_last'),
@@ -189,6 +210,10 @@ export const app = {
   /** Quit after the user confirmed discarding unsaved text. */
   quit: () => call<void>("app_quit"),
   diagnostics: () => call<string>("app_diagnostics"),
+  /** Saves the logs of the last days where the user chooses; `null` if cancelled. */
+  saveDiagnostics: () => call<string | null>("app_diagnostics_save"),
+  /** System clipboard; the one of the WebView only works right after a click. */
+  copy: (text: string) => call<void>("clipboard_write", { text }),
   systemLocale: () => call<string | null>("system_locale"),
   getSettings: () => call<AppSettings>("settings_get"),
   saveSettings: (value: AppSettings) => call<AppSettings>("settings_save", { value }),

@@ -46,6 +46,7 @@ const settings: AppSettings = {
   update_channel: "stable",
   check_updates: true,
   crash_reports: false,
+  debug_logging: false,
   sftp_concurrency: 3,
   sftp_show_hidden: false,
   monitor_concurrency: 8,
@@ -245,6 +246,14 @@ async function prompt(event: string, data: object) {
   await emit(event, { request_id, ...data });
   return answer;
 }
+/** Stands in for the system clipboard; selection fallback over plain HTTP. */
+async function copyInBrowser(text:string){
+ if(navigator.clipboard){await navigator.clipboard.writeText(text);return}
+ const previous=document.activeElement as HTMLElement|null
+ const input=document.createElement('textarea');input.value=text;input.style.position='fixed';input.style.opacity='0';input.setAttribute('aria-hidden','true');document.body.append(input);input.select()
+ try{if(!document.execCommand('copy'))throw new Error('Clipboard unavailable')}finally{input.remove();previous?.focus()}
+}
+
 export async function installMock() {
   settings.disabled_modules = [];
   settings.language = "es";
@@ -433,6 +442,13 @@ export async function installMock() {
             data_dir: "/home/operador/.local/share/kiitos",
             log_dir: "/home/operador/.local/share/kiitos/logs",
           };
+        case "app_log":
+          (window as unknown as { __kiitosLog?: string[] }).__kiitosLog = [...((window as unknown as { __kiitosLog?: string[] }).__kiitosLog || []), arg<string>("message")];
+          return;
+        case "clipboard_write":
+          return copyInBrowser(arg<string>("text"));
+        case "app_diagnostics_save":
+          return "/home/operador/kiitos-log-2026-12-28.txt";
         case "app_diagnostics":
           return "Kiitos 0.1.0 · Linux x86_64 · Mock IPC · Sin secretos";
         case "system_locale":

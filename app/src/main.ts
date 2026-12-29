@@ -3,6 +3,7 @@ import { createPinia } from "pinia";
 import { createRouter, createWebHashHistory } from "vue-router";
 import PrimeVue from "primevue/config";
 import App from "./App.vue";
+import { isBackendError, logError } from "./api";
 import { i18n, primeLocale } from "./i18n";
 import { watch } from "vue";
 import { useWorkspace } from "./stores/workspace";
@@ -14,6 +15,8 @@ import "@fontsource/jetbrains-mono/latin-400.css";
 import "@xterm/xterm/css/xterm.css";
 import "./theme/variables.css";
 import "./style.css";
+window.addEventListener("error", event => logError("uncaught", event.error ?? event.message));
+window.addEventListener("unhandledrejection", event => { if (!isBackendError(event.reason)) logError("unhandled", event.reason); });
 async function start() {
   if (import.meta.env.VITE_KIITOS_MOCK === "1")
     await (await import("./mock/backend")).installMock();

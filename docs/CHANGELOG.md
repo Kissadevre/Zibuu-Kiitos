@@ -2,6 +2,11 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## 26W53K-1.3.2-beta.1 (2026-12-29)
+
+- Sistema → Resumen: el selector «Intervalo» queda alineado con los botones
+  «Pausar» y «Actualizar resumen».
+
 ## 26W53J-1.3.1 (2026-12-28)
 
 Reúne la beta 1.3.1-beta.1:

@@ -113,3 +113,13 @@ for (const language of ['es', 'en']) for (const theme of ['dark', 'light'] as co
     expect(errors).toEqual([]); expect(failures).toEqual([]);
   });
 }
+
+for (const language of ['es', 'en']) for (const theme of ['light', 'dark'] as const) test(`interval lines up with the buttons beside it: ${language} ${theme}`, async ({ page }) => {
+  await page.emulateMedia({ colorScheme: theme });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await start(page, '', language); await expect(page.locator('.stats-machine')).toBeVisible();
+  const boxes = await page.locator('.stats-controls .actions').evaluate(el => [...el.querySelectorAll('select, button')].map(item => { const { top, height } = item.getBoundingClientRect(); return { top, height }; }));
+  expect(boxes).toHaveLength(3);
+  for (const box of boxes) { expect(box.top).toBeCloseTo(boxes[0]!.top, 0); expect(box.height).toBeCloseTo(boxes[0]!.height, 0); }
+  await page.screenshot({ animations: 'disabled', path: resolve(`../dev/evidence/session/overview-interval-${language}-${theme}.png`) });
+});

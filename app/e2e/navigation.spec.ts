@@ -82,7 +82,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
                         const width = await page.locator('.action-log').evaluate(el => el.getBoundingClientRect().width);
                         expect(width).toBe(await page.locator('.settings-layout').evaluate(el => el.getBoundingClientRect().width));
                     } else {
-                        await expect(page.locator('.settings-groups > .settings-card')).toHaveCount(2);
+                        await expect(page.locator('.settings-groups > .settings-card')).toHaveCount(sections[i] === 'general' ? 3 : 2);
                         const cards = await page.locator('.settings-groups > .settings-card').evaluateAll(nodes => nodes.map(el => { const box = el.getBoundingClientRect(); return { x: box.x, y: box.y, width: box.width }; }));
                         expect(cards[0]!.width).toBeCloseTo(cards[1]!.width, 1);
                         if (viewport.width <= 1190) expect(cards[1]!.y).toBeGreaterThan(cards[0]!.y);

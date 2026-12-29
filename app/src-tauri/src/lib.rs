@@ -3,6 +3,7 @@
 mod commands;
 mod connect;
 mod error;
+mod logging;
 mod menu;
 mod monitoring;
 mod paths;
@@ -20,122 +21,14 @@ use crate::state::AppState;
 /// Full display version, e.g. `26W52A-MAIN-0.1.0-abc1234` (see docs/RELEASES.md).
 pub const VERSION: &str = env!("KIITOS_VERSION");
 
-fn init_logging() -> Option<tracing_appender::non_blocking::WorkerGuard> {
-    let dirs = paths::dirs();
-    std::fs::create_dir_all(&dirs.logs).ok()?;
-    let appender = tracing_appender::rolling::Builder::new()
-        .rotation(tracing_appender::rolling::Rotation::DAILY)
-        .filename_prefix("kiitos")
-        .filename_suffix("log")
-        .max_log_files(14)
-        .build(&dirs.logs)
-        .ok()?;
-    let (writer, guard) = tracing_appender::non_blocking(appender);
-    let filter = tracing_subscriber::EnvFilter::try_from_env("KIITOS_LOG")
-        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info,russh=warn,sqlx=warn"));
-    let _ = tracing_subscriber::fmt()
-        .with_env_filter(filter)
-        .with_writer(writer)
-        .with_ansi(false)
-        .try_init();
-    Some(guard)
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let _log_guard = init_logging();
+    let _log_guard = logging::init(&paths::dirs().logs);
     kiitos_monitor::init_crypto();
     tracing::info!("starting Kiitos {VERSION}");
 
-    tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            if let Some(w) = app.get_webview_window("main") {
-                let _ = w.unminimize();
-                let _ = w.show();
-                let _ = w.set_focus();
-            }
-        }))
-        .plugin(tauri_plugin_window_state::Builder::default().build())
-        .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_autostart::Builder::new().build())
-        // A (re)load of the interface drops every channel it held: close the
-        // VNC sessions and log streams that fed it, so none stays orphaned.
-        .on_page_load(|webview, payload| {
-            if payload.event() == tauri::webview::PageLoadEvent::Started
-                && let Some(state) = webview.try_state::<Arc<AppState>>()
-            {
-                let state = state.inner().clone();
-                tauri::async_runtime::spawn(async move {
-                    commands::vnc::close_all(&state).await;
-                    commands::server::stop_all_streams(&state).await;
-                });
-            }
-        })
-        .setup(|app| {
-            let db_path = paths::database();
-            if let Some(dir) = db_path.parent() {
-                std::fs::create_dir_all(dir)?;
-                paths::restrict(dir, &db_path);
-            }
-            let handle = app.handle().clone();
-            let mut restore_failed: Option<String> = None;
-            let state = tauri::async_runtime::block_on(async {
-                let db = kiitos_core::Db::open(&db_path).await?;
-                if let Some(dir) = db_path.parent() {
-                    // Again now that the database files exist (first launch).
-                    paths::restrict(dir, &db_path);
-                    if let Some(err) = commands::backup::apply_pending_restore(&db, dir).await {
-                        restore_failed = Some(err);
-                    }
-                }
-                if let Err(e) = db.close_interrupted_runs().await {
-                    tracing::warn!("could not close interrupted automation runs: {e}");
-                }
-                let state = Arc::new(AppState::new(handle, db, VERSION.to_string()).await);
-                settings::apply_language(&state.settings().await.language);
-                state.try_unlock_from_keyring().await;
-                Ok::<_, kiitos_core::CoreError>(state)
-            })?;
-            AppState::spawn_autolock(state.clone());
-            monitoring::spawn(state.clone());
-            commands::zabbix::spawn_poller(state.clone());
-            commands::automations::spawn_scheduler(state.clone());
-            app.manage(state);
-            tray::create(app.handle())?;
-            if cfg!(target_os = "macos") {
-                app.set_menu(menu::macos(app.handle())?)?;
-            }
-            if let Some(err) = restore_failed {
-                use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
-                app.dialog()
-                    .message(kiitos_i18n::t!("restore.failed", error = err))
-                    .title(kiitos_i18n::t!("restore.title"))
-                    .kind(MessageDialogKind::Error)
-                    .show(|_| {});
-            }
-            Ok(())
-        })
-        .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
-                let app = window.app_handle();
-                let state = app.state::<Arc<AppState>>();
-                let close_to_tray =
-                    tauri::async_runtime::block_on(async { state.settings().await.close_to_tray });
-                if close_to_tray && tray::available() {
-                    api.prevent_close();
-                    let _ = window.hide();
-                } else if state.unsaved.load(std::sync::atomic::Ordering::SeqCst) {
-                    // Unsaved editor text: the interface asks first.
-                    api.prevent_close();
-                    let _ = window.emit("app://quit-requested", ());
-                }
-            }
-        })
-        .invoke_handler(tauri::generate_handler![
+    let commands: Box<dyn Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync> =
+        Box::new(tauri::generate_handler![
             commands::vault::vault_status,
             commands::backup::backup_create,
             commands::backup::backup_pick,
@@ -204,6 +97,9 @@ pub fn run() {
             commands::vault::app_set_unsaved,
             commands::vault::app_quit,
             commands::vault::app_diagnostics,
+            commands::vault::app_diagnostics_save,
+            commands::vault::app_log,
+            commands::vault::clipboard_write,
             commands::hosts::hosts_list,
             commands::hosts::host_get,
             commands::hosts::host_save,
@@ -315,7 +211,110 @@ pub fn run() {
             commands::automations::automation_run_hosts,
             commands::updates::update_check,
             commands::updates::update_install,
-        ])
+        ]);
+    let handler = move |invoke: tauri::ipc::Invoke<tauri::Wry>| {
+        let command = invoke.message.command();
+        // Only the name: the arguments can carry secrets.
+        if !logging::is_frequent(command) {
+            tracing::debug!("command {command}");
+        }
+        commands(invoke)
+    };
+
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.show();
+                let _ = w.set_focus();
+            }
+        }))
+        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_autostart::Builder::new().build())
+        // A (re)load of the interface drops every channel it held: close the
+        // VNC sessions and log streams that fed it, so none stays orphaned.
+        .on_page_load(|webview, payload| {
+            if payload.event() == tauri::webview::PageLoadEvent::Started
+                && let Some(state) = webview.try_state::<Arc<AppState>>()
+            {
+                let state = state.inner().clone();
+                tauri::async_runtime::spawn(async move {
+                    commands::vnc::close_all(&state).await;
+                    commands::server::stop_all_streams(&state).await;
+                });
+            }
+        })
+        .setup(|app| {
+            let db_path = paths::database();
+            if let Some(dir) = db_path.parent() {
+                std::fs::create_dir_all(dir)?;
+                paths::restrict(dir, &db_path);
+            }
+            let handle = app.handle().clone();
+            let mut restore_failed: Option<String> = None;
+            let state = tauri::async_runtime::block_on(async {
+                let db = kiitos_core::Db::open(&db_path).await?;
+                if let Some(dir) = db_path.parent() {
+                    // Again now that the database files exist (first launch).
+                    paths::restrict(dir, &db_path);
+                    if let Some(err) = commands::backup::apply_pending_restore(&db, dir).await {
+                        restore_failed = Some(err);
+                    }
+                }
+                if let Err(e) = db.close_interrupted_runs().await {
+                    tracing::warn!("could not close interrupted automation runs: {e}");
+                }
+                let state = Arc::new(AppState::new(handle, db, VERSION.to_string()).await);
+                let saved = state.settings().await;
+                settings::apply_language(&saved.language);
+                if saved.debug_logging {
+                    logging::set_debug(true);
+                }
+                state.try_unlock_from_keyring().await;
+                Ok::<_, kiitos_core::CoreError>(state)
+            })?;
+            AppState::spawn_autolock(state.clone());
+            monitoring::spawn(state.clone());
+            commands::zabbix::spawn_poller(state.clone());
+            commands::automations::spawn_scheduler(state.clone());
+            app.manage(state);
+            tray::create(app.handle())?;
+            if cfg!(target_os = "macos") {
+                app.set_menu(menu::macos(app.handle())?)?;
+            }
+            if let Some(err) = restore_failed {
+                use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+                app.dialog()
+                    .message(kiitos_i18n::t!("restore.failed", error = err))
+                    .title(kiitos_i18n::t!("restore.title"))
+                    .kind(MessageDialogKind::Error)
+                    .show(|_| {});
+            }
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                let app = window.app_handle();
+                let state = app.state::<Arc<AppState>>();
+                let close_to_tray =
+                    tauri::async_runtime::block_on(async { state.settings().await.close_to_tray });
+                if close_to_tray && tray::available() {
+                    api.prevent_close();
+                    let _ = window.hide();
+                } else if state.unsaved.load(std::sync::atomic::Ordering::SeqCst) {
+                    // Unsaved editor text: the interface asks first.
+                    api.prevent_close();
+                    let _ = window.emit("app://quit-requested", ());
+                }
+            }
+        })
+        .invoke_handler(handler)
         .build(tauri::generate_context!())
         .expect("error while building Kiitos")
         .run(|app, event| {

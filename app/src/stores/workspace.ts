@@ -271,6 +271,8 @@ export const useWorkspace = defineStore("workspace", () => {
     notices.value = notices.value.filter((n) => n.id !== id);
   }
   function error(e: unknown) {
+    // Failed commands are already in the log; this adds the rest.
+    if (!api.isBackendError(e)) api.logError("interface", e);
     if (api.isBackendError(e)) {
       if (e.code === "locked" && !vault.value.unlocked) return;
       const key = `errors.${e.code}`;

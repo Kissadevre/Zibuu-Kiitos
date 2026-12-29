@@ -173,7 +173,28 @@ pub async fn build_chain(state: &AppState, host_id: &str) -> AppResult<Vec<Conne
 /// Opens a fresh connection to a host.
 pub async fn connect_fresh(state: &Arc<AppState>, host_id: &str) -> AppResult<SshConnection> {
     let chain = build_chain(state, host_id).await?;
-    Ok(connect_chain(chain, verifier(state.clone())).await?)
+    for (hop, target) in chain.iter().enumerate() {
+        tracing::debug!(
+            "ssh {host_id}: hop {} of {}: {}:{}, {}",
+            hop + 1,
+            chain.len(),
+            target.address,
+            target.port,
+            match &target.auth {
+                AuthCredential::Password(_) => "password",
+                AuthCredential::Key { .. } => "key",
+                AuthCredential::Agent { .. } => "agent",
+            }
+        );
+    }
+    let started = std::time::Instant::now();
+    let result = connect_chain(chain, verifier(state.clone())).await;
+    let ms = started.elapsed().as_millis();
+    match &result {
+        Ok(_) => tracing::debug!("ssh {host_id}: connected in {ms} ms"),
+        Err(e) => tracing::debug!("ssh {host_id}: failed after {ms} ms: {e}"),
+    }
+    Ok(result?)
 }
 
 fn same_destination(a: &[ResolvedHost], b: &[ResolvedHost]) -> bool {

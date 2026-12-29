@@ -35,4 +35,11 @@ describe("tauri runtime", () => {
       }),
     ).not.toThrow();
   });
+
+  // Allowing the command without addresses rejects every link (1.3.0).
+  it("opens web links, and only web links", () => {
+    const { permissions } = JSON.parse(readFileSync(new URL("../src-tauri/capabilities/default.json", import.meta.url), "utf8"));
+    const opener = permissions.filter((p: string | { identifier: string }) => (typeof p === "string" ? p : p.identifier).startsWith("opener:"));
+    expect(opener).toEqual([{ identifier: "opener:allow-open-url", allow: [{ url: "https://*" }, { url: "http://*" }] }]);
+  });
 });

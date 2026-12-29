@@ -70,6 +70,7 @@
   "ssh_key": "The key could not be read. Check the format and the passphrase.",
   "ssh_io": "The SSH connection was interrupted. Check the network and reconnect.",
   "ssh_closed": "The SSH session was closed. You can connect again.",
+  "clipboard": "Could not copy to the system clipboard.",
   "local_terminal": "The local terminal could not be opened. Check the configured shell.",
   "io": "The file could not be read or written. Check the path and the permissions.",
   "import": "The file could not be imported. Check its format.",

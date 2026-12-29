@@ -70,6 +70,7 @@
   "ssh_key": "No se pudo leer la llave. Revisa el formato y la passphrase.",
   "ssh_io": "Se interrumpió la conexión SSH. Comprueba la red y reconecta.",
   "ssh_closed": "La sesión SSH se cerró. Puedes volver a conectar.",
+  "clipboard": "No se pudo copiar al portapapeles del sistema.",
   "local_terminal": "No se pudo abrir la terminal local. Revisa la shell configurada.",
   "io": "No se pudo leer o escribir el archivo. Revisa la ruta y los permisos.",
   "import": "No se pudo importar el archivo. Revisa el formato.",

@@ -21,7 +21,11 @@ language: string, agent_path: string | null,
 /**
  * `stable` or `beta`.
  */
-update_channel: string, check_updates: boolean, crash_reports: boolean, sftp_concurrency: number, sftp_show_hidden: boolean, monitor_concurrency: number, 
+update_channel: string, check_updates: boolean, crash_reports: boolean, 
+/**
+ * Detailed log, to find out why something fails.
+ */
+debug_logging: boolean, sftp_concurrency: number, sftp_show_hidden: boolean, monitor_concurrency: number, 
 /**
  * Seconds between readings of the server overview (2–60).
  */

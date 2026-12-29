@@ -277,3 +277,19 @@ for (const scenario of ['locked', 'fresh']) for (const keyring of [true, false])
   expect(await gap()).toBeCloseTo(24, 0);
   if (scenario === 'locked') await page.screenshot({ animations: 'disabled', path: resolve(`../dev/evidence/session/vault-${keyring ? 'keyring' : 'no-keyring'}.png`) });
 });
+
+test('debug setting is saved and the diagnostics can be copied and saved', async ({ page }) => {
+  await page.goto('/?scenario=workspace#/settings'); await settle(page);
+  await page.getByRole('button', { name: 'General', exact: true }).click();
+  const debug = page.getByRole('checkbox', { name: 'Registrar más detalle en los logs', exact: true });
+  await expect(debug).not.toBeChecked(); await debug.check();
+  await page.screenshot({ animations: 'disabled', path: resolve('../dev/evidence/session/settings-debug.png') });
+  await page.getByRole('button', { name: 'Guardar ajustes', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('kiitos-mock-settings') || '{}').debug_logging)).toBe(true);
+  await page.getByRole('button', { name: 'Acerca de', exact: true }).click();
+  await page.getByRole('button', { name: 'Copiar diagnóstico', exact: true }).click();
+  await expect(page.locator('.toast').filter({ hasText: 'Copiado' })).toBeVisible();
+  await page.getByRole('button', { name: 'Guardar diagnóstico…', exact: true }).click();
+  await expect(page.locator('.toast').filter({ hasText: 'Diagnóstico guardado' })).toBeVisible();
+  await page.screenshot({ animations: 'disabled', path: resolve('../dev/evidence/session/settings-about.png') });
+});

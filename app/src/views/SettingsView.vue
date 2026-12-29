@@ -16,6 +16,7 @@ import { applyLanguage } from "../utils/language";
 import {
   ShieldCheck,
   Copy,
+  Download,
   ExternalLink,
   LockKeyhole,
 } from "lucide-vue-next";
@@ -177,6 +178,12 @@ async function diagnostics() {
     s.notify(t("app.copied"));
   });
 }
+async function saveDiagnostics() {
+  await s.run(async () => {
+    const path = await app.saveDiagnostics();
+    if (path) s.notify(t("settings.diagnosticsSaved"), path);
+  });
+}
 function close() {
   current.value = "";
   next.value = "";
@@ -287,9 +294,10 @@ onBeforeUnmount(() => {
         <template v-if="section === 'general'">
           <section class="card settings-card"><h2>{{ t('settings.behavior') }}</h2><FieldGrid :fields="general.slice(0, 3)" :model="draft as unknown as Record<string, unknown>" /><label class="check editor-backup-setting"><input type="checkbox" :checked="editorSettings.backup" @change="editorSettings.setBackup(($event.target as HTMLInputElement).checked)" />{{ t('editor.backupSetting') }}</label></section>
           <section class="card settings-card"><h2>{{ t('settings.updates') }}</h2><FieldGrid :fields="general.slice(3)" :model="draft as unknown as Record<string, unknown>" /><UiButton class="mt" :label="t('settings.updater')" :loading="updateBusy" @click="checkUpdates" /></section>
+          <section class="card settings-card"><h2>{{ t('settings.debug') }}</h2><FieldGrid :fields="[{ key: 'debug_logging', label: 'settings.debugLogging', kind: 'checkbox' }]" :model="draft as unknown as Record<string, unknown>" /><p class="muted mt">{{ t('settings.debugHint') }}</p></section>
         </template>
         <template v-if="section === 'about'">
-          <section class="card settings-card"><div class="about-brand"><BrandLogo decorative /><h2 class="sr-only">{{ t("app.brand") }}</h2></div><p>{{ t('settings.product') }}</p><p><a href="https://zibuu.net/" class="text-link about-link" :aria-label="t('settings.openZibuu')" @click.prevent="s.run(() => openUrl('https://zibuu.net/'))">{{ t('settings.zibuuWebsite') }} <ExternalLink :size="16" aria-hidden="true" /></a></p><p>{{ t('settings.zibuu') }}</p><UiButton :label="t('settings.diagnostics')" @click="diagnostics"><Copy :size="16" />{{ t('settings.diagnostics') }}</UiButton></section>
+          <section class="card settings-card"><div class="about-brand"><BrandLogo decorative /><h2 class="sr-only">{{ t("app.brand") }}</h2></div><p>{{ t('settings.product') }}</p><p><a href="https://zibuu.net/" class="text-link about-link" :aria-label="t('settings.openZibuu')" @click.prevent="s.run(() => openUrl('https://zibuu.net/'))">{{ t('settings.zibuuWebsite') }} <ExternalLink :size="16" aria-hidden="true" /></a></p><p>{{ t('settings.zibuu') }}</p><div class="backup-actions"><UiButton :label="t('settings.diagnostics')" @click="diagnostics"><Copy :size="16" />{{ t('settings.diagnostics') }}</UiButton> <UiButton :label="t('settings.saveDiagnostics')" @click="saveDiagnostics"><Download :size="16" />{{ t('settings.saveDiagnostics') }}</UiButton></div><p class="muted mt">{{ t('settings.diagnosticsHint') }}</p></section>
           <section class="card settings-card">
 <h2>{{ t('settings.installation') }}</h2><dl class="about-info">
             <dt>{{ t('app.version') }}</dt><dd class="mono">{{ s.info?.version }}</dd>

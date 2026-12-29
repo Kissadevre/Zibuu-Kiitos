@@ -120,5 +120,11 @@ activado. Un respaldo restaurado trae los módulos que tenía el equipo de orige
 - Versión completa visible en "Acerca de" (`26W52A-MAIN-0.1.0-abc1234`).
 - "Acerca de" indica que Kiitos es un producto de Zibuu Studios y enlaza a
   [zibuu.net](https://zibuu.net/).
-- Botón "Copiar diagnóstico" para abrir issues.
+- "Copiar diagnóstico" copia los datos del equipo y el final del log de hoy;
+  "Guardar diagnóstico…" guarda en un archivo los logs de los últimos 3 días
+  (hasta 10 MB).
+- Ajustes → General → Debug: registra más detalle, sin reiniciar. Para informar
+  de un fallo: activarlo, guardar los ajustes, repetir lo que falla y copiar o
+  guardar el diagnóstico. Qué se registra: [Seguridad](../SEGURIDAD.md#logs-y-diagnóstico).
+  La variable `KIITOS_LOG` tiene prioridad sobre este ajuste.
 - Reportes de errores opt-in (servicio pendiente).

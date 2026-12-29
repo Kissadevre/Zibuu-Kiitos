@@ -1,7 +1,8 @@
 # ADR 0002: Monitoreo y automatizaciones solo con la app abierta
 
 - Estado: Aceptado
-- Fecha: 2026-12-21
+- Fecha: 2026-12-21. Ratificado el 2026-12-29: se valoró un servicio opcional para
+  seguir con el monitoreo y Zabbix al cerrar la app, y se descartó.
 
 ## Contexto
 
@@ -25,5 +26,3 @@ del sistema.
   por automatización: omitir (por defecto) o ejecutar una vez al abrir.
 - Las alertas solo salen con la app abierta; Kiitos complementa a Zabbix, no
   lo reemplaza.
-- El motor vive en crates independientes de Tauri, así un daemon futuro podría
-  reutilizarlo.

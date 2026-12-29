@@ -1,6 +1,6 @@
 # Módulo: SFTP
 
-Explorador y transferencias de archivos por SFTP. Hito 0.3.
+Explorador y transferencias de archivos por SFTP.
 
 ## Funciones
 
@@ -9,7 +9,7 @@ Explorador y transferencias de archivos por SFTP. Hito 0.3.
 - **Local↔remoto** y **remoto↔remoto**. En remoto↔remoto los datos pasan por el
   equipo del usuario (descarga y subida en streaming, sin archivo temporal); la
   UI lo indica y muestra la velocidad.
-- Arrastrar y soltar entre paneles y desde el explorador del SO.
+- Arrastrar y soltar entre paneles.
 - **Cola de transferencias** con concurrencia configurable, progreso, velocidad,
   tiempo restante, pausa, cancelación y reintento.
 - **Reanudación** de transferencias interrumpidas cuando el destino permite
@@ -27,10 +27,7 @@ Explorador y transferencias de archivos por SFTP. Hito 0.3.
 - Reutiliza la conexión SSH del host si ya hay una sesión abierta; si no, abre
   una propia.
 - Las carpetas se transfieren de forma recursiva respetando la cola.
-- Los enlaces simbólicos se muestran como tales; seguirlos al copiar es una
-  opción.
+- Los enlaces simbólicos se muestran como tales y no se siguen al copiar carpetas.
 
-## Después de 0.3
-
-Editar un archivo remoto en el editor local con subida automática al guardar,
-sincronizar carpetas, comparar carpetas.
+Los archivos de texto se abren en el [editor](editor.md). Sincronizar y comparar
+carpetas son [ideas](../ROADMAP.md#ideas).

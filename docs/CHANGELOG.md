@@ -2,6 +2,20 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## Sin versión (2026-12-29)
+
+- Releases: cada estable lleva también su changelog en Zibuu
+  ([releases](RELEASES.md#changelog-en-zibuu)).
+- Documentación al día con la 1.3.2:
+  - corregido lo que no coincidía con la app: ping en Windows, bandeja, SNMP v3,
+    perfiles de terminal, sudo en automatizaciones, comprobación de
+    actualizaciones, modelo de datos y lo que prueba CI;
+  - el índice, la visión y los README incluyen todos los módulos;
+  - sin daemon: se valoró de nuevo y sigue descartado
+    ([ADR 0002](adr/0002-sin-daemon.md));
+  - retirados los planes de la 1.1 y la 1.3, ya publicados, y los mockups,
+    anteriores al rediseño de la 1.2. Siguen en el historial de Git.
+
 ## 26W53L-1.3.2 (2026-12-29)
 
 Reúne la beta 1.3.2-beta.1:
@@ -134,7 +148,7 @@ Límites conocidos en [PENDIENTES](PENDIENTES.md).
 - Seguridad: zbus 5.19.1 y 6.9.0 (RUSTSEC-2026-0724: en Linux, un mensaje de
   D-Bus podía cortar la conexión de Kiitos con el escritorio) y field-offset
   0.3.8 (la versión anterior fue retirada).
-- Documentación: [plan de la 1.3](PLAN-1.3.md) (idiomas, panel del servidor y
+- Documentación: plan de la 1.3 (idiomas, panel del servidor y
   restaurar la sesión).
 
 ## 26W52P-1.2.0-beta.6 (2026-12-25)
@@ -277,7 +291,7 @@ Límites conocidos en [PENDIENTES](PENDIENTES.md).
 - La carpeta de datos queda en 0700 y la base en 0600 al arrancar.
 - El llavero del sistema se consulta fuera de los hilos de la app y con un
   límite de 5 s: un servicio de secretos que no responde ya no congela Kiitos.
-- Plan de la 1.1 ([PLAN-1.1](PLAN-1.1.md)) con ADR 0009 (respaldo cifrado)
+- Plan de la 1.1 con ADR 0009 (respaldo cifrado)
   y ADR 0010 (acciones en servidores).
 - Zabbix: si el servidor web bloquea la API (por ejemplo un 403 de nginx en
   `api_jsonrpc.php`), Kiitos lo dice con claridad en lugar de pedir revisar la

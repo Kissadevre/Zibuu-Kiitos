@@ -10,8 +10,8 @@
 
 ARM64 en Windows y Linux queda pendiente ([PENDIENTES](PENDIENTES.md)).
 
-Pruebas manuales en Ubuntu y macOS. Windows se valida con CI (compilación,
-tests y E2E); antes de la 1.0 conviene una prueba manual en una VM.
+Pruebas manuales en Ubuntu y macOS. En Windows, CI compila y ejecuta los tests; la
+prueba manual sigue [pendiente](PENDIENTES.md#por-comprobar).
 
 ## Diferencias que afectan al diseño
 
@@ -27,9 +27,9 @@ tests y E2E); antes de la 1.0 conviene una prueba manual en una VM.
 
 | Sistema | Implementación | Requisito |
 |---|---|---|
-| Linux | Socket ICMP sin privilegios (`SOCK_DGRAM`) | El grupo del usuario dentro de `net.ipv4.ping_group_range`; systemd lo abre para todos por defecto en distros modernas. |
-| macOS | Socket ICMP `SOCK_DGRAM` | Ninguno. |
-| Windows | API `IcmpSendEcho2` (`iphlpapi`) | Ninguno (los raw sockets exigirían administrador). |
+| Linux | Socket ICMP sin privilegios (`SOCK_DGRAM`) | El grupo del usuario dentro de `net.ipv4.ping_group_range`; systemd lo abre para todos por defecto en distros modernas. Si no se puede, usa el `ping` del sistema. |
+| macOS | Socket ICMP `SOCK_DGRAM`, con el `ping` del sistema como respaldo | Ninguno. |
+| Windows | `ping` del sistema | Ninguno (los raw sockets exigirían administrador). |
 
 Si el ping no está disponible, el monitor lo informa y sugiere usar TCP.
 
@@ -41,7 +41,7 @@ Si el ping no está disponible, el monitor lo informa y sugiere usar TCP.
 | Windows | Named pipe `\\.\pipe\openssh-ssh-agent` (OpenSSH de Windows) y Pageant |
 
 En macOS, una app abierta desde el Dock puede no heredar `SSH_AUTH_SOCK` de la
-shell: se intenta leerla de `launchctl` y se permite fijar la ruta en Ajustes.
+shell: la ruta del agente se puede fijar en Ajustes → General.
 
 ### Keyring
 
@@ -57,17 +57,16 @@ equipo" se oculta.
 ### Bandeja del sistema
 
 En GNOME, el icono de bandeja necesita la extensión AppIndicator (Ubuntu la
-trae activada). Si no hay bandeja disponible, cerrar la ventana minimiza en
-lugar de ocultar.
+trae activada). Si no hay bandeja disponible, cerrar la ventana cierra
+Kiitos.
 
 ### Rutas
 
-Directorios de datos, configuración y logs por plataforma con `directories`
-(identificador `net.zibuu.kiitos`). Ver [arquitectura](ARQUITECTURA.md#persistencia).
+Directorio de datos por plataforma con `directories`, con los logs dentro. Ver [arquitectura](ARQUITECTURA.md#persistencia).
 
 ## Instalación sin firma
 
-Al principio los instaladores no se firman ([ADR 0005](adr/0005-proyecto-publico.md)):
+Los instaladores no se firman ([ADR 0005](adr/0005-proyecto-publico.md)):
 
 - **macOS**: Gatekeeper bloquea la primera apertura. Hay que ir a Ajustes del
   sistema → Privacidad y seguridad → "Abrir igualmente".
@@ -76,4 +75,4 @@ Al principio los instaladores no se firman ([ADR 0005](adr/0005-proyecto-publico
 - **Linux**: sin advertencias. AppImage necesita FUSE 2 (`libfuse2t64` en
   Ubuntu 24.04).
 
-El README debe explicar estos pasos.
+También están en la [guía de uso](USUARIO.md#instalación).

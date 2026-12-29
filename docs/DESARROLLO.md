@@ -64,6 +64,6 @@ cargo xtask release --channel beta --write    # actualiza Cargo.toml, VERSION y 
 ```
 
 Después: `cargo update -w`, commit `chore(release): <versión>`, etiqueta con
-la versión (`git tag 26W52A-0.1.0-beta.1`) y push de la etiqueta. El workflow
+la versión (`git tag <versión>`) y push de la etiqueta. El workflow
 `release` compila los tres sistemas, publica la release y actualiza los
 manifiestos del updater ([RELEASES](RELEASES.md), [ADR 0007](adr/0007-updater-manifiestos.md)).

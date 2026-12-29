@@ -1,7 +1,7 @@
 # Módulo: Importar y exportar
 
-Mover la configuración entre equipos o respaldarla. Nunca incluye secretos. Hito
-0.1 (hosts y grupos); cada módulo posterior añade su sección.
+Mover la configuración entre equipos o compartirla. Nunca incluye secretos; para
+guardarlo todo está el [respaldo](respaldo.md).
 
 ## Exportar
 
@@ -12,7 +12,7 @@ Mover la configuración entre equipos o respaldarla. Nunca incluye secretos. Hit
   "format": "kiitos-export",
   "schema": 1,
   "exported_at": "2026-12-21T12:00:00Z",
-  "app_version": "26W52A-MAIN-0.1.0",
+  "app_version": "26W53L-MAIN-1.3.2-abc1234",
   "sections": {
     "groups": [],
     "hosts": [],

@@ -1,7 +1,7 @@
 # Docker
 
 Módulo de la barra lateral para ver y operar Docker en un host por SSH, sin
-agentes. Plan en [PLAN-1.1 §3](../PLAN-1.1.md#3-panel-de-docker). Las bases
+agentes. Las bases
 (sudo, registro de acciones y logs) están en
 [acciones en servidores](acciones-servidor.md).
 

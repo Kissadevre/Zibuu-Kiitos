@@ -23,15 +23,16 @@ toda la lógica y una WebView que muestra la interfaz en Vue 3.
 │ ├─ kiitos-rcon       cliente RCON (consola de Minecraft)             │
 │ ├─ kiitos-vnc        negociación y autenticación VNC (escritorios)   │
 │ ├─ kiitos-automation flujos, ejecución multi-host, cron              │
-│ └─ kiitos-portable   importar/exportar (JSON, ssh_config, CSV)       │
+│ ├─ kiitos-portable   importar/exportar (JSON, ssh_config, CSV)       │
+│ ├─ kiitos-stats      resumen del servidor (CPU, memoria, discos…)    │
+│ └─ kiitos-i18n       textos que escribe Rust, por idioma             │
 │ SQLite (sqlx) en el directorio de datos del usuario                  │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-Los crates no dependen de Tauri, salvo `app`. Así se pueden probar solos y,
-si algún día existe un componente de servidor, reutilizarlos.
+Los crates no dependen de Tauri, salvo `app`. Así se pueden probar solos.
 
-## Estructura del repositorio (prevista)
+## Estructura del repositorio
 
 ```
 Zibuu-Kiitos/
@@ -47,23 +48,30 @@ Zibuu-Kiitos/
 │   ├── kiitos-rcon/
 │   ├── kiitos-vnc/
 │   ├── kiitos-automation/
-│   └── kiitos-portable/
+│   ├── kiitos-portable/
+│   ├── kiitos-stats/
+│   └── kiitos-i18n/
 ├── app/
 │   ├── src-tauri/             # crate `kiitos` (binario Tauri)
 │   │   ├── src/commands/      # un módulo por área: hosts, ssh, sftp…
 │   │   ├── capabilities/      # permisos de Tauri por ventana
 │   │   └── tauri.conf.json
 │   ├── src/                   # Vue 3
-│   │   ├── modules/           # una carpeta por módulo funcional
+│   │   ├── api/               # contrato con Rust: commands y eventos
+│   │   ├── views/             # una pantalla por módulo
 │   │   ├── components/
 │   │   ├── stores/            # Pinia
-│   │   ├── locales/           # vue-i18n (es primero)
+│   │   ├── theme/             # tokens de color y medidas
+│   │   ├── locales/           # un JSON por módulo, en es/ y en/
+│   │   ├── mock/              # backend simulado para el navegador
 │   │   └── bindings/          # tipos TS generados desde Rust
+│   ├── tests/                 # Vitest
+│   ├── e2e/                   # Playwright
 │   ├── package.json           # pnpm
 │   └── vite.config.ts
 ├── crates/kiitos-core/migrations/  # sqlx, SQL versionado
 ├── xtask/                     # `cargo xtask release` (versionado)
-├── tests/docker/              # OpenSSH de pruebas para integración
+├── tests/docker/              # OpenSSH, VNC, bases de datos y Zabbix de pruebas
 ├── scripts/                   # gen-bindings.sh, test-integration.sh
 ├── docs/
 ├── VERSION                    # versión de release (ver RELEASES.md)
@@ -112,7 +120,7 @@ desde Rust.
 
 ## Persistencia
 
-- SQLite con `sqlx`, migraciones en `migrations/` aplicadas al iniciar.
+- SQLite con `sqlx`, migraciones en `crates/kiitos-core/migrations/` aplicadas al iniciar.
 - Modo WAL; una sola conexión de escritura.
 - Ubicación: directorio de datos de la plataforma (`directories`):
   `~/.local/share/kiitos` en Linux, `~/Library/Application Support/net.zibuu.kiitos`
@@ -125,9 +133,9 @@ desde Rust.
 |---|---|---|
 | Desktop | `tauri` 2 + plugins `updater`, `notification`, `dialog`, `window-state`, `single-instance`, `autostart`, `process`, `opener`, `clipboard-manager` | |
 | Async | `tokio` | |
-| SSH | `russh` | Validar agente en Windows y forwarding en el spike. |
+| SSH | `russh` | Con `ring` ([ADR 0008](adr/0008-ring-y-sin-chrono.md)). |
 | SFTP | `russh-sftp` | |
-| Llaves | `ssh-key` | Generación, formatos OpenSSH; PEM/PPK a confirmar. |
+| Llaves | `ssh-key` | Generación y formatos OpenSSH, PEM y PuTTY. |
 | Terminal local | `portable-pty` | ConPTY en Windows. |
 | Base de datos | `sqlx` (SQLite) | |
 | Cifrado | `argon2`, `chacha20poly1305`, `zeroize`, `secrecy` | |
@@ -136,16 +144,17 @@ desde Rust.
 | DNS | `hickory-resolver` | |
 | ICMP | `surge-ping` (Linux/macOS) y `ping` del sistema (Windows y respaldo) | Ver [multiplataforma](MULTIPLATAFORMA.md). |
 | TLS | `rustls`, `x509-parser` | Check de certificados. |
-| SNMP | cliente v2c propio (`kiitos-monitor::snmp`) | v3 pendiente. |
+| SNMP | cliente v2c propio (`kiitos-monitor::snmp`) | v3 [pendiente](PENDIENTES.md). |
 | Bases de datos (checks) | `sqlx` (MySQL, Postgres), `redis` | |
 | Cron | `croner` + `jiff` | Sin `chrono` ([ADR 0008](adr/0008-ring-y-sin-chrono.md)). |
 | Logs | `tracing` + `tracing-appender` | Rotación diaria, sin secretos. |
 
-Las versiones exactas se fijan al iniciar el desarrollo y pasan por la revisión
-de dependencias (`cargo-deny`, `osv-scanner`).
+Las versiones exactas están en `Cargo.lock` y `app/pnpm-lock.yaml`, y pasan por la
+revisión de dependencias (`cargo-deny`, `osv-scanner`).
 
 ## Dependencias principales (frontend)
 
 Vue 3, TypeScript, Vite, pnpm, PrimeVue (tema Aura, modo styled), Tailwind CSS
 (solo layout y espaciado), Pinia, vue-router, vue-i18n, xterm.js (addons fit,
-webgl, search, web-links, unicode11), ECharts (vue-echarts), Vitest.
+webgl, search, web-links, unicode11), ECharts, CodeMirror 6 (editor), noVNC
+(escritorios), Vitest.

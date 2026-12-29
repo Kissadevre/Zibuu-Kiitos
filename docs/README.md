@@ -1,6 +1,6 @@
 # Documentación de Kiitos
 
-Documentación de Kiitos. Para usar la app, empieza por la
+Para usar la app, empieza por la
 [guía de uso](USUARIO.md).
 
 ## Producto
@@ -8,7 +8,6 @@ Documentación de Kiitos. Para usar la app, empieza por la
 - [Guía de uso](USUARIO.md)
 - [Visión y alcance](VISION.md)
 - [Roadmap](ROADMAP.md)
-- [Plan de la 1.3](PLAN-1.3.md)
 - [Pendientes](PENDIENTES.md)
 
 ## Diseño técnico
@@ -23,7 +22,6 @@ Documentación de Kiitos. Para usar la app, empieza por la
 - [Guía de interfaz (UI/UX)](UI.md)
 - [Idiomas](IDIOMAS.md)
 - [Identidad de marca](marca/README.md)
-- [Mockups](mockups/README.md)
 
 ## Módulos
 
@@ -34,7 +32,14 @@ Documentación de Kiitos. Para usar la app, empieza por la
 - [Monitoreo](modulos/monitoreo.md)
 - [Zabbix](modulos/zabbix.md)
 - [Automatizaciones](modulos/automatizaciones.md)
+- [Acciones en servidores: sudo, registro y logs](modulos/acciones-servidor.md)
+- [Editor de archivos remotos](modulos/editor.md)
+- [Docker](modulos/docker.md)
+- [Sistema](modulos/sistema.md)
+- [Minecraft](modulos/minecraft.md)
+- [Escritorios](modulos/escritorios.md)
 - [Importar y exportar](modulos/importar-exportar.md)
+- [Respaldo](modulos/respaldo.md)
 - [Aplicación](modulos/aplicacion.md)
 
 ## Decisiones de arquitectura (ADR)
@@ -47,6 +52,9 @@ Documentación de Kiitos. Para usar la app, empieza por la
 - [0006: Contrato IPC con tipos generados por ts-rs](adr/0006-contrato-ipc-ts-rs.md)
 - [0007: Manifiestos del updater en una release fija](adr/0007-updater-manifiestos.md)
 - [0008: `ring` como proveedor criptográfico y sin `chrono`](adr/0008-ring-y-sin-chrono.md)
+- [0009: Respaldo cifrado con secretos](adr/0009-respaldo-cifrado.md)
+- [0010: Acciones en servidores con sudo, confirmaciones y auditoría](adr/0010-acciones-en-servidores.md)
+- [0011: Escritorios remotos con noVNC y autenticación en Rust](adr/0011-vnc.md)
 
 ## Historial
 

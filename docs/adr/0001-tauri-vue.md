@@ -31,5 +31,4 @@ paquetes. La lógica vive en crates Rust independientes de Tauri.
 - Cada sistema usa una WebView distinta; hay que probar en las tres
   ([multiplataforma](../MULTIPLATAFORMA.md)).
 - Los secretos se quedan en Rust y la WebView solo recibe metadatos.
-- Patrones familiares de Laravel se replican con crates: migraciones (`sqlx`)
-  y validación declarativa (`validator`).
+- Las migraciones, familiares en Laravel, las cubre `sqlx`.

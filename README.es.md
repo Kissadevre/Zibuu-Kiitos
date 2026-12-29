@@ -22,6 +22,11 @@ administrador de sistemas:
   comandos SSH, UDP/SNMP y bases de datos, con alertas.
 - **Integración con Zabbix** (7.0 LTS en adelante): problemas, métricas y
   gráficas de uno o varios servidores Zabbix, con reconocimiento de problemas.
+- **Administración del servidor**: resumen de CPU, memoria y discos, servicios de
+  systemd, logs en vivo, contenedores Docker y edición de archivos remotos.
+- **Escritorios remotos** por VNC, uno a uno o en mosaico, y **consola RCON** para
+  servidores de Minecraft.
+- **Respaldo cifrado** de toda la configuración, secretos incluidos.
 
 El monitoreo y las automatizaciones programadas funcionan mientras la app está
 abierta (puede quedar en la bandeja del sistema). No hay servicio en segundo
@@ -29,8 +34,11 @@ plano ni cuenta en la nube.
 
 ## Estado
 
-**En desarrollo** hacia la 1.0. El diseño y la [guía de uso](docs/USUARIO.md)
-están en [`docs/`](docs/README.md).
+Estable, en español e inglés. Descárgalo en
+[Releases](https://github.com/Kissadevre/Zibuu-Kiitos/releases/latest). La
+[guía de uso](docs/USUARIO.md) explica la instalación, con los avisos de macOS y
+Windows por no estar firmado, y cada módulo. El diseño está en
+[`docs/`](docs/README.md).
 
 ## Plataformas
 

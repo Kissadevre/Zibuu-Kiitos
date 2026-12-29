@@ -1,11 +1,11 @@
 # Módulo: Zabbix
 
-Consulta de uno o varios servidores Zabbix desde Kiitos. Hito 0.5.
+Consulta de uno o varios servidores Zabbix desde Kiitos.
 
 ## Versiones soportadas
 
-Zabbix **7.0 LTS en adelante** (7.0, 7.2, 7.4 y siguientes). En CI se prueba
-contra 7.0 y la última versión estable con Docker.
+Zabbix **7.0 LTS en adelante** (7.0, 7.2, 7.4 y siguientes). CI prueba contra un
+Zabbix 7.0 real con Docker.
 
 ## Conexión
 
@@ -30,7 +30,7 @@ contra 7.0 y la última versión estable con Docker.
 ## Funciones
 
 - **Problemas** activos de todos los servidores en una sola vista, filtrables
-  por severidad, servidor, grupo o host. Actualización periódica
+  por severidad, servidor o host. Actualización periódica
   (por defecto cada 30 s) y notificación nativa al aparecer uno nuevo
   (configurable por severidad mínima).
 - **Reconocer y cerrar** problemas (`event.acknowledge`), uno a uno o varios a
@@ -54,8 +54,7 @@ contra 7.0 y la última versión estable con Docker.
 
 ## Métodos de la API usados
 
-`apiinfo.version`, `host.get`, `hostgroup.get`, `problem.get`, `event.get`,
-`trigger.get`, `item.get`, `history.get`, `trend.get`, `event.acknowledge`.
+`apiinfo.version`, `host.get`, `problem.get`, `trigger.get`, `item.get`, `history.get`, `trend.get`, `event.acknowledge`.
 
 ## Reglas
 

@@ -3,7 +3,7 @@
 Terminal SSH y local basada en xterm.js en la interfaz y `russh` /
 `portable-pty` en Rust.
 
-## Funciones (0.1)
+## Funciones
 
 ### Sesiones
 
@@ -11,8 +11,9 @@ Terminal SSH y local basada en xterm.js en la interfaz y `russh` /
 - **Paneles divididos** horizontal y vertical dentro de una pestaña.
 - **Broadcast**: escribir una vez y enviar a varias sesiones elegidas; indicador
   visible mientras está activo.
-- **Terminal local** con perfiles (bash, zsh, fish, PowerShell, cmd…).
-- Reconexión: manual con un atajo y automática opcional al perder la conexión.
+- **Terminal local** con la shell del sistema o la que se indique en Ajustes (bash,
+  zsh, fish, PowerShell, cmd…).
+- Reconexión: manual con un botón y automática opcional al perder la conexión.
 - Keepalive configurable.
 - Jump hosts encadenados.
 - Agent forwarding opcional por host.
@@ -27,12 +28,11 @@ Terminal SSH y local basada en xterm.js en la interfaz y `russh` /
 
 ### Experiencia
 
-- Temas (incluidos varios conocidos), fuente, tamaño, cursor y scrollback por
-  perfil.
+- Temas (incluidos varios conocidos), fuente, tamaño, cursor y scrollback,
+  iguales para todas las terminales.
 - Búsqueda en el scrollback, enlaces clicables, copiar al seleccionar
   (opcional), pegar con confirmación cuando el texto tiene varias líneas.
 - Snippets: insertar un snippet guardado en la sesión actual.
-- Log de sesión a archivo, opcional y explícito por sesión.
 - Renderer WebGL de xterm.js solo en WebView2 (Windows), con respaldo al DOM
   si se pierde el contexto; en WebKit (macOS y Linux) se usa el renderer DOM
   ([multiplataforma](../MULTIPLATAFORMA.md)).
@@ -47,6 +47,6 @@ Terminal SSH y local basada en xterm.js en la interfaz y `russh` /
 4. Abre el canal `shell` con PTY del tamaño de la terminal.
 5. Devuelve `session_id` y transmite la salida por un `Channel`.
 
-## Fuera de 0.1
+## Fuera de alcance
 
-Grabación y reproducción de sesiones, mosh, X11 forwarding, Telnet/serial.
+Perfiles de terminal por host, log de sesión a archivo, grabación y reproducción de sesiones, mosh, X11 forwarding, Telnet/serial.

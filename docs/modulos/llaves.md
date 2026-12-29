@@ -1,14 +1,14 @@
 # Módulo: Llaves SSH
 
-Bóveda de llaves SSH y uso del agente SSH del sistema. Hito 0.2.
+Bóveda de llaves SSH y uso del agente SSH del sistema.
 
 ## Funciones
 
 - **Generar** llaves: Ed25519 (por defecto), RSA 3072/4096 y ECDSA P-256/P-384,
   con comentario y passphrase opcional.
 - **Importar** desde archivo o pegando el texto: OpenSSH (`-----BEGIN OPENSSH
-  PRIVATE KEY-----`), PEM (PKCS#1/PKCS#8) y PuTTY (`.ppk`, a confirmar el
-  soporte de la librería). Si la llave tiene passphrase, se pide al importar.
+  PRIVATE KEY-----`), PEM (PKCS#1/PKCS#8) y PuTTY (`.ppk`, sin probar aún
+  con archivos reales). Si la llave tiene passphrase, se pide al importar.
 - **Exportar** la llave privada a archivo (OpenSSH, con passphrase opcional),
   previa confirmación y contraseña maestra.
 - Ver y copiar la llave pública y el fingerprint SHA-256.

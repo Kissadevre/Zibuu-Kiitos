@@ -21,8 +21,6 @@ Decisión en [ADR 0004](adr/0004-versionado.md).
   release, por ejemplo `26W52A-0.1.0`. La rama y el commit no van ahí (el hash
   cambiaría al guardar el archivo): los agrega `build.rs` al compilar, leyendo
   `.git` o las variables de CI.
-- Primera release: `26W52A-MAIN-0.1.0` si sale en la semana 52 de 2026; si
-  sale después, toma la semana real (`27W02A-MAIN-0.1.0`, por ejemplo).
 
 ### SemVer y los instaladores
 
@@ -30,27 +28,25 @@ El instalador y el updater solo aceptan SemVer puro. Por eso:
 
 | Dónde | Valor |
 |---|---|
-| `Cargo.toml` (workspace) y `tauri.conf.json` | `0.2.0-beta.1` |
+| `Cargo.toml` (workspace); Tauri la toma de ahí | `0.2.0-beta.1` |
 | `VERSION`, etiqueta de Git y nombre de la release | `26W52B-0.2.0-beta.1` |
 | "Acerca de", diagnóstico, logs | `26W52B-DEVELOPMENT-0.2.0-beta.1-abc1234` |
 
-Un test de CI verifica que la parte SemVer de `VERSION` coincide con
-`Cargo.toml` y `tauri.conf.json`.
+`cargo xtask release` escribe las dos a la vez, así que no se editan a mano.
 
 ### Cómo sube la SemVer
 
 Según los commits desde la última release (Conventional Commits):
 
-- Antes de 1.0: `feat` o cambio incompatible → minor; lo demás → patch.
-- Desde 1.0: cambio incompatible (`!` o `BREAKING CHANGE`) → major; `feat` →
+- Cambio incompatible (`!` o `BREAKING CHANGE`) → major; `feat` →
   minor; lo demás → patch.
 - Las betas usan la siguiente versión con `-beta.N`; más cambios antes de
   promover suben `N`. Al promover, la estable quita el sufijo y toma una letra
   nueva.
 
-Un script de release (`xtask release`) calcula la siguiente versión, actualiza
-`VERSION`, `Cargo.toml`, `tauri.conf.json` y el changelog, y crea el commit
-`chore(release): <versión>`.
+`cargo xtask release` calcula la siguiente versión y, con `--write`, actualiza
+`VERSION`, `Cargo.toml` y el changelog. El commit `chore(release): <versión>` y la
+etiqueta se hacen a mano ([desarrollo](DESARROLLO.md#releases)).
 
 ## Ramas y canales
 
@@ -66,7 +62,8 @@ Flujo:
    sistemas y publica la pre-release.
 3. **Estable** (solo con el visto bueno del responsable): PR
    `development` → `main` con merge commit (nunca squash ni rebase), commit de
-   release, etiqueta y CI publica la release.
+   release, etiqueta y CI publica la release. Después, su
+   [changelog en Zibuu](#changelog-en-zibuu).
 4. Los cambios que no tocan la app (docs, CI, scripts) no generan versión; van
    en `## Sin versión (<fecha>)` del changelog y se integran en la siguiente
    sección versionada.
@@ -90,12 +87,27 @@ MSI no se publica: no admite pre-releases como `-beta.1`.
   offline: si se pierde, las instalaciones existentes no aceptan más
   actualizaciones.
 - Dos manifiestos, `stable.json` y `beta.json`, que CI actualiza en cada
-  release. Dónde se publican (asset de una release fija o GitHub Pages) se
-  decide en el spike de la fase 0.
+  release. Se publican en la release fija `updater`
+  ([ADR 0007](adr/0007-updater-manifiestos.md)).
 - Los usuarios de beta reciben también las estables cuando son más nuevas.
 
 ## Changelog
 
 `docs/CHANGELOG.md`, en español, con una sección por versión:
-`## 26W52A-0.1.0 (2026-12-21)`. Las notas de la release de GitHub, en inglés,
-se generan a partir de esa sección.
+`## 26W52A-0.1.0 (2026-12-21)`. Las notas de la release de GitHub solo
+remiten a este archivo.
+
+### Changelog en Zibuu
+
+Cada release **estable** lleva también su entrada en las versiones de
+[Kiitos en Zibuu](https://zibuu.net/es/projects/kiitos), con lo que cambió desde
+la estable anterior. Las betas no llevan entrada. Una estable no está terminada
+hasta que se publica.
+
+1. Con la release de GitHub ya publicada, crear la versión `x.y.z` en el panel de
+   Zibuu, canal Estable, sin publicar.
+2. Escribir el título y las notas en español e inglés, a partir de la sección de
+   esa versión en `docs/CHANGELOG.md` y en lenguaje para usuarios.
+3. Enlazar los instaladores de esa etiqueta de GitHub y comprobar que descargan:
+   la biblioteca de Zibuu no admite `.exe`, `.dmg`, `.deb` ni AppImage.
+4. Publicarla con los dos idiomas listos. Puede enviar un aviso a Discord.

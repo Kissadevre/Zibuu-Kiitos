@@ -21,14 +21,22 @@ the everyday tools of a system administrator into one place:
   UDP/SNMP and databases, with alerts.
 - **Zabbix integration** (7.0 LTS and later): problems, metrics and graphs
   from one or more Zabbix servers, with problem acknowledgement.
+- **Server administration**: CPU, memory and disk overview, systemd services, live
+  logs, Docker containers and remote file editing.
+- **Remote desktops** over VNC, one at a time or as a mosaic, and an **RCON
+  console** for Minecraft servers.
+- **Encrypted backup** of the whole configuration, secrets included.
 
 Monitoring and scheduled automations run while the app is open (it can stay in
 the system tray). There is no background service and no cloud account.
 
 ## Status
 
-**In development** towards 1.0. The design and user guide live in
-[`docs/`](docs/README.md) (in Spanish).
+Stable, in English and Spanish. Download it from
+[Releases](https://github.com/Kissadevre/Zibuu-Kiitos/releases/latest). The
+[user guide](docs/USUARIO.md) covers installation, including the macOS and Windows
+warnings for unsigned apps, and every module. The design lives in
+[`docs/`](docs/README.md). Both are in Spanish.
 
 ## Platforms
 

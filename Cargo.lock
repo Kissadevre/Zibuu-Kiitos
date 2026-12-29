@@ -2926,7 +2926,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos"
-version = "1.3.1-beta.1"
+version = "1.3.1"
 dependencies = [
  "base64 0.23.1",
  "directories",
@@ -2973,7 +2973,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos-automation"
-version = "1.3.1-beta.1"
+version = "1.3.1"
 dependencies = [
  "croner",
  "jiff",
@@ -2988,7 +2988,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos-core"
-version = "1.3.1-beta.1"
+version = "1.3.1"
 dependencies = [
  "kiitos-vault",
  "serde",
@@ -3004,14 +3004,14 @@ dependencies = [
 
 [[package]]
 name = "kiitos-i18n"
-version = "1.3.1-beta.1"
+version = "1.3.1"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "kiitos-monitor"
-version = "1.3.1-beta.1"
+version = "1.3.1"
 dependencies = [
  "base64 0.23.1",
  "hickory-resolver",
@@ -3035,7 +3035,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos-portable"
-version = "1.3.1-beta.1"
+version = "1.3.1"
 dependencies = [
  "csv",
  "kiitos-core",
@@ -3052,7 +3052,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos-rcon"
-version = "1.3.1-beta.1"
+version = "1.3.1"
 dependencies = [
  "thiserror 2.0.21",
  "tokio",
@@ -3061,7 +3061,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos-sftp"
-version = "1.3.1-beta.1"
+version = "1.3.1"
 dependencies = [
  "kiitos-i18n",
  "kiitos-ssh",
@@ -3076,7 +3076,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos-ssh"
-version = "1.3.1-beta.1"
+version = "1.3.1"
 dependencies = [
  "bytes",
  "getrandom 0.4.4",
@@ -3093,7 +3093,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos-stats"
-version = "1.3.1-beta.1"
+version = "1.3.1"
 dependencies = [
  "serde",
  "ts-rs",
@@ -3101,7 +3101,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos-term-local"
-version = "1.3.1-beta.1"
+version = "1.3.1"
 dependencies = [
  "portable-pty",
  "thiserror 2.0.21",
@@ -3111,7 +3111,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos-vault"
-version = "1.3.1-beta.1"
+version = "1.3.1"
 dependencies = [
  "argon2",
  "chacha20poly1305",
@@ -3124,7 +3124,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos-vnc"
-version = "1.3.1-beta.1"
+version = "1.3.1"
 dependencies = [
  "des",
  "thiserror 2.0.21",
@@ -3134,7 +3134,7 @@ dependencies = [
 
 [[package]]
 name = "kiitos-zabbix"
-version = "1.3.1-beta.1"
+version = "1.3.1"
 dependencies = [
  "kiitos-monitor",
  "reqwest",
@@ -8036,7 +8036,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "1.3.1-beta.1"
+version = "1.3.1"
 dependencies = [
  "jiff",
 ]

@@ -2,6 +2,21 @@
 
 Formato de versiones en [RELEASES](RELEASES.md).
 
+## 26W53J-1.3.1 (2026-12-28)
+
+Reúne la beta 1.3.1-beta.1:
+
+- Arreglo: los enlaces web, el de «Acerca de» y los de la terminal, ya abren el
+  navegador.
+- Arreglo: «Copiar diagnóstico» y copiar al seleccionar en la terminal usan el
+  portapapeles del sistema y ya no dan error.
+- Ajustes → General → Debug: registra más detalle en los logs, sin contraseñas ni
+  llaves, para averiguar por qué falla algo. En «Acerca de», «Guardar
+  diagnóstico…» guarda los logs de los últimos 3 días en un archivo
+  ([aplicación](modulos/aplicacion.md#diagnóstico)).
+
+Límites conocidos en [PENDIENTES](PENDIENTES.md).
+
 ## 26W53I-1.3.1-beta.1 (2026-12-28)
 
 - Arreglo: los enlaces web, el de «Acerca de» y los de la terminal, ya abren el
